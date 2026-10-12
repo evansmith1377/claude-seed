@@ -130,7 +130,7 @@ the same mapping.
 
 | Destination | Strategy |
 |---|---|
-| `.claude/settings.json` | **Merge JSON.** Deep-merge objects. For arrays, take the union and keep the target's order first. Never remove a key the target has. If the target's `allow` already permits something ours puts in `ask`, keep the target's entry and mention the difference. |
+| `.claude/settings.json` | **Merge JSON.** Deep-merge objects. For arrays, take the union and keep the target's order first. Never remove a key the target has. **Permission lists need one more step.** Claude Code applies `deny` over `ask` over `allow`, so a plain union would silently override the target's choices. Before merging, drop any of our `ask` or `deny` entries that the target already has in `allow` (and any of our `allow` entries the target has in `ask` or `deny`). The target's decision stands. List every dropped entry in the plan so the user can reconsider. |
 | `CLAUDE.md`, `AGENTS.md`, `.claude/README.md` | **Insert section.** Our file is a fragment wrapped in `<!-- seed:<id> -->` … `<!-- /seed:<id> -->` markers. If the markers already exist, replace what is between them. Otherwise insert the fragment where it reads naturally, usually after the project overview. If the target has `AGENTS.md` and a one-line `CLAUDE.md` that points to it, write to `AGENTS.md`. Create the file only if neither exists. |
 | Anything else | **Copy.** If the destination exists and is not in the lock, follow the plan you confirmed (by default, skip). |
 
