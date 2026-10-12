@@ -1,0 +1,62 @@
+# claude-seed
+
+> **Agent:** if you were pointed here from another repository, read
+> [`SEEDING.md`](SEEDING.md) and follow it.
+
+Common Claude Code capabilities, kept in one place and installed into other
+repositories on request: agent rosters for planning, design, implementation,
+review and testing; Google's modern web guidance; workflow prompts; a permission
+baseline; hooks; and CLAUDE.md house style.
+
+Seeding is an **interview**, not a copy. The agent surveys the target repo,
+recommends what fits, asks you what to install, adapts the templates to the
+repo's real commands, shows you the plan, and only then writes. A lock file
+records what was installed, so a later "update from claude-seed" knows what you
+changed and won't overwrite it.
+
+## Use it
+
+**One-time setup.** Install the `/seed` skill at user level, so it's available
+in every repo:
+
+```sh
+# macOS / Linux / Git Bash
+gh repo clone evansmith1377/claude-seed ~/.claude/seed-cache/claude-seed
+~/.claude/seed-cache/claude-seed/bootstrap/install.sh
+```
+
+```powershell
+# Windows PowerShell
+gh repo clone evansmith1377/claude-seed "$HOME\.claude\seed-cache\claude-seed"
+& "$HOME\.claude\seed-cache\claude-seed\bootstrap\install.ps1"
+```
+
+**In any repo:**
+
+```
+/seed            interview, then install chosen capabilities
+/seed update     pull the latest claude-seed and update what's installed
+/seed remove X   uninstall a capability cleanly
+```
+
+Without the skill, you can also just say *"Seed this repo from
+github.com/evansmith1377/claude-seed"*. The agent will clone it and follow
+`SEEDING.md`.
+
+## What's in it
+
+See [`CATALOG.md`](CATALOG.md). In short:
+
+| Group | Capabilities |
+|---|---|
+| **Rosters** | Planning (PM, architect), Design (UX, visual, accessibility, content), Implementation (frontend, backend, data, platform), Review (correctness, security, performance, maintainability), Testing (unit/integration, e2e, exploratory QA), and `/panel` to convene any of them in parallel |
+| **Skills** | Google modern web guidance, Chrome extensions (MV3) |
+| **Workflow** | `/plan-feature`, `/adr`, `/triage`, `/ship-check`, `/handoff` |
+| **Guardrails** | Permission baseline (Node/.NET/Python packs), SessionStart hook for Node on the web |
+| **Docs** | CLAUDE.md house style, design record and ADRs |
+
+## Contribute
+
+Add or change a capability: see [`CONTRIBUTING.md`](CONTRIBUTING.md), or run
+`/add-capability` in this repo. Run `node scripts/validate.mjs` before
+committing.

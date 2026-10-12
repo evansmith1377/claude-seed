@@ -1,0 +1,232 @@
+# Seeding a repository
+
+This is the procedure an agent follows when a user, working in some **target
+repository**, points it at claude-seed. It is written for that agent. Read all of
+it before your first write; the steps are short, and the order matters.
+
+The goal is a target repo that has exactly the capabilities its owner chose,
+adapted to that repo's real commands and conventions, with a lock file that makes
+the next update safe. Not everything in the catalog, not unadapted templates,
+and nothing the user did not see before it was written.
+
+## Vocabulary
+
+| Term | Meaning |
+|---|---|
+| **source** | This repository, `evansmith1377/claude-seed`, at a specific commit. |
+| **target** | The repository being seeded: the session's working directory. |
+| **capability** | One installable unit: a directory under `capabilities/<id>/` plus its entry in `catalog.json`. |
+| **member** | One prunable part of a capability, such as a single agent in a roster or a single prompt in a prompt pack. |
+| **variant** | An alternate set of files picked by what the target is, such as the Node or .NET permission pack. |
+| **lock** | `.claude/seed.lock.json` in the target. Records what was installed, from which commit, and the hash of every file written. |
+
+## 0. Get the source
+
+Prefer a local clone that is up to date with `main`:
+
+```sh
+# First time
+gh repo clone evansmith1377/claude-seed ~/.claude/seed-cache/claude-seed
+# Every time after
+git -C ~/.claude/seed-cache/claude-seed pull --ff-only
+```
+
+The repo is private, so `gh` must be authenticated as an account with access. If
+`gh` is missing or unauthenticated, stop and tell the user. Suggest `! gh auth
+login`. Do not try to scrape the repo some other way.
+
+Record `git -C <source> rev-parse HEAD`. It goes in the lock.
+
+From here on, `<source>` means that clone and **never** the target. Do not write
+into `<source>` during a seeding session.
+
+## 1. Survey the target
+
+Before asking anything, learn enough about the target to make good
+recommendations and to fill placeholders without asking. Read, don't guess:
+
+- **Existing agent config.** Check `CLAUDE.md`, `AGENTS.md`, `.claude/` (agents,
+  skills, commands, hooks, `settings.json`) and `.claude/seed.lock.json`. **If the
+  lock exists, this is an update, so go to [Updating](#updating) instead.**
+- **Stack.** Look at manifest files (`package.json`, `*.csproj`/`*.sln`,
+  `pyproject.toml`, `go.mod`, `Cargo.toml`, and so on), lockfiles, and runtime
+  pins (`.nvmrc`, `global.json`, `.python-version`).
+- **Front end.** Is there HTML, CSS, or client-side JS? Is there a
+  `manifest.json` with `manifest_version: 3`? Is there a framework?
+- **Real commands.** Find the build, test, lint, format, and typecheck commands
+  from scripts, Makefiles, and CI workflows. CI is the most reliable source,
+  because it is what actually gates merges.
+- **Docs conventions.** Is there a `docs/`, ADRs, or a design record?
+- **Platform.** Note the OS from the environment. Hook scripts need executable
+  bits, which Windows checkouts do not track on their own.
+
+Then read `<source>/catalog.json`. For each capability, decide **recommend**,
+**offer**, or **skip** from its `recommendWhen` text and what you found. Do not
+offer a capability that is plainly irrelevant. `chrome-extensions` for a .NET
+API is noise, and noise makes the real choices harder to see.
+
+## 2. Interview
+
+Open with a short survey summary, three to six lines: what the repo is, its
+stack, its commands, and what agent config already exists. That way the user can
+correct a wrong read before it shapes everything else.
+
+Then interview with `AskUserQuestion`. Its limits shape the plan: **at most 4
+questions per call and 2 to 4 options per question**, and "Other" is always
+added for you. Work in rounds:
+
+1. **Capabilities, by group.** One `multiSelect` question per catalog `group`
+   that has anything worth offering (Rosters, Skills, Workflow, Guardrails,
+   Docs). Put recommended items first and suffix them with `(Recommended)`.
+   Write each `description` from the catalog `summary`, tailored to this repo
+   ("Your `src/web/` is plain HTML/CSS. This keeps it on current platform
+   features."). If a group has more than 4 candidates, split it across two
+   questions. Do not drop candidates silently.
+2. **Members.** For every chosen capability that has `members`, ask which to keep
+   (`multiSelect`, all recommended by default). Skip the question when a
+   capability has 4 or fewer members and the user picked it as recommended.
+   Instead, say "installing all four reviewers; say if you want fewer."
+3. **Follow-ups.** Each capability's `CAPABILITY.md` has an **Interview** section
+   listing what only the user can decide. Ask only questions whose answers you
+   could not get from the survey. Batch them, up to 4 per call.
+4. **Placeholders.** Fill every placeholder you can from the survey. Ask only
+   about the ones you could not determine, and offer your best guess as the
+   first option.
+
+Keep it brisk. Two or three `AskUserQuestion` calls is typical, and five is a
+lot. Never ask what the code already answered.
+
+## 3. Plan, then confirm
+
+Before writing anything, show the plan as a compact table:
+
+```
+Capability              Files                                   Action
+roster-review           .claude/agents/code-reviewer.md         create
+                        .claude/agents/security-reviewer.md     create
+permissions-baseline    .claude/settings.json                   merge (adds 31 allow, 18 ask)
+claude-md-house-style   CLAUDE.md                               insert section
+```
+
+Call out anything that **replaces or changes** an existing file. If a target
+file already exists and is not owned by a previous seed, the default is to
+**keep the target's file and skip ours**, and say so. Overwriting the user's
+work needs an explicit yes.
+
+Ask for one confirmation for the whole plan. Do not ask per file.
+
+## 4. Install
+
+For each chosen capability, read its `CAPABILITY.md` **Install notes** first.
+They can override anything below.
+
+**Mapping.** Everything under `capabilities/<id>/files/` is copied to the same
+relative path in the target. `files/.claude/agents/x.md` goes to
+`.claude/agents/x.md`. Pruned members are not copied. For variants, copy the
+chosen `capabilities/<id>/variants/<variant>/` tree on top of `files/` using
+the same mapping.
+
+**Strategies.** Pick the strategy by destination:
+
+| Destination | Strategy |
+|---|---|
+| `.claude/settings.json` | **Merge JSON.** Deep-merge objects. For arrays, take the union and keep the target's order first. Never remove a key the target has. If the target's `allow` already permits something ours puts in `ask`, keep the target's entry and mention the difference. |
+| `CLAUDE.md`, `AGENTS.md`, `.claude/README.md` | **Insert section.** Our file is a fragment wrapped in `<!-- seed:<id> -->` … `<!-- /seed:<id> -->` markers. If the markers already exist, replace what is between them. Otherwise insert the fragment where it reads naturally, usually after the project overview. If the target has `AGENTS.md` and a one-line `CLAUDE.md` that points to it, write to `AGENTS.md`. Create the file only if neither exists. |
+| Anything else | **Copy.** If the destination exists and is not in the lock, follow the plan you confirmed (by default, skip). |
+
+**Placeholders.** Tokens look like `{{UPPER_SNAKE}}` and are listed per
+capability in `catalog.json`. Replace each one with the real value. If a
+placeholder has no meaningful value for this target (for example, there is no
+typecheck step), remove the line or sentence that carries it. Do not leave an
+empty or invented command. **No placeholder token may survive installation.**
+
+**Adapt, lightly.** Templates are written to be generic. Where a sentence is
+obviously false for this target (it mentions `npm` in a Python repo), fix it. Do
+not otherwise rewrite our files. Lock hashes are taken after adaptation, so
+light edits are fine, and keeping them light keeps future diffs readable.
+
+**Executable bits.** For every `*.sh` you write, run `chmod +x`, and inside a git
+repo also run `git update-index --add --chmod=+x <path>` so the bit survives
+Windows checkouts.
+
+## 5. Verify
+
+Before you report done:
+
+- Every JSON file you wrote or merged parses.
+- Every agent and skill file has valid YAML frontmatter, and its `name` matches
+  its file or directory name.
+- `grep -rnE '\{\{[A-Z0-9_]+\}\}'` across the files you wrote finds nothing.
+  Match the token shape exactly: vendored guides can legitimately contain
+  `{{ … }}` template syntax.
+- Every hook referenced in `settings.json` exists and is executable.
+- If you changed `settings.json`, re-read the merged result once from the top as
+  a reviewer would. A merge that put a general-purpose interpreter in `allow` is
+  a regression, even if it was syntactically correct.
+
+## 6. Lock and report
+
+Write `.claude/seed.lock.json`:
+
+```json
+{
+  "source": "evansmith1377/claude-seed",
+  "commit": "<full sha from step 0>",
+  "seededAt": "<ISO date>",
+  "capabilities": {
+    "roster-review": {
+      "members": ["code-reviewer", "security-reviewer"],
+      "variant": null,
+      "placeholders": {},
+      "files": {
+        ".claude/agents/code-reviewer.md": "sha256:<hash of the file as written>"
+      }
+    }
+  }
+}
+```
+
+For merge and insert strategies, hash only the **section you own**: the content
+between the seed markers, or for `settings.json`, the canonical JSON of the keys
+you contributed. That way the user's own edits elsewhere in the file never read
+as drift.
+
+Then report in a few lines: what was installed, what was skipped and why, any
+follow-up the user must do (for example, "restart the session so the new agents
+load"), and a suggested commit message. **Do not commit or push unless asked.**
+
+## Updating
+
+When `.claude/seed.lock.json` exists:
+
+1. Pull the source. Run `git -C <source> diff --stat <lock.commit> HEAD --
+   capabilities catalog.json` to see what changed upstream. Read `CHANGELOG.md`
+   entries since the locked commit.
+2. For every locked file, compare three hashes:
+   - **Target equals lock** (the user has not touched it). Safe to update. Show
+     it in the plan as `update`.
+   - **Target differs from lock** (the user edited it). Show the upstream diff
+     and the local diff, then ask: keep theirs, take ours, or merge by hand
+     together.
+   - **Target file missing** (the user deleted it). Treat it as an intentional
+     removal. Do not restore it, and ask whether to drop that member from the
+     lock.
+3. Offer capabilities that are new since the locked commit, using the same
+   interview rules as before but only for what is new.
+4. Plan, confirm, install, verify, and rewrite the lock exactly as for a fresh
+   seed.
+
+A user can also ask to **remove** a capability. Delete the files whose hashes
+still match the lock. List the ones that do not match and ask about each. Remove
+our marked sections and our `settings.json` contributions. Then drop the entry
+from the lock.
+
+## Rules of thumb
+
+- **The user's repo wins.** Existing files, existing conventions, and existing
+  permission decisions are not ours to "improve" during a seed.
+- **Fewer, better.** When unsure whether to recommend something, offer it
+  instead. A repo with five agents it uses beats one with twenty it ignores.
+- **Show before writing.** Nothing lands that wasn't in the confirmed plan.
+- **No silent skips.** If a capability failed to install, or you skipped a file,
+  say so in the report.

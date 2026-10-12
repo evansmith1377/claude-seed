@@ -1,0 +1,115 @@
+# claude-seed
+
+A library of Claude Code capabilities (agents, skills, prompts, settings, hooks
+and CLAUDE.md fragments) that other repositories are **seeded** from. Nothing in
+this repo runs in production. Its product is the files under `capabilities/` and
+the procedure in `SEEDING.md` that installs them.
+
+## Which situation are you in?
+
+**You were pointed here from another repository** ("seed this repo from
+claude-seed", the `/seed` skill, or a link to this repo). Read
+[`SEEDING.md`](SEEDING.md) and follow it. The rest of this file is about
+maintaining claude-seed itself, and you can stop reading here.
+
+**You are working in this repository** (it is your working directory). Read on.
+
+## Layout
+
+```
+catalog.json              the index: one entry per capability (source of truth for metadata)
+capabilities/<id>/
+  CAPABILITY.md           prose: purpose, install notes, interview questions, after-install
+  files/                  mirrored into the target root (files/.claude/x → .claude/x)
+  variants/<name>/        optional; layered on top of files/ when that variant is chosen
+SEEDING.md                the install/update/remove procedure, written for the target-side agent
+CATALOG.md                human-readable catalog (generated from catalog.json; do not hand-edit tables)
+CONTRIBUTING.md           how to author a capability, and the catalog schema
+bootstrap/                the user-level /seed launcher skill and its installers
+scripts/validate.mjs      consistency checks; CI runs it
+.claude/skills/           skills for maintaining *this* repo (not seeded anywhere)
+```
+
+## Commands
+
+```sh
+node scripts/validate.mjs          # all consistency checks. Run before every commit.
+node scripts/validate.mjs --catalog-md   # regenerate the tables in CATALOG.md from catalog.json
+```
+
+Node 20+ and no dependencies. There is no `npm install`, and that is deliberate.
+A seed repo that needs a toolchain to check itself would be a bad seed.
+
+## Invariants
+
+These are what `validate.mjs` enforces. Know them, so you don't learn them from a
+red CI run:
+
+1. Every directory in `capabilities/` has exactly one `catalog.json` entry with
+   the same `id`, and the reverse is also true.
+2. Every capability has a `CAPABILITY.md` with the sections **Purpose**,
+   **What gets installed**, **Install notes**, **Interview** and **After
+   install**, in that order.
+3. Every `members[].paths` entry exists under `files/`, and every file under
+   `files/.claude/agents/` and `files/.claude/skills/<x>/` belongs to exactly one
+   member when the capability has members.
+4. Agent files have frontmatter with `name` (equal to the filename stem) and
+   `description`. Skill `SKILL.md` files have `name` (equal to the directory)
+   and `description`.
+5. Every `{{PLACEHOLDER}}` used under `files/` or `variants/` is declared in that
+   capability's `placeholders`, and every declared placeholder is used.
+   Placeholders are `UPPER_SNAKE`.
+6. Every `variants` name has a `variants/<name>/` directory.
+7. Settings fragments are valid JSON. CLAUDE.md fragments are wrapped in
+   `<!-- seed:<id> -->` … `<!-- /seed:<id> -->`.
+
+## Writing capabilities
+
+The bar is **"would I be glad this showed up in a new repo?"** Every file here
+is copied into repos that did not ask for its specific wording, so:
+
+- **Generic, not vague.** Write for any repo, but say concrete things. "Run the
+  project's check command before declaring done" beats "ensure quality." A
+  specific instruction with a placeholder beats a vague one without.
+- **Earn every line.** Agent and skill prompts are loaded into context on every
+  use. A line that doesn't change behavior is a cost paid forever, in every
+  seeded repo.
+- **Say why.** A rule with its reason survives contact with an edge case. A bare
+  rule gets followed off a cliff or ignored. This repo's own docs follow that
+  rule, so match them.
+- **Read-only by default.** Reviewers, designers and planners report. They don't
+  edit. Give `tools:` only what the role needs.
+- **No repo-specific facts.** Paths, product names, and team names belong in the
+  target's CLAUDE.md, which the seeding agent writes from its survey. They don't
+  belong in a capability.
+
+See `CONTRIBUTING.md` for the step-by-step, or run `/add-capability`.
+
+## Vendored upstream content
+
+`modern-web-guidance` and `chrome-extensions` are vendored from
+`GoogleChrome/modern-web-guidance` (Apache-2.0) at the commit in their
+`catalog.json` `upstream` field. Do not edit vendored files. To update them,
+re-vendor at a new commit. `CAPABILITY.md` in each has the exact steps. Keep
+the upstream `LICENSE` beside the `SKILL.md`.
+
+## Changing things safely
+
+Seeded repos lock the hash of every file they received (see SEEDING.md §6). That
+means:
+
+- **Edits here are updates there.** Any change under `files/` will be offered
+  to every seeded repo on its next update. Batch related wording changes instead
+  of trickling them.
+- **Renames are breaking.** Renaming a capability `id`, a member `id`, or a
+  destination path strands the old files in seeded repos. If a rename is worth
+  it, add a `CHANGELOG.md` entry under **Breaking** that says what an updating
+  agent should do with the old path.
+- **Every user-visible change gets a `CHANGELOG.md` line.** The updating agent
+  reads it to explain what changed, so write it for that audience.
+
+## Git
+
+Work on a branch. Commit with a message that says what changed in which
+capability, for example `roster-review: make security-reviewer cite CWE ids`.
+Run `node scripts/validate.mjs` before committing. Don't push unless asked.

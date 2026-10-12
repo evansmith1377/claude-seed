@@ -1,0 +1,148 @@
+# Contributing a capability
+
+A capability is one directory and one catalog entry. This page is the
+step-by-step. `CLAUDE.md` § *Writing capabilities* sets the quality bar.
+
+## 1. Decide what it is
+
+| `kind` | Installs to | Example |
+|---|---|---|
+| `agents` | `.claude/agents/*.md` | a roster |
+| `skill` | `.claude/skills/<name>/` | modern-web-guidance, /panel |
+| `prompts` | `.claude/skills/<name>/` with `disable-model-invocation: true` | /adr, /handoff |
+| `settings` | `.claude/settings.json` (merged) | permission baseline |
+| `hook` | `.claude/hooks/*` + a `settings.json` registration | session-start-node |
+| `claude-md` | a marked section in `CLAUDE.md` / `AGENTS.md` | house style |
+| `docs` | `docs/…` | design record |
+
+Prompts are skills because Claude Code merged custom commands into skills. A
+skill with `disable-model-invocation: true` runs only when the user types
+`/name`, which is what a prompt is.
+
+If it's several related things a user might want only some of, give it
+**members**. If it's the same thing in different flavors for different stacks,
+give it **variants**.
+
+## 2. Create the directory
+
+```
+capabilities/<id>/
+  CAPABILITY.md
+  files/…             exactly as it should appear relative to the target root
+  variants/<name>/…   optional
+```
+
+`<id>` is kebab-case and permanent (see CLAUDE.md § *Changing things safely*).
+
+## 3. Write `CAPABILITY.md`
+
+The seeding agent reads it. Use these sections, in this order:
+
+```markdown
+# <Title>
+
+## Purpose
+Two or three sentences: what problem this solves in a repo, and for whom.
+
+## What gets installed
+Each destination path and one line on what it is. Note members/variants.
+
+## Install notes
+Instructions for the seeding agent that SEEDING.md's defaults don't cover:
+how to fill a placeholder, what to adapt for an unusual stack, prerequisites to
+check. Write "None beyond the defaults." if there are none.
+
+## Interview
+Questions only the user can answer, each with the options you'd offer and
+which is the default. Write "None." if there are none. Never list a question
+the survey can answer.
+
+## After install
+What the user should know or do: how to invoke it, a session restart, etc.
+```
+
+## 4. Add the catalog entry
+
+```jsonc
+{
+  "id": "roster-example",          // = directory name
+  "group": "Rosters",              // one of catalog.groups
+  "kind": "agents",                // see table above
+  "title": "Example roster",       // short; shown as the option label
+  "summary": "…",                  // one or two sentences; shown as the option description
+  "recommendWhen": "…",            // heuristic the seeding agent applies to its survey
+  "members": [                     // optional
+    { "id": "example-agent", "paths": [".claude/agents/example-agent.md"] }
+  ],
+  "variants": ["node"],            // optional; each needs variants/<name>/
+  "placeholders": ["TEST_COMMAND"],// optional; every {{TOKEN}} used in files/ and variants/
+  "requires": ["other-id"],        // optional; installed together
+  "upstream": { "repo": "…", "path": "…", "commit": "…", "license": "…" } // vendored content only
+}
+```
+
+Member `paths` are relative to `files/`. A path ending in `/` means the whole
+directory.
+
+## 5. Placeholders
+
+Use `{{UPPER_SNAKE}}`. Reuse existing names where the meaning matches. The
+current set is:
+
+| Placeholder | Meaning |
+|---|---|
+| `{{CHECK_COMMAND}}` | The single command that runs everything CI gates on (lint, typecheck, tests). |
+| `{{TEST_COMMAND}}` | The test suite alone. |
+| `{{PROJECT_NAME}}` | The project's human name. |
+
+Write the sentence around a placeholder so that deleting the whole sentence
+still reads correctly, because that's what happens when the target has no value
+for it.
+
+## 6. Agent and skill file conventions
+
+**Agents** (`.claude/agents/<name>.md`):
+
+```markdown
+---
+name: <name>                       # = filename stem
+description: <when to use this agent — the main agent routes on this text>
+tools: Read, Grep, Glob, Bash      # omit to inherit all; give reviewers read-only
+model: inherit
+---
+<system prompt: role, how to work, output format, boundaries>
+```
+
+The `description` is a routing rule, not a bio. Start with what the agent does,
+then add "Use when…". Include "Use proactively…" only if you really want it
+dispatched without being asked.
+
+**Skills** (`.claude/skills/<name>/SKILL.md`): frontmatter needs `name` (equal
+to the directory) and `description`. Add `disable-model-invocation: true` for
+user-only commands and `argument-hint` when it takes arguments. `$ARGUMENTS`
+expands to what the user typed after the command.
+
+## 7. Check and record
+
+```sh
+node scripts/validate.mjs
+node scripts/validate.mjs --catalog-md
+```
+
+Add a `CHANGELOG.md` line. Then dry-run a seed into a scratch repo
+(`git init /tmp/x`, open a session there, `/seed`) and read what landed as if
+you were its owner.
+
+## Re-vendoring upstream content
+
+For capabilities with an `upstream` field:
+
+```sh
+git clone --depth 1 https://github.com/<repo>.git /tmp/upstream
+rm -rf capabilities/<id>/files/.claude/skills/<name>
+cp -r /tmp/upstream/<path> capabilities/<id>/files/.claude/skills/<name>
+cp /tmp/upstream/LICENSE capabilities/<id>/files/.claude/skills/<name>/LICENSE
+git -C /tmp/upstream rev-parse HEAD   # → catalog.json upstream.commit
+```
+
+Then validate, add a CHANGELOG line, and commit as `<id>: re-vendor at <short sha>`.

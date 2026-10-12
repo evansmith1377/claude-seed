@@ -1,0 +1,50 @@
+---
+name: ship-check
+description: Pre-push gate — run the project's full check, review the diff for leftovers and risk, and give a ship / don't-ship verdict. Invoke as /ship-check before pushing or opening a PR.
+disable-model-invocation: true
+---
+
+# /ship-check
+
+Answer one question: is this branch ready to push? Don't fix anything without
+asking. Report.
+
+## 1. What's shipping
+
+Run `git status`, then `git log --oneline <default-branch>..HEAD`, then
+`git diff <default-branch>...HEAD --stat`. Flag uncommitted changes, untracked
+files that look like they belong in the change, and commits whose messages
+don't describe them.
+
+## 2. Run the gate
+
+Run `{{CHECK_COMMAND}}`, which is everything CI gates on. Report pass or fail.
+On failure, give the first real error, not the whole log.
+
+## 3. Read the diff
+
+Read the full diff once, looking for:
+
+- Leftovers: debug prints, commented-out code, `TODO`s added without context,
+  focused or skipped tests (`.only`, `.skip`, `xit`), temporary files.
+- Secrets or personal data: keys, tokens, `.env` contents, real emails, or
+  internal URLs.
+- Risk: migrations, public API or contract changes, dependency additions,
+  config or permission changes, and anything touching auth or payments. These
+  deserve a line in the PR description.
+- Gaps: behavior changes with no test, and docs or CLAUDE.md that are now
+  wrong.
+
+If a `code-reviewer` agent exists and the diff is non-trivial, dispatch it on
+the diff in parallel with step 2.
+
+## Verdict
+
+```markdown
+## Ship check: <branch> → <default-branch>
+**Gate:** pass | fail (<first error>)
+**Blockers:** <must fix before push, or "none">
+**Worth a look:** <non-blocking>
+**PR notes:** <risky changes to call out>
+**Verdict:** ship | fix blockers first
+```

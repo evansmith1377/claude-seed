@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run:*)",
+      "Bash(npm test:*)",
+      "Bash(npm ci:*)",
+      "Bash(npm install)",
+      "Bash(npm ls:*)",
+      "Bash(npm view:*)",
+      "Bash(npm outdated:*)",
+      "Bash(npx prettier:*)",
+      "Bash(npx eslint:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx vitest:*)",
+      "Bash(npx playwright test:*)",
+      "Bash(node --test:*)",
+      "Bash(node scripts/:*)"
+    ],
+    "ask": [
+      "Bash(npm publish:*)",
+      "Bash(npm install --save:*)",
+      "Bash(npm install --save-dev:*)",
+      "Bash(npm install -D:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(npm version:*)",
+      "Bash(node -e:*)",
+      "Bash(node -p:*)",
+      "Bash(node --eval:*)",
+      "Bash(npx -y:*)"
+    ]
+  }
+}

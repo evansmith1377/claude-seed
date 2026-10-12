@@ -1,0 +1,47 @@
+---
+name: seed
+description: Seed the current repository with shared Claude Code capabilities (agent rosters, skills like Google modern web guidance, workflow prompts, permission baselines, hooks, CLAUDE.md house style) from the private evansmith1377/claude-seed repo — interviewing the user on what to add. Also updates or removes previously seeded capabilities. Use when the user says /seed, "seed this repo", "update from claude-seed", or asks to add shared agents/skills from claude-seed.
+argument-hint: "[update | remove <capability-id> | list]"
+---
+
+# /seed
+
+Arguments: `$ARGUMENTS`
+
+This skill is a thin launcher. The real procedure lives in the claude-seed repo
+itself, so it is versioned alongside the capabilities it installs. Don't work
+from memory of a previous run. Read it fresh every time.
+
+## 1. Fetch the source
+
+```sh
+SEED="$HOME/.claude/seed-cache/claude-seed"
+if [ -d "$SEED/.git" ]; then git -C "$SEED" pull --ff-only; else gh repo clone evansmith1377/claude-seed "$SEED"; fi
+git -C "$SEED" rev-parse HEAD
+```
+
+On Windows PowerShell, use `$HOME\.claude\seed-cache\claude-seed` and the same
+git and gh commands.
+
+If `gh` is missing or not authenticated, stop and tell the user to run
+`! gh auth login`. The repo is private. If `pull --ff-only` fails because the
+cache has local changes, don't discard them. Tell the user where the cache is
+and stop.
+
+## 2. Follow the procedure
+
+Read `$SEED/SEEDING.md` in full and follow it, with the current working
+directory as the **target**. The mode comes from the arguments:
+
+| Arguments | Mode |
+|---|---|
+| *(none)* | Fresh seed. If `.claude/seed.lock.json` exists, SEEDING.md switches to update mode on its own. |
+| `update` | Update (SEEDING.md § Updating). |
+| `remove <id>` | Remove that capability (SEEDING.md § Updating, last paragraph). |
+| `list` | Read `$SEED/catalog.json`. Print the capabilities grouped by `group`, marking which are installed per the target's lock. Don't change anything. |
+
+## Guardrails
+
+- The target is the working directory. Never write into the seed cache.
+- Never write before the user has confirmed the plan (SEEDING.md §3).
+- Never commit or push in the target unless the user asks.

@@ -1,0 +1,214 @@
+#!/usr/bin/env node
+// Consistency checks for claude-seed. Enforces the invariants listed in
+// CLAUDE.md § Invariants. No dependencies, on purpose: see CLAUDE.md § Commands.
+//
+//   node scripts/validate.mjs               check everything; exit 1 on any error
+//   node scripts/validate.mjs --catalog-md  also regenerate the tables in CATALOG.md
+
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { join, relative, sep, basename, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const capsDir = join(root, 'capabilities');
+const errors = [];
+const fail = (where, msg) => errors.push(`${where}: ${msg}`);
+const posix = (p) => p.split(sep).join('/');
+
+const KINDS = ['agents', 'skill', 'prompts', 'settings', 'hook', 'claude-md', 'docs'];
+const SECTIONS = ['Purpose', 'What gets installed', 'Install notes', 'Interview', 'After install'];
+const PLACEHOLDER = /\{\{([A-Z0-9_]+)\}\}/g;
+const TEXT = /\.(md|json|sh|ps1|txt|ya?ml|js|mjs|ts|toml)$/i;
+
+function walk(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+}
+
+function frontmatter(file) {
+  const text = readFileSync(file, 'utf8').replace(/^﻿/, '');
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!m) return null;
+  const field = (k) => m[1].match(new RegExp(`^${k}:\\s*(.*)$`, 'm'))?.[1].trim().replace(/^["']|["']$/g, '');
+  return { name: field('name'), description: field('description') };
+}
+
+// ---- catalog ---------------------------------------------------------------
+
+let catalog;
+try {
+  catalog = JSON.parse(readFileSync(join(root, 'catalog.json'), 'utf8'));
+} catch (e) {
+  console.error(`catalog.json: ${e.message}`);
+  process.exit(1);
+}
+
+const ids = new Set();
+const dirs = readdirSync(capsDir).filter((d) => statSync(join(capsDir, d)).isDirectory());
+
+for (const cap of catalog.capabilities) {
+  const where = `catalog:${cap.id ?? '?'}`;
+  for (const k of ['id', 'group', 'kind', 'title', 'summary', 'recommendWhen']) {
+    if (!cap[k]) fail(where, `missing "${k}"`);
+  }
+  if (ids.has(cap.id)) fail(where, 'duplicate id');
+  ids.add(cap.id);
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(cap.id)) fail(where, 'id must be kebab-case');
+  if (!catalog.groups.includes(cap.group)) fail(where, `unknown group "${cap.group}"`);
+  if (!KINDS.includes(cap.kind)) fail(where, `unknown kind "${cap.kind}"`);
+  for (const r of cap.requires ?? []) if (!catalog.capabilities.some((c) => c.id === r)) fail(where, `requires unknown "${r}"`);
+  if (!dirs.includes(cap.id)) fail(where, `no directory capabilities/${cap.id}/`);
+}
+for (const d of dirs) if (!ids.has(d)) fail(`capabilities/${d}`, 'directory has no catalog.json entry');
+
+// ---- per capability --------------------------------------------------------
+
+for (const cap of catalog.capabilities) {
+  const dir = join(capsDir, cap.id);
+  if (!existsSync(dir)) continue;
+  const where = `capabilities/${cap.id}`;
+  const filesDir = join(dir, 'files');
+  const files = walk(filesDir);
+  const rel = (p) => posix(relative(filesDir, p));
+
+  // CAPABILITY.md sections, in order
+  const capMd = join(dir, 'CAPABILITY.md');
+  if (!existsSync(capMd)) fail(where, 'missing CAPABILITY.md');
+  else {
+    const heads = [...readFileSync(capMd, 'utf8').matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
+    const found = SECTIONS.filter((s) => heads.includes(s));
+    if (found.length !== SECTIONS.length) fail(`${where}/CAPABILITY.md`, `missing sections: ${SECTIONS.filter((s) => !heads.includes(s)).join(', ')}`);
+    else if (SECTIONS.some((s, i) => heads.filter((h) => SECTIONS.includes(h))[i] !== s)) fail(`${where}/CAPABILITY.md`, `sections out of order (want ${SECTIONS.join(' → ')})`);
+  }
+
+  if (files.length === 0) fail(where, 'files/ is empty or missing');
+
+  // members: paths exist, and agents/skills are fully partitioned among members
+  if (cap.members) {
+    const owned = new Map();
+    for (const m of cap.members) {
+      if (!m.id || !m.paths?.length) { fail(where, `member ${m.id ?? '?'} needs id and paths`); continue; }
+      for (const p of m.paths) {
+        const abs = join(filesDir, p);
+        if (!existsSync(abs)) { fail(where, `member ${m.id}: ${p} does not exist under files/`); continue; }
+        const covered = p.endsWith('/') ? files.filter((f) => rel(f).startsWith(p)) : [abs];
+        for (const f of covered) {
+          if (owned.has(f)) fail(where, `${rel(f)} belongs to members ${owned.get(f)} and ${m.id}`);
+          owned.set(f, m.id);
+        }
+      }
+    }
+    for (const f of files) {
+      const r = rel(f);
+      if ((r.startsWith('.claude/agents/') || r.startsWith('.claude/skills/')) && !owned.has(f)) fail(where, `${r} belongs to no member`);
+    }
+  }
+
+  // variants
+  for (const v of cap.variants ?? []) if (!existsSync(join(dir, 'variants', v))) fail(where, `variant "${v}" has no variants/${v}/`);
+  const variantFiles = walk(join(dir, 'variants'));
+
+  // frontmatter on agents and skills
+  for (const f of files) {
+    const r = rel(f);
+    if (/^\.claude\/agents\/[^/]+\.md$/.test(r)) {
+      const fm = frontmatter(f);
+      const stem = basename(r, '.md');
+      if (!fm) fail(`${where}/${r}`, 'no frontmatter');
+      else {
+        if (fm.name !== stem) fail(`${where}/${r}`, `name "${fm.name}" must equal "${stem}"`);
+        if (!fm.description) fail(`${where}/${r}`, 'missing description');
+      }
+    }
+    const sk = r.match(/^\.claude\/skills\/([^/]+)\/SKILL\.md$/);
+    if (sk) {
+      const fm = frontmatter(f);
+      if (!fm) fail(`${where}/${r}`, 'no frontmatter');
+      else {
+        if (fm.name !== sk[1]) fail(`${where}/${r}`, `name "${fm.name}" must equal "${sk[1]}"`);
+        if (!fm.description) fail(`${where}/${r}`, 'missing description');
+      }
+    }
+  }
+
+  // JSON parses; CLAUDE.md-style fragments are marked
+  for (const f of [...files, ...variantFiles]) {
+    const r = posix(relative(dir, f));
+    if (f.endsWith('.json')) {
+      try { JSON.parse(readFileSync(f, 'utf8')); } catch (e) { fail(`${where}/${r}`, `invalid JSON: ${e.message}`); }
+    }
+    if (/(^|\/)(CLAUDE|AGENTS)\.md$|(^|\/)\.claude\/README\.md$/.test(posix(relative(filesDir, f)))) {
+      const t = readFileSync(f, 'utf8');
+      if (!t.includes(`<!-- seed:${cap.id} -->`) || !t.includes(`<!-- /seed:${cap.id} -->`)) fail(`${where}/${r}`, `fragment must be wrapped in <!-- seed:${cap.id} --> … <!-- /seed:${cap.id} -->`);
+    }
+  }
+
+  // placeholders: used ⊆ declared, declared ⊆ used. Vendored content is exempt
+  // from the scan: it is copied verbatim and may hold unrelated {{ }} syntax.
+  if (!cap.upstream) {
+    const used = new Set();
+    for (const f of [...files, ...variantFiles]) {
+      if (!TEXT.test(f)) continue;
+      for (const m of readFileSync(f, 'utf8').matchAll(PLACEHOLDER)) used.add(m[1]);
+    }
+    const declared = new Set(cap.placeholders ?? []);
+    for (const u of used) if (!declared.has(u)) fail(where, `uses {{${u}}} but does not declare it in placeholders`);
+    for (const d of declared) if (!used.has(d)) fail(where, `declares placeholder ${d} but never uses it`);
+  } else {
+    for (const k of ['repo', 'path', 'commit', 'license']) if (!cap.upstream[k]) fail(where, `upstream.${k} missing`);
+    if (!files.some((f) => basename(f) === 'LICENSE')) fail(where, 'vendored content must ship the upstream LICENSE');
+  }
+}
+
+// ---- bootstrap -------------------------------------------------------------
+
+const seedSkill = join(root, 'bootstrap', 'seed', 'SKILL.md');
+const fm = existsSync(seedSkill) && frontmatter(seedSkill);
+if (!fm || fm.name !== 'seed' || !fm.description) fail('bootstrap/seed/SKILL.md', 'needs frontmatter with name: seed and a description');
+
+// ---- CATALOG.md ------------------------------------------------------------
+
+const START = '<!-- catalog:start -->';
+const END = '<!-- catalog:end -->';
+
+function catalogTables() {
+  return catalog.groups
+    .map((g) => {
+      const caps = catalog.capabilities.filter((c) => c.group === g);
+      if (!caps.length) return '';
+      const rows = caps.map((c) => {
+        const members = c.members ? c.members.map((m) => `\`${m.id}\``).join(', ') : '—';
+        const extra = [c.variants && `variants: ${c.variants.join(', ')}`, c.upstream && `vendored: ${c.upstream.repo}`].filter(Boolean).join('; ');
+        return `| [\`${c.id}\`](capabilities/${c.id}/CAPABILITY.md) | ${c.summary}${extra ? ` *(${extra})*` : ''} | ${members} |`;
+      });
+      return `### ${g}\n\n| Capability | What it does | Members |\n|---|---|---|\n${rows.join('\n')}\n`;
+    })
+    .filter(Boolean)
+    .join('\n');
+}
+
+const catalogMd = join(root, 'CATALOG.md');
+const current = existsSync(catalogMd) ? readFileSync(catalogMd, 'utf8') : '';
+const s = current.indexOf(START), e = current.indexOf(END);
+if (s < 0 || e < s) fail('CATALOG.md', `missing ${START} … ${END} markers`);
+else {
+  const regenerated = `${current.slice(0, s + START.length)}\n\n${catalogTables()}\n${current.slice(e)}`;
+  if (process.argv.includes('--catalog-md')) {
+    if (regenerated !== current) writeFileSync(catalogMd, regenerated);
+    console.log('CATALOG.md regenerated.');
+  } else if (regenerated !== current) {
+    fail('CATALOG.md', 'out of date with catalog.json; run node scripts/validate.mjs --catalog-md');
+  }
+}
+
+// ---- report ----------------------------------------------------------------
+
+if (errors.length) {
+  console.error(errors.map((x) => `✗ ${x}`).join('\n'));
+  console.error(`\n${errors.length} problem(s).`);
+  process.exit(1);
+}
+console.log(`✓ ${catalog.capabilities.length} capabilities valid.`);

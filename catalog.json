@@ -1,0 +1,153 @@
+{
+  "$comment": "Machine-readable index of capabilities. SEEDING.md defines how an agent uses it; CONTRIBUTING.md defines the schema. scripts/validate.mjs checks it against capabilities/.",
+  "version": 1,
+  "groups": ["Rosters", "Skills", "Workflow", "Guardrails", "Docs"],
+  "capabilities": [
+    {
+      "id": "roster-planning",
+      "group": "Rosters",
+      "kind": "agents",
+      "title": "Planning roster",
+      "summary": "Product manager and software architect agents that turn a vague ask into scoped requirements and a design with trade-offs before any code is written.",
+      "recommendWhen": "Any repo where features are planned, not just patched. Strongly recommend for greenfield or multi-component projects.",
+      "members": [
+        { "id": "product-manager", "paths": [".claude/agents/product-manager.md"] },
+        { "id": "software-architect", "paths": [".claude/agents/software-architect.md"] }
+      ]
+    },
+    {
+      "id": "roster-design",
+      "group": "Rosters",
+      "kind": "agents",
+      "title": "Design roster",
+      "summary": "UX designer, visual designer, accessibility specialist and content designer agents for critiquing and specifying user-facing work.",
+      "recommendWhen": "The repo has a user interface (web, desktop, mobile, or a CLI with real users). Skip for libraries and headless services.",
+      "members": [
+        { "id": "ux-designer", "paths": [".claude/agents/ux-designer.md"] },
+        { "id": "visual-designer", "paths": [".claude/agents/visual-designer.md"] },
+        { "id": "accessibility-specialist", "paths": [".claude/agents/accessibility-specialist.md"] },
+        { "id": "content-designer", "paths": [".claude/agents/content-designer.md"] }
+      ]
+    },
+    {
+      "id": "roster-implementation",
+      "group": "Rosters",
+      "kind": "agents",
+      "title": "Implementation roster",
+      "summary": "Frontend, backend, data and platform engineer agents that implement scoped tasks in their area, following the repo's conventions.",
+      "recommendWhen": "Repos with distinct layers (UI / API / database / CI) where delegating a well-scoped task to a specialist is useful. Offer only the members whose layer exists.",
+      "members": [
+        { "id": "frontend-engineer", "paths": [".claude/agents/frontend-engineer.md"] },
+        { "id": "backend-engineer", "paths": [".claude/agents/backend-engineer.md"] },
+        { "id": "data-engineer", "paths": [".claude/agents/data-engineer.md"] },
+        { "id": "platform-engineer", "paths": [".claude/agents/platform-engineer.md"] }
+      ]
+    },
+    {
+      "id": "roster-review",
+      "group": "Rosters",
+      "kind": "agents",
+      "title": "Review roster",
+      "summary": "Correctness, security, performance and maintainability reviewers. Read-only; each reports ranked, evidenced findings on a diff or a path.",
+      "recommendWhen": "Almost every repo with code. Recommend by default.",
+      "members": [
+        { "id": "code-reviewer", "paths": [".claude/agents/code-reviewer.md"] },
+        { "id": "security-reviewer", "paths": [".claude/agents/security-reviewer.md"] },
+        { "id": "performance-reviewer", "paths": [".claude/agents/performance-reviewer.md"] },
+        { "id": "maintainability-reviewer", "paths": [".claude/agents/maintainability-reviewer.md"] }
+      ]
+    },
+    {
+      "id": "roster-testing",
+      "group": "Rosters",
+      "kind": "agents",
+      "title": "Testing roster",
+      "summary": "Test engineer (unit/integration), end-to-end test engineer, and exploratory QA agent that hunts edge cases and writes reproducible bug reports.",
+      "recommendWhen": "Repos with a test suite, or that should have one. Offer e2e-test-engineer only when there is a UI or an HTTP surface.",
+      "members": [
+        { "id": "test-engineer", "paths": [".claude/agents/test-engineer.md"] },
+        { "id": "e2e-test-engineer", "paths": [".claude/agents/e2e-test-engineer.md"] },
+        { "id": "qa-explorer", "paths": [".claude/agents/qa-explorer.md"] }
+      ],
+      "placeholders": ["TEST_COMMAND"]
+    },
+    {
+      "id": "panel",
+      "group": "Rosters",
+      "kind": "skill",
+      "title": "/panel — convene a roster",
+      "summary": "A /panel command that runs the installed roster agents for a stage (plan, design, review, test) in parallel and merges their output into one ranked, de-duplicated result.",
+      "recommendWhen": "Whenever two or more rosters are chosen. Pointless with none.",
+      "requires": []
+    },
+    {
+      "id": "modern-web-guidance",
+      "group": "Skills",
+      "kind": "skill",
+      "title": "Google modern web guidance",
+      "summary": "GoogleChrome's searchable, versioned best-practice guides for HTML, CSS and client-side JS (Baseline features, forms, a11y, performance, View Transitions…). Vendored so it works offline.",
+      "recommendWhen": "The repo contains HTML, CSS, or browser JavaScript/TypeScript — any framework. Recommend strongly.",
+      "upstream": { "repo": "GoogleChrome/modern-web-guidance", "path": "skills/modern-web-guidance", "commit": "a97286845f2baba38988f9e5fe2b2a1351021e50", "license": "Apache-2.0" }
+    },
+    {
+      "id": "chrome-extensions",
+      "group": "Skills",
+      "kind": "skill",
+      "title": "Chrome extensions (MV3)",
+      "summary": "GoogleChrome's Manifest V3 extension skill: APIs, service workers, content scripts, side panel, and Chrome Web Store publishing and review.",
+      "recommendWhen": "Only when the repo is or contains a browser extension (manifest.json with manifest_version 3), or the user says they are about to build one.",
+      "upstream": { "repo": "GoogleChrome/modern-web-guidance", "path": "skills/chrome-extensions", "commit": "a97286845f2baba38988f9e5fe2b2a1351021e50", "license": "Apache-2.0" }
+    },
+    {
+      "id": "prompts-workflow",
+      "group": "Workflow",
+      "kind": "prompts",
+      "title": "Workflow prompts",
+      "summary": "User-invoked commands for recurring work: /plan-feature, /adr, /triage, /ship-check and /handoff.",
+      "recommendWhen": "Any actively developed repo. Offer members individually; /ship-check needs a real check command.",
+      "members": [
+        { "id": "plan-feature", "paths": [".claude/skills/plan-feature/"] },
+        { "id": "adr", "paths": [".claude/skills/adr/"] },
+        { "id": "triage", "paths": [".claude/skills/triage/"] },
+        { "id": "ship-check", "paths": [".claude/skills/ship-check/"] },
+        { "id": "handoff", "paths": [".claude/skills/handoff/"] }
+      ],
+      "placeholders": ["CHECK_COMMAND", "TEST_COMMAND"]
+    },
+    {
+      "id": "permissions-baseline",
+      "group": "Guardrails",
+      "kind": "settings",
+      "title": "Permission baseline",
+      "summary": "A considered settings.json allow/ask list: inspecting, building, testing and local git run unprompted; publishing, history rewrites, deletes, network and general-purpose interpreters always ask. Stack packs for Node, .NET and Python.",
+      "recommendWhen": "Any repo without a deliberate permission list already. If .claude/settings.json already has one, offer it as a merge and show the delta.",
+      "variants": ["node", "dotnet", "python"]
+    },
+    {
+      "id": "session-start-node",
+      "group": "Guardrails",
+      "kind": "hook",
+      "title": "SessionStart hook (Node, web sessions)",
+      "summary": "Puts Claude Code on the web sessions on the Node major .nvmrc names and installs dependencies, asserting the result instead of trusting exit codes. No-op on a developer machine.",
+      "recommendWhen": "Node repos that are, or may be, worked on from Claude Code on the web. Requires an .nvmrc (offer to create one from package.json engines)."
+    },
+    {
+      "id": "claude-md-house-style",
+      "group": "Docs",
+      "kind": "claude-md",
+      "title": "CLAUDE.md house style",
+      "summary": "A CLAUDE.md section with working norms: definition of done, comment discipline, scope control, git etiquette, and what to do when blocked.",
+      "recommendWhen": "Every repo. Pair with the repo-specific facts (commands, architecture) the agent writes during seeding.",
+      "placeholders": ["CHECK_COMMAND"]
+    },
+    {
+      "id": "design-record",
+      "group": "Docs",
+      "kind": "docs",
+      "title": "Design record & ADRs",
+      "summary": "docs/PLAN.md as the living 'how and why' with stable section numbers code can cite, plus docs/adr/ for point-in-time decisions.",
+      "recommendWhen": "Projects with non-obvious design decisions or more than one contributor. Skip for scripts and throwaways.",
+      "placeholders": ["PROJECT_NAME"]
+    }
+  ]
+}
