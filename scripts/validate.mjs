@@ -4,8 +4,11 @@
 //
 //   node scripts/validate.mjs               check everything; exit 1 on any error
 //   node scripts/validate.mjs --catalog-md  also regenerate the tables in CATALOG.md
+//
+// It also runs capabilities/*/tests/*.sh with bash, when bash is available.
 
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join, relative, sep, basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,7 +18,7 @@ const errors = [];
 const fail = (where, msg) => errors.push(`${where}: ${msg}`);
 const posix = (p) => p.split(sep).join('/');
 
-const KINDS = ['agents', 'skill', 'prompts', 'settings', 'hook', 'claude-md', 'docs'];
+const KINDS = ['agents', 'skill', 'prompts', 'settings', 'hook', 'claude-md', 'docs', 'github'];
 const SECTIONS = ['Purpose', 'What gets installed', 'Install notes', 'Interview', 'After install'];
 const PLACEHOLDER = /\{\{([A-Z0-9_]+)\}\}/g;
 const TEXT = /\.(md|json|sh|ps1|txt|ya?ml|js|mjs|ts|toml)$/i;
@@ -47,6 +50,7 @@ try {
 }
 
 const ids = new Set();
+const byId = new Map(catalog.capabilities.map((c) => [c.id, c]));
 const dirs = readdirSync(capsDir).filter((d) => statSync(join(capsDir, d)).isDirectory());
 
 for (const cap of catalog.capabilities) {
@@ -59,7 +63,13 @@ for (const cap of catalog.capabilities) {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(cap.id)) fail(where, 'id must be kebab-case');
   if (!catalog.groups.includes(cap.group)) fail(where, `unknown group "${cap.group}"`);
   if (!KINDS.includes(cap.kind)) fail(where, `unknown kind "${cap.kind}"`);
-  for (const r of cap.requires ?? []) if (!catalog.capabilities.some((c) => c.id === r)) fail(where, `requires unknown "${r}"`);
+  for (const k of ['requires', 'conflicts']) {
+    for (const r of cap[k] ?? []) {
+      const other = byId.get(r);
+      if (!other) fail(where, `${k} unknown "${r}"`);
+      else if (k === 'conflicts' && !other.conflicts?.includes(cap.id)) fail(where, `conflicts with "${r}", which doesn't list it back`);
+    }
+  }
   if (!dirs.includes(cap.id)) fail(where, `no directory capabilities/${cap.id}/`);
 }
 for (const d of dirs) if (!ids.has(d)) fail(`capabilities/${d}`, 'directory has no catalog.json entry');
@@ -86,7 +96,8 @@ for (const cap of catalog.capabilities) {
 
   if (files.length === 0) fail(where, 'files/ is empty or missing');
 
-  // members: paths exist, and agents/skills are fully partitioned among members
+  // members: paths exist, and every file belongs to exactly one member, so pruning
+  // a member can't leave its workflow or fragment behind
   if (cap.members) {
     const owned = new Map();
     for (const m of cap.members) {
@@ -101,10 +112,7 @@ for (const cap of catalog.capabilities) {
         }
       }
     }
-    for (const f of files) {
-      const r = rel(f);
-      if ((r.startsWith('.claude/agents/') || r.startsWith('.claude/skills/')) && !owned.has(f)) fail(where, `${r} belongs to no member`);
-    }
+    for (const f of files) if (!owned.has(f)) fail(where, `${rel(f)} belongs to no member`);
   }
 
   // variants
@@ -145,6 +153,17 @@ for (const cap of catalog.capabilities) {
         if (/^Bash\((npm|pnpm|yarn|bun)(:\*| run:\*| run-script:\*| run \*)\)$|^Bash\(make(:\*)?\)$/.test(rule)) fail(`${where}/${r}`, `blanket script runner "${rule}" in allow; allow scripts by name`);
       }
     }
+    // Shipped workflows run in repos that never reviewed them: pin every action to a
+    // full SHA (the trailing comment is the only place the version is written) and
+    // scope the token, so a moved tag or a broad default can't change what runs.
+    if (/(^|\/)\.github\/workflows\/[^/]+\.ya?ml$/.test(r)) {
+      const yml = readFileSync(f, 'utf8');
+      if (!/^permissions:/m.test(yml)) fail(`${where}/${r}`, 'workflow needs a top-level permissions: block');
+      for (const [, ref] of yml.matchAll(/^\s*(?:-\s*)?uses:\s*(\S+.*)$/gm)) {
+        if (ref.startsWith('./') || ref.startsWith('docker://')) continue;
+        if (!/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}\s+#\s*v\S+/.test(ref)) fail(`${where}/${r}`, `"uses: ${ref.trim()}" must pin a full SHA with a "# vX.Y.Z" comment`);
+      }
+    }
     if (/(^|\/)(CLAUDE|AGENTS)\.md$|(^|\/)\.claude\/README\.md$/.test(posix(relative(filesDir, f)))) {
       const t = readFileSync(f, 'utf8');
       if (!t.includes(`<!-- seed:${cap.id} -->`) || !t.includes(`<!-- /seed:${cap.id} -->`)) fail(`${where}/${r}`, `fragment must be wrapped in <!-- seed:${cap.id} --> … <!-- /seed:${cap.id} -->`);
@@ -166,6 +185,22 @@ for (const cap of catalog.capabilities) {
     for (const k of ['repo', 'path', 'commit', 'license']) if (!cap.upstream[k]) fail(where, `upstream.${k} missing`);
     if (!files.some((f) => basename(f) === 'LICENSE')) fail(where, 'vendored content must ship the upstream LICENSE');
   }
+}
+
+// ---- hook tests ------------------------------------------------------------
+
+// A hook nobody watches fails silently, so hooks carry tests. They live beside
+// files/, never in it, so they aren't copied into targets.
+const tests = dirs.flatMap((d) => walk(join(capsDir, d, 'tests')).filter((f) => f.endsWith('.sh')));
+for (const t of tests) {
+  // A relative path with cwd: WSL's bash.exe, if it wins on PATH, can't open C:\ paths.
+  const run = spawnSync('bash', [posix(relative(root, t))], { cwd: root, encoding: 'utf8' });
+  if (run.error?.code === 'ENOENT') {
+    console.warn(`! bash not found; skipped ${tests.length} hook test(s). CI runs them.`);
+    break;
+  }
+  if (run.status !== 0) fail(posix(relative(root, t)), `failed:
+${(run.stdout + run.stderr).trim()}`);
 }
 
 // ---- bootstrap -------------------------------------------------------------

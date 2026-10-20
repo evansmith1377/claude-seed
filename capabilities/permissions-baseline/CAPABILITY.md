@@ -37,6 +37,9 @@ always asks. Secrets are denied. The reasoning ships with it, in
   it readable, replace `Read(/**/.env.*)` with denies for the secret variants it
   actually has (`.env.local`, `.env.*.local`, `.env.production`…) and say so
   in the plan. Otherwise leave it denied.
+- **Tests that don't run through the stack's usual command.** If CI runs the
+  suite some other way (`dotnet exec <path>/Tests.dll`, a script), allow that
+  exact command, path included, never the general form.
 
 ## Interview
 None usually. Show the delta in the plan, counted from the merged result (for example "adds 49 allow, 51 ask, 4 deny" for base plus node).

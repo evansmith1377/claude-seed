@@ -1,0 +1,90 @@
+name: Docs check
+
+# Warn, but never fail, when a PR changes source files without touching any
+# docs. Seeded from claude-seed (docs-sync); the rule it reminds about is in
+# CLAUDE.md / AGENTS.md under "Docs move with the code".
+#
+# pull_request_target lets it comment on PRs from forks. It never checks out
+# the PR: every decision comes from API metadata (changed files, commit
+# messages, labels), so no untrusted code runs with the write token.
+#
+# No `paths:` filter on purpose: it must also run on PRs that no longer touch
+# source, to delete a reminder an earlier push left behind.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# Overlapping runs (a push during a label flip) would each post a reminder.
+concurrency:
+  group: docs-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  docs-check:
+    # Label events matter only for the skip label; ignore every other label.
+    if: (github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'skip-docs-check'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for a docs update and manage the reminder comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const sourcePattern = /{{SOURCE_PATTERN}}/;
+            // [pattern, how the reminder names it]
+            const docTargets = [
+              [/^docs\/.*\.md$/i, '`docs/**/*.md`'],
+              [/^(README|CHANGELOG|AGENTS|CLAUDE)\.md$/i, '`README.md`, `CHANGELOG.md`, `AGENTS.md`, `CLAUDE.md`'],
+            ];
+            const skipLabel = 'skip-docs-check';
+            const marker = '<!-- docs-check -->';
+
+            const pr = context.payload.pull_request;
+            const { owner, repo } = context.repo;
+            const issue_number = pr.number;
+            const list = (fn, args) => github.paginate(fn, { owner, repo, per_page: 100, ...args });
+
+            const [files, comments] = await Promise.all([
+              list(github.rest.pulls.listFiles, { pull_number: issue_number }),
+              list(github.rest.issues.listComments, { issue_number }),
+            ]);
+            // Only the workflow's own comment; a human quoting the marker isn't it.
+            const existing = comments.find((c) => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker));
+
+            const needsReminder =
+              !(pr.labels ?? []).some((l) => l.name === skipLabel) &&
+              files.some((f) => sourcePattern.test(f.filename)) &&
+              !files.some((f) => docTargets.some(([p]) => p.test(f.filename))) &&
+              !(await list(github.rest.pulls.listCommits, { pull_number: issue_number }))
+                .some((c) => /^Skip-Docs-Check:/im.test(c.commit.message));
+
+            if (!needsReminder) {
+              if (!existing) return;
+              try {
+                await github.rest.issues.deleteComment({ owner, repo, comment_id: existing.id });
+              } catch (e) {
+                // A concurrent run (push plus label flip) may have deleted it already.
+                if (e.status !== 404) throw e;
+              }
+              return;
+            }
+
+            core.warning('Source changed without a docs update.');
+            const body = [
+              marker,
+              '### Docs reminder',
+              '',
+              `This PR changes source files but no docs (${docTargets.map(([, name]) => name).join(', ')}).`,
+              'Behavior changes update their docs in the same PR. If this one changes no observable behavior, either:',
+              '',
+              `- add the \`${skipLabel}\` label, or`,
+              '- add a `Skip-Docs-Check: <reason>` trailer to any commit on the branch.',
+              '',
+              'This is a reminder, not a failing check.',
+            ].join('\n');
+            if (existing?.body === body) return;
+            if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });

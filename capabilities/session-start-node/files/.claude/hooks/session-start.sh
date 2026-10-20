@@ -63,9 +63,26 @@ if [ -n "${CLAUDE_ENV_FILE:-}" ] && ! grep -qsxF "$path_line" "$CLAUDE_ENV_FILE"
 fi
 export PATH="$node_bin:$PATH"
 
+# Skip the install when every package.json (workspaces included), the lockfile
+# and the runtime are unchanged since the last install that succeeded. The
+# stamp lives in node_modules, so a fresh clone always installs.
+inputs_hash() {
+  git ls-files -co --exclude-standard -z -- package.json '*/package.json' \
+    package-lock.json pnpm-lock.yaml pnpm-workspace.yaml yarn.lock bun.lock bun.lockb \
+    | xargs -0 cat | sha256sum
+}
+stamp=node_modules/.session-start-stamp
+if [ -f "$stamp" ] && [ "$(<"$stamp")" = "node-$active $(inputs_hash)" ]; then
+  echo "Node $active; dependencies already match the lockfile."
+  exit 0
+fi
+
 # install, not ci: the image is cached after this hook, and ci would delete
 # the populated node_modules first. Consider `ignore-scripts=true` in .npmrc so
-# dependency install scripts don't run unreviewed.
-npm install
+# dependency install scripts don't run unreviewed. One retry absorbs a
+# transient registry failure; a second failure is real and stops the hook.
+npm install || { echo "session-start: install failed; retrying once." >&2; sleep 3; npm install; }
+# Hash after the install: npm may have created or rewritten the lockfile.
+printf '%s' "node-$active $(inputs_hash)" > "$stamp"
 
-echo "Node $(node --version), npm $(npm --version), dependencies installed."
+echo "Node $active, npm $(npm --version), dependencies installed."

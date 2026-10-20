@@ -1,7 +1,7 @@
 ---
 name: panel
-description: Convene a panel of the repo's roster agents (planning, design, review or testing) on one task, run them in parallel, and merge their output into a single ranked, de-duplicated result. Invoke as /panel <stage> [target].
-argument-hint: <plan|design|review|test> [what to look at]
+description: Convene a panel of the repo's roster agents (planning, design, review, testing, or its domain lenses) on one task, run them in parallel, and merge their output into a single ranked, de-duplicated result. Invoke as /panel <stage> [target].
+argument-hint: <plan|design|review|test|lenses> [what to look at]
 disable-model-invocation: true
 ---
 
@@ -24,6 +24,7 @@ roster:
 | `design` | ux-designer, visual-designer, accessibility-specialist, content-designer | The UI touched by the current diff. |
 | `review` | code-reviewer, security-reviewer, performance-reviewer, maintainability-reviewer | The current diff (`git diff` + `git diff --staged`; on a branch with no local changes, `git diff <default-branch>...HEAD`). |
 | `test` | test-engineer, qa-explorer, e2e-test-engineer | The current diff. |
+| `lenses` | every `lens-*` agent | The current diff. |
 
 If the stage is unknown or no agents for it exist, say which rosters are
 installed and stop.
@@ -42,6 +43,11 @@ already have.
 
 For `plan`, run the product-manager first and pass its output to the
 software-architect. Architecture without scope is guesswork.
+
+For `lenses`, seat **every** lens; don't skip any. A lens whose angle doesn't
+apply answers *n/a* with a reason, so a skipped lens can't pass for an
+approving one. Add a `Verdicts:` line to the output (`lens-x: approve ·
+lens-y: block`), and any **block** makes the verdict **rework**.
 
 For `test`, testers that write tests may edit files. Before dispatching, ask
 whether this run should **write tests** or only **propose cases and find bugs**.

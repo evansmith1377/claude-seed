@@ -18,6 +18,7 @@ The tables below are generated from `catalog.json` by
 | [`roster-implementation`](capabilities/roster-implementation/CAPABILITY.md) | Frontend, backend, data and platform engineer agents that implement scoped tasks in their area, following the repo's conventions. | `frontend-engineer`, `backend-engineer`, `data-engineer`, `platform-engineer` |
 | [`roster-review`](capabilities/roster-review/CAPABILITY.md) | Correctness, security, performance and maintainability reviewers. Read-only; each reports ranked, evidenced findings on a diff or a path. | `code-reviewer`, `security-reviewer`, `performance-reviewer`, `maintainability-reviewer` |
 | [`roster-testing`](capabilities/roster-testing/CAPABILITY.md) | Test engineer (unit/integration), end-to-end test engineer, and exploratory QA agent that hunts edge cases and writes reproducible bug reports. | `test-engineer`, `e2e-test-engineer`, `qa-explorer` |
+| [`roster-lenses`](capabilities/roster-lenses/CAPABILITY.md) | /add-lens writes read-only agents that review changes as this repo's domain experts, personas and invariant owners, each returning approve / approve-with-changes / block with evidence. /panel lenses convenes them. | `add-lens` |
 | [`panel`](capabilities/panel/CAPABILITY.md) | A /panel command that runs the installed roster agents for a stage (plan, design, review, test) in parallel and merges their output into one ranked, de-duplicated result. | — |
 
 ### Skills
@@ -25,6 +26,7 @@ The tables below are generated from `catalog.json` by
 | Capability | What it does | Members |
 |---|---|---|
 | [`modern-web-guidance`](capabilities/modern-web-guidance/CAPABILITY.md) | GoogleChrome's searchable, versioned best-practice guides for HTML, CSS and client-side JS (Baseline features, forms, a11y, performance, View Transitions…). Vendored so it works offline. *(vendored: GoogleChrome/modern-web-guidance)* | — |
+| [`modern-web-guidance-plugin`](capabilities/modern-web-guidance-plugin/CAPABILITY.md) | The same GoogleChrome skill, enabled from the official Claude plugin marketplace instead of vendored: updates upstream, no copy in the repo. Use the vendored one only for offline-first repos. | — |
 | [`chrome-extensions`](capabilities/chrome-extensions/CAPABILITY.md) | GoogleChrome's Manifest V3 extension skill: APIs, service workers, content scripts, side panel, and Chrome Web Store publishing and review. *(vendored: GoogleChrome/modern-web-guidance)* | — |
 
 ### Workflow
@@ -38,14 +40,23 @@ The tables below are generated from `catalog.json` by
 | Capability | What it does | Members |
 |---|---|---|
 | [`permissions-baseline`](capabilities/permissions-baseline/CAPABILITY.md) | A considered settings.json allow/ask list: inspecting, building, testing and local git run unprompted; publishing, history rewrites, deletes, network and general-purpose interpreters always ask. Stack packs for Node, .NET and Python. *(variants: node, dotnet, python)* | — |
+| [`guard-secrets`](capabilities/guard-secrets/CAPABILITY.md) | Refuses shell commands that name a secret file (.env, *.env, keys, certificates), which the Read denies can't stop, and tells Claude to ask the user to run them. Bash-only, tested, no jq. | — |
 | [`session-start-node`](capabilities/session-start-node/CAPABILITY.md) | Puts Claude Code on the web sessions on the Node major .nvmrc names and installs dependencies, asserting the result instead of trusting exit codes. No-op on a developer machine. | — |
+| [`session-start-dotnet`](capabilities/session-start-dotnet/CAPABILITY.md) | Installs the project's .NET SDK major in Claude Code on the web sessions (through apt, since the dotnet-install CDN is blocked), restores the solution and asserts the SDK, with optional HTTPS dev-cert trust. No-op on a developer machine. | — |
+
+### GitHub
+
+| Capability | What it does | Members |
+|---|---|---|
+| [`github-hygiene`](capabilities/github-hygiene/CAPABILITY.md) | A safe artifact purge (7-day TTL, SHA-pinned), grouped Dependabot for actions and packages, a PR template that asks how the change was verified, and CLAUDE.md rules for editing workflows (SHA pins, least-privilege tokens, dispatch-based releases). | `artifact-purge`, `dependabot`, `pr-template`, `workflow-conventions` |
 
 ### Docs
 
 | Capability | What it does | Members |
 |---|---|---|
 | [`claude-md-house-style`](capabilities/claude-md-house-style/CAPABILITY.md) | A CLAUDE.md section with working norms: definition of done, comment discipline, scope control, git etiquette, and what to do when blocked. | — |
-| [`design-record`](capabilities/design-record/CAPABILITY.md) | docs/PLAN.md as the living 'how and why' with stable section numbers code can cite, plus docs/adr/ for point-in-time decisions. | — |
+| [`design-record`](capabilities/design-record/CAPABILITY.md) | docs/PLAN.md as the living 'how and why' with stable section numbers code can cite, plus docs/adr/ for point-in-time decisions. *(variants: gated)* | — |
+| [`docs-sync`](capabilities/docs-sync/CAPABILITY.md) | A CLAUDE.md rule that behavior changes update their docs in the same change, with a where-to-update table built from the repo, plus an optional PR reminder that warns (never fails) when source changes arrive without docs. | `rule`, `docs-check` |
 
 <!-- catalog:end -->
 

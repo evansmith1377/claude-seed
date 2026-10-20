@@ -4,6 +4,71 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
 
 ## Unreleased
 
+- **New: `guard-secrets`.** A PreToolUse hook on the Bash and PowerShell tools.
+  It refuses shell commands naming a secret file (`cat .env`, `grep KEY
+  api.env`, `git show HEAD:.env`, keys, certificates, credentials files),
+  which `permissions.deny` on Read can't stop. Offer it to every
+  repo with `permissions-baseline`.
+- **New: `session-start-dotnet`.** The .NET counterpart of `session-start-node`
+  for web sessions. It installs the SDK major through apt, since the
+  dotnet-install CDN is blocked, then restores the solution and asserts the SDK.
+  Optional dev-cert trust is included. It is named `session-start-dotnet.sh`,
+  so it sits beside the Node hook. Offer it to .NET repos that build on Linux
+  (not WPF or WinForms).
+- **New: `docs-sync`.** A "docs move with the code" rule with a where-to-update
+  table built from the repo, plus an optional PR reminder workflow that warns
+  and never fails. Offer it to repos with docs beyond a README and no docs
+  rule of their own.
+- **New: `github-hygiene`.** Four parts: an artifact purge (7-day TTL,
+  SHA-pinned, `actions: write` only on its job) that replaces any `0days`
+  purge, grouped Dependabot, a PR template, and CLAUDE.md rules for editing
+  workflows. Those rules cover SHA pins, least-privilege tokens, and releasing
+  by dispatch rather than tag push. Offer it to every GitHub repo, and
+  recommend it wherever a `0days` purge exists.
+- **New: `roster-lenses`.** `/add-lens` writes read-only domain-expert and
+  persona reviewers that return approve / approve-with-changes / block.
+  Generated agents are recorded under `generated` in the lock. Offer it to
+  repos whose docs name personas, domain experts or hard invariants.
+- **New: `modern-web-guidance-plugin`.** Enables the skill from the official
+  plugin marketplace instead of vendoring it. It conflicts with
+  `modern-web-guidance`, which is now recommended only for offline-first
+  repos. When updating a repo with the vendored copy, offer the switch and
+  don't force it.
+- **permissions-baseline (update):** `deny` adds `Read(/**/*.env)`, so
+  `api.env`-style files are covered too.
+- **design-record (update):** new `gated` variant adding a "Design comes
+  first" paragraph. Offer it on update; the default section is unchanged.
+- **SEEDING.md (update):**
+  - The survey checks `git check-ignore` on every destination. A repo that
+    ignores `/.claude/*` would otherwise silently lose the lock and agents.
+  - Existing equivalents get an explicit replace / merge / skip. Skips are
+    recorded in the lock's `skipped` map.
+  - Exact lock-hash recipe for inserted sections and settings keys.
+  - Settings ownership in the lock is now per entry
+    (`#hooks.<Event>:<script>`), so two hooks no longer collide. Rewrite a
+    bare `#hooks` lock key from `session-start-node` as
+    `#hooks.SessionStart:.claude/hooks/session-start.sh`.
+  - A prose CLAUDE.md pointer to AGENTS.md can become `@AGENTS.md`.
+  - Blocks managed by other tools are left alone.
+  - There is now a real § Placeholders heading.
+  - The survey reports tag-pinned actions and `0days` purges.
+  - Verify runs each PreToolUse hook once.
+- **session-start-node (update):** skips the install when `package.json`, the
+  lockfile and the Node version are unchanged (a stamp in `node_modules`), and
+  retries a failed install once. Re-apply the pnpm/yarn/bun adaptation to both
+  install calls.
+- **claude-md-house-style (update):**
+  - New "Raise risks before the PR, not in it" section.
+  - Never loosen a security control to make something work.
+  - Name tests for behavior, and look for the existing test file first.
+- **panel (update):** new `lenses` stage, which seats every `lens-*` agent and
+  keeps every verdict.
+- **prompts-workflow / ship-check (update):** uses the built-in `/code-review`
+  (and `/security-review` where relevant) when the session has them.
+- **permissions-baseline README (update):** corrected. The `Read(...)` denies
+  aren't documented to bind sandboxed Bash. The README now points at
+  `guard-secrets` and `sandbox.filesystem.denyRead`.
+
 - **permissions-baseline:** deny patterns are now root-relative (`/**/.env`), so they hold when a session starts in a subfolder. When updating, replace the `./**/` forms.
 - **SEEDING.md:** the lock records each capability's `adaptations`, and updates re-apply them, so seed-time adaptations aren't silently overwritten. When updating a repo whose lock has no `adaptations`, reconstruct them from the diff between upstream and the target before overwriting.
 - **permissions-baseline:** `deny` now covers `.env` and `.env.*` at any depth (`./**/.env`), not just the repo root, so per-app env files in monorepos are covered. More force forms ask: `git branch -C`, `--move --force`, `--copy --force`, `git switch -f`, `--force`, `--discard-changes`. The README now groups them by what they risk (orphaned commits vs. discarded work).

@@ -49,14 +49,16 @@ See [`CATALOG.md`](CATALOG.md). In short:
 
 | Group | Capabilities |
 |---|---|
-| **Rosters** | Planning (PM, architect), Design (UX, visual, accessibility, content), Implementation (frontend, backend, data, platform), Review (correctness, security, performance, maintainability), Testing (unit/integration, e2e, exploratory QA), and `/panel` to convene any of them in parallel |
-| **Skills** | Google modern web guidance, Chrome extensions (MV3) |
+| **Rosters** | Planning (PM, architect), Design (UX, visual, accessibility, content), Implementation (frontend, backend, data, platform), Review (correctness, security, performance, maintainability), Testing (unit/integration, e2e, exploratory QA), domain-expert and persona lenses (`/add-lens`), and `/panel` to convene any of them in parallel |
+| **Skills** | Google modern web guidance (plugin or vendored), Chrome extensions (MV3) |
 | **Workflow** | `/plan-feature`, `/adr`, `/triage`, `/ship-check`, `/handoff` |
-| **Guardrails** | Permission baseline (Node/.NET/Python packs), SessionStart hook for Node on the web |
-| **Docs** | CLAUDE.md house style, design record and ADRs |
+| **Guardrails** | Permission baseline (Node/.NET/Python packs), secrets guard hook, SessionStart hooks for Node and .NET on the web |
+| **GitHub** | Safe artifact purge, Dependabot, PR template, workflow rules |
+| **Docs** | CLAUDE.md house style, design record and ADRs, docs-move-with-the-code rule and PR reminder |
 
 ## Contribute
 
 Add or change a capability: see [`CONTRIBUTING.md`](CONTRIBUTING.md), or run
-`/add-capability` in this repo. Run `node scripts/validate.mjs` before
+`/add-capability` in this repo. To find candidates in other repos, run
+`/harvest <owner | folder>` in this repo. Run `node scripts/validate.mjs` before
 committing.

@@ -14,6 +14,7 @@ step-by-step. `CLAUDE.md` § *Writing capabilities* sets the quality bar.
 | `hook` | `.claude/hooks/*` + a `settings.json` registration | session-start-node |
 | `claude-md` | a marked section in `CLAUDE.md` / `AGENTS.md` | house style |
 | `docs` | `docs/…` | design record |
+| `github` | `.github/…` (workflows, dependabot, templates) | github-hygiene |
 
 Prompts are skills because Claude Code merged custom commands into skills. A
 skill with `disable-model-invocation: true` runs only when the user types
@@ -77,6 +78,7 @@ What the user should know or do: how to invoke it, a session restart, etc.
   "variants": ["node"],            // optional; each needs variants/<name>/
   "placeholders": ["TEST_COMMAND"],// optional; every {{TOKEN}} used in files/ and variants/
   "requires": ["other-id"],        // optional; installed together
+  "conflicts": ["other-id"],       // optional; alternatives, never installed together (list it on both)
   "upstream": { "repo": "…", "path": "…", "commit": "…", "license": "…" } // vendored content only
 }
 ```
@@ -94,10 +96,25 @@ current set is:
 | `{{CHECK_COMMAND}}` | The single command that runs everything CI gates on that can run locally (lint, typecheck, tests). See SEEDING.md § Placeholders. |
 | `{{TEST_COMMAND}}` | The test suite alone. |
 | `{{PROJECT_NAME}}` | The project's human name. |
+| `{{DOTNET_MAJOR}}` | The .NET SDK major, as a bare number (`10`). |
+| `{{SOLUTION_PATH}}` | The `.sln`/`.slnx` CI builds, relative to the repo root. |
+| `{{SOURCE_PATTERN}}` | The body of a JavaScript regex literal matching the paths whose behavior the docs describe (`^src\/`). |
 
 Write the sentence around a placeholder so that deleting the whole sentence
 still reads correctly, because that's what happens when the target has no value
 for it.
+
+## 5a. Workflows and hooks
+
+**Workflows** under `files/.github/workflows/` pin every action to a full SHA
+with a `# vX.Y.Z` comment, and declare a top-level `permissions:`. The
+validator enforces both, because a shipped workflow runs in repos that never
+reviewed it. Resolve a tag's SHA with `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`.
+
+**Hooks** that make a decision (block, allow, rewrite) ship tests in
+`capabilities/<id>/tests/*.sh`. Tests sit beside `files/`, so they are never
+copied into targets. `validate.mjs` runs them when bash is available, and CI
+always does. A test exits non-zero on failure and prints the failing case.
 
 ## 6. Agent and skill file conventions
 

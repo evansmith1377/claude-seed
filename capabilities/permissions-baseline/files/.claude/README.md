@@ -20,13 +20,17 @@ Three rules keep that line honest:
   delete, and run `git push` themselves. They belong in `ask`, never `allow`.
 - **Some writes look like searches.** `find -delete` and `-exec`, `sed -i`,
   `awk 'print >'`, and `xargs` can all modify files, so they prompt too.
-- **Secrets are denied, not just unlisted.** `.env*` and key files, at any
+- **Secrets are denied, not just unlisted.** `.env`, `.env.*`, `*.env` and key files, at any
   depth, are in `deny`, which stops Claude's file tools (Read, Grep, Glob) from loading them
   by accident. It does **not** bind the shell: allowed commands such as `cat`,
   `sort` or `git show` can still print them. Taking a few readers off `allow`
   wouldn't close that (there are always others) and would make every
-  `git log | head` prompt. Where secrets must be unreadable, turn on Claude
-  Code's sandboxed Bash, which applies the same deny to shell commands.
+  `git log | head` prompt. claude-seed's `guard-secrets` hook, where
+  installed, refuses shell commands that name a secret file, which covers the
+  accidental case. Where secrets
+  must be unreadable, use sandboxed Bash with `sandbox.filesystem.denyRead`
+  (macOS, Linux and WSL2). The `Read(...)` denies here are not documented to
+  bind the sandbox.
 
 Some commands are allowed on purpose:
 

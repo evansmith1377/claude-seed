@@ -1,7 +1,7 @@
 {
   "$comment": "Machine-readable index of capabilities. SEEDING.md defines how an agent uses it; CONTRIBUTING.md defines the schema. scripts/validate.mjs checks it against capabilities/.",
   "version": 1,
-  "groups": ["Rosters", "Skills", "Workflow", "Guardrails", "Docs"],
+  "groups": ["Rosters", "Skills", "Workflow", "Guardrails", "GitHub", "Docs"],
   "capabilities": [
     {
       "id": "roster-planning",
@@ -72,6 +72,17 @@
       "placeholders": ["TEST_COMMAND"]
     },
     {
+      "id": "roster-lenses",
+      "group": "Rosters",
+      "kind": "skill",
+      "title": "Lens roster (domain experts & personas)",
+      "summary": "/add-lens writes read-only agents that review changes as this repo's domain experts, personas and invariant owners, each returning approve / approve-with-changes / block with evidence. /panel lenses convenes them.",
+      "recommendWhen": "The repo has a real domain or audience: specs, personas, safety or money rules, multi-tenancy, a stated invariant list. Skip for libraries and generic tooling.",
+      "members": [
+        { "id": "add-lens", "paths": [".claude/skills/add-lens/"] }
+      ]
+    },
+    {
       "id": "panel",
       "group": "Rosters",
       "kind": "skill",
@@ -86,8 +97,18 @@
       "kind": "skill",
       "title": "Google modern web guidance",
       "summary": "GoogleChrome's searchable, versioned best-practice guides for HTML, CSS and client-side JS (Baseline features, forms, a11y, performance, View Transitions…). Vendored so it works offline.",
-      "recommendWhen": "The repo contains HTML, CSS, or browser JavaScript/TypeScript — any framework. Recommend strongly.",
+      "recommendWhen": "The repo contains HTML, CSS, or browser JavaScript/TypeScript and must work offline. Otherwise prefer modern-web-guidance-plugin.",
+      "conflicts": ["modern-web-guidance-plugin"],
       "upstream": { "repo": "GoogleChrome/modern-web-guidance", "path": "skills/modern-web-guidance", "commit": "a97286845f2baba38988f9e5fe2b2a1351021e50", "license": "Apache-2.0" }
+    },
+    {
+      "id": "modern-web-guidance-plugin",
+      "group": "Skills",
+      "kind": "settings",
+      "title": "Google modern web guidance (plugin)",
+      "summary": "The same GoogleChrome skill, enabled from the official Claude plugin marketplace instead of vendored: updates upstream, no copy in the repo. Use the vendored one only for offline-first repos.",
+      "recommendWhen": "The repo contains HTML, CSS, or browser JavaScript/TypeScript and sessions can reach the network. Recommend over the vendored copy unless the project's premise is working offline.",
+      "conflicts": ["modern-web-guidance"]
     },
     {
       "id": "chrome-extensions",
@@ -124,12 +145,44 @@
       "variants": ["node", "dotnet", "python"]
     },
     {
+      "id": "guard-secrets",
+      "group": "Guardrails",
+      "kind": "hook",
+      "title": "Secrets guard (PreToolUse hook)",
+      "summary": "Refuses shell commands that name a secret file (.env, *.env, keys, certificates), which the Read denies can't stop, and tells Claude to ask the user to run them. Bash-only, tested, no jq.",
+      "recommendWhen": "Every repo with .env files, keys, or local config holding credentials. Recommend alongside permissions-baseline."
+    },
+    {
       "id": "session-start-node",
       "group": "Guardrails",
       "kind": "hook",
       "title": "SessionStart hook (Node, web sessions)",
       "summary": "Puts Claude Code on the web sessions on the Node major .nvmrc names and installs dependencies, asserting the result instead of trusting exit codes. No-op on a developer machine.",
       "recommendWhen": "Node repos that are, or may be, worked on from Claude Code on the web. Requires an .nvmrc (offer to create one from package.json engines)."
+    },
+    {
+      "id": "session-start-dotnet",
+      "group": "Guardrails",
+      "kind": "hook",
+      "title": "SessionStart hook (.NET, web sessions)",
+      "summary": "Installs the project's .NET SDK major in Claude Code on the web sessions (through apt, since the dotnet-install CDN is blocked), restores the solution and asserts the SDK, with optional HTTPS dev-cert trust. No-op on a developer machine.",
+      "recommendWhen": ".NET repos that are, or may be, worked on from Claude Code on the web.",
+      "placeholders": ["DOTNET_MAJOR", "SOLUTION_PATH"]
+    },
+    {
+      "id": "github-hygiene",
+      "group": "GitHub",
+      "kind": "github",
+      "title": "GitHub repo hygiene",
+      "summary": "A safe artifact purge (7-day TTL, SHA-pinned), grouped Dependabot for actions and packages, a PR template that asks how the change was verified, and CLAUDE.md rules for editing workflows (SHA pins, least-privilege tokens, dispatch-based releases).",
+      "recommendWhen": "Any repo hosted on GitHub with Actions. Recommend artifact-purge wherever an older purge workflow exists, especially one with expire-in 0days.",
+      "members": [
+        { "id": "artifact-purge", "paths": [".github/workflows/artifact-ttl-purge.yml"] },
+        { "id": "dependabot", "paths": [".github/dependabot.yml"] },
+        { "id": "pr-template", "paths": [".github/pull_request_template.md"] },
+        { "id": "workflow-conventions", "paths": ["CLAUDE.md"] }
+      ],
+      "placeholders": ["CHECK_COMMAND"]
     },
     {
       "id": "claude-md-house-style",
@@ -147,7 +200,21 @@
       "title": "Design record & ADRs",
       "summary": "docs/PLAN.md as the living 'how and why' with stable section numbers code can cite, plus docs/adr/ for point-in-time decisions.",
       "recommendWhen": "Projects with non-obvious design decisions or more than one contributor. Skip for scripts and throwaways.",
+      "variants": ["gated"],
       "placeholders": ["PROJECT_NAME"]
+    },
+    {
+      "id": "docs-sync",
+      "group": "Docs",
+      "kind": "claude-md",
+      "title": "Docs move with the code",
+      "summary": "A CLAUDE.md rule that behavior changes update their docs in the same change, with a where-to-update table built from the repo, plus an optional PR reminder that warns (never fails) when source changes arrive without docs.",
+      "recommendWhen": "Repos with user or developer docs beyond a bare README, or a CHANGELOG. Offer the PR reminder when the repo works through pull requests.",
+      "members": [
+        { "id": "rule", "paths": ["CLAUDE.md"] },
+        { "id": "docs-check", "paths": [".github/workflows/docs-check.yml"] }
+      ],
+      "placeholders": ["SOURCE_PATTERN"]
     }
   ]
 }
