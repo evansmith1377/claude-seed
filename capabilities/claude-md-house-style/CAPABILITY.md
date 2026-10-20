@@ -10,7 +10,8 @@ survives edge cases.
 - `CLAUDE.md` (or `AGENTS.md`): the section between `<!-- seed:claude-md-house-style -->` markers.
 
 ## Install notes
-- `{{CHECK_COMMAND}}`: see SEEDING.md § Placeholders. If there's none, rewrite the first sentence to "A change is done when the build and
+- `{{CHECK_COMMAND}}`: see SEEDING.md § Placeholders. If the target has no
+  checks at all, rewrite the first sentence to "A change is done when the build and
   tests pass and you have checked the behavior you changed."
 - **This section is not a CLAUDE.md on its own.** If the target has no
   CLAUDE.md or AGENTS.md, write a real one first from your survey. Cover what

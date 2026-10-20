@@ -26,13 +26,15 @@ set +eu
 set -eu
 
 # Pass the version explicitly: no-argument `nvm install` fails to resolve a
-# bare major on a cold cache (nvm 0.39.7, exit 3, no message).
+# bare major on a cold cache (nvm 0.39.7, exit 3, no message). Both calls are
+# no-ops once installed, so re-runs on resume, clear and compact cost nothing.
 node_version="$(tr -d '[:space:]' < .nvmrc)"
 nvm install "$node_version"
 nvm use "$node_version"
 
-# Assert rather than trust exit codes. Compare majors, because .nvmrc may say
-# `24`, `v24` or `24.19.0`; aliases (`lts/*`, `node`) have no major to check.
+# Assert rather than trust exit codes. Compare majors, not raw text: an
+# earlier string compare failed correct runtimes whenever .nvmrc pinned a
+# patch (`24.19.0`). Aliases (`lts/*`, `node`) have no major to check.
 active="$(node -p 'process.versions.node' 2>/dev/null || echo none)"
 wanted="${node_version#v}"
 wanted="${wanted%%.*}"

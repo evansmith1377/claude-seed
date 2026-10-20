@@ -40,9 +40,12 @@ Some commands are allowed on purpose:
 - **Local git includes verbs that can discard uncommitted work**, such as
   `git checkout --`, `git restore`, and `git stash`. The list protects
   *committed* history and anything already published, not the working tree.
-  The forms that can lose unpushed commits (`git branch -D`,
-  `git checkout -B`, `git switch -C`, `git stash drop` and `clear`) are in
-  `ask`, which overrides the broader `allow`.
+  The common forms that can lose unpushed commits (`git branch -D`/`-f`/`-M`,
+  `git checkout -B`/`--force`, `git switch -C`) are in `ask`, which overrides
+  the broader `allow`, and so are `git stash drop` and `clear`, which discard
+  stashed work. Rules match command prefixes, so an unusual flag spelling
+  (`git branch -Df`) still gets through; sandboxed Bash or a PreToolUse hook is
+  the way to make that airtight.
 
 When you add an entry, put it on the right side of that line and say why here
 if it isn't obvious.

@@ -171,8 +171,8 @@ Before you report done:
   Match the token shape exactly: vendored guides can legitimately contain
   `{{ … }}` template syntax.
 - Every hook referenced in `settings.json` exists and is executable.
-- `allow` has no blanket script runner (`npm run:*`, `pnpm run:*`,
-  `yarn run:*`, `make:*`) that the target didn't already have.
+- `allow` has no blanket script runner (`npm run:*`, `pnpm run:*`, `pnpm:*`,
+  `yarn:*`, `bun run:*`, `make:*`) that the target didn't already have.
 - `git diff --stat` and `git diff --ignore-cr-at-eol --stat` agree for files
   that existed before. If they differ, you rewrote line endings; restore them.
 - If you changed `settings.json`, re-read the merged result once from the top as

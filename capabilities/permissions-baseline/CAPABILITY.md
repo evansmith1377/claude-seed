@@ -36,7 +36,7 @@ always asks. Secrets are denied. The reasoning ships with it, in
   in the plan. Otherwise leave it denied.
 
 ## Interview
-None usually. Show the delta in the plan ("adds 36 allow, 23 ask, 4 deny").
+None usually. Show the delta in the plan, counted from the merged result (for example "adds 49 allow, 45 ask, 4 deny" for base plus node).
 
 ## After install
 Permissions apply to the next session. Personal overrides go in
