@@ -22,18 +22,20 @@ capabilities/<id>/
   CAPABILITY.md           prose: purpose, install notes, interview questions, after-install
   files/                  mirrored into the target root (files/.claude/x → .claude/x)
   variants/<name>/        optional; layered on top of files/ when that variant is chosen
+  tests/*.sh              optional; hook tests, run by validate.mjs (never copied to targets)
 SEEDING.md                the install/update/remove procedure, written for the target-side agent
 CATALOG.md                human-readable catalog (generated from catalog.json; do not hand-edit tables)
 CONTRIBUTING.md           how to author a capability, and the catalog schema
 bootstrap/                the user-level /seed launcher skill and its installers
-scripts/validate.mjs      consistency checks; CI runs it
-.claude/skills/           skills for maintaining *this* repo (not seeded anywhere)
+scripts/validate.mjs      consistency checks and hook tests; CI runs it
+.claude/skills/           skills for maintaining *this* repo (not seeded anywhere):
+                          /add-capability, and /harvest to find patterns in other repos
 ```
 
 ## Commands
 
 ```sh
-node scripts/validate.mjs          # all consistency checks. Run before every commit.
+node scripts/validate.mjs          # all consistency checks and hook tests. Run before every commit.
 node scripts/validate.mjs --catalog-md   # regenerate the tables in CATALOG.md from catalog.json
 ```
 
@@ -50,9 +52,9 @@ red CI run:
 2. Every capability has a `CAPABILITY.md` with the sections **Purpose**,
    **What gets installed**, **Install notes**, **Interview** and **After
    install**, in that order.
-3. Every `members[].paths` entry exists under `files/`, and every file under
-   `files/.claude/agents/` and `files/.claude/skills/<x>/` belongs to exactly one
-   member when the capability has members.
+3. Every `members[].paths` entry exists under `files/`, and when a capability
+   has members, every file under `files/` belongs to exactly one of them.
+   Otherwise pruning a member would still install its workflow or fragment.
 4. Agent files have frontmatter with `name` (equal to the filename stem) and
    `description`. Skill `SKILL.md` files have `name` (equal to the directory)
    and `description`.
@@ -65,6 +67,10 @@ red CI run:
 8. No settings fragment `allow`s a blanket script runner (`npm run:*`,
    `npm run-script:*`, `pnpm:*`, `pnpm run:*`, `yarn:*`, `bun run:*`, `make:*`
    and similar), because each runs any project script unprompted.
+9. Shipped workflows pin every `uses:` to a full SHA with a `# vX.Y.Z` comment
+   and have a top-level `permissions:` block.
+10. `requires` and `conflicts` name real capabilities, and every
+    `capabilities/*/tests/*.sh` passes.
 
 ## Writing capabilities
 
