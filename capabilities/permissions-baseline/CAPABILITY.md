@@ -30,9 +30,11 @@ always asks. Secrets are denied. The reasoning ships with it, in
   target `allow`s something we put in `ask`, keep the target's entry and list
   the difference in the plan so the user can decide.
 - `deny` blocks reading `.env*` and key files at any depth (monorepos keep
-  per-app `.env` files). **Deny beats allow**, so an
+  per-app `.env` files). The patterns start with `/`, which resolves from the
+  settings file's directory; `./` would resolve from wherever the session
+  started, so a session opened in a subfolder would miss the root `.env`. **Deny beats allow**, so an
   `allow` entry can't re-open a non-secret `.env.example`. If the target needs
-  it readable, replace `Read(./**/.env.*)` with denies for the secret variants it
+  it readable, replace `Read(/**/.env.*)` with denies for the secret variants it
   actually has (`.env.local`, `.env.*.local`, `.env.production`…) and say so
   in the plan. Otherwise leave it denied.
 

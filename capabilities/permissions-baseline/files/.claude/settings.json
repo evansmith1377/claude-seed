@@ -82,10 +82,10 @@
       "Bash(docker:*)"
     ],
     "deny": [
-      "Read(./**/.env)",
-      "Read(./**/.env.*)",
-      "Read(./**/*.pem)",
-      "Read(./**/*.key)"
+      "Read(/**/.env)",
+      "Read(/**/.env.*)",
+      "Read(/**/*.pem)",
+      "Read(/**/*.key)"
     ]
   }
 }
