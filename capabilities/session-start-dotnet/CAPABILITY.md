@@ -19,7 +19,10 @@ proxy's CA bundle.
 ## Install notes
 - `{{DOTNET_MAJOR}}`: the SDK major, as a bare number (`10`). Take it from
   `global.json` `sdk.version`. If that's absent, take the highest
-  `<TargetFramework>` (`net10.0` → `10`). Ask only if they disagree.
+  `<TargetFramework>` (`net10.0` → `10`) among tracked files (`git ls-files`),
+  since build output and stray copies lie. Ask only if they disagree.
+- Skip this capability for Windows-only targets (`net*-windows`, WPF,
+  WinForms): the web sandbox can't build them.
 - `{{SOLUTION_PATH}}`: the `.sln`/`.slnx` CI builds, relative to the repo root.
   If CI restores a project instead, use that path.
 - **HTTPS dev certificate block.** Keep it only if a project uses

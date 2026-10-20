@@ -14,24 +14,26 @@ with no docs.
 Members: `rule`, `docs-check`.
 
 ## Install notes
-- `{{DOCS_MAP}}`: replace the placeholder row with real rows from the survey,
-  one per area: what kind of change it is, then the doc files to update. For
-  example `| A CLI flag or exit code | docs/cli.md, README.md, CHANGELOG.md |`.
-  Use only docs that exist. If the target has no docs beyond a README, a
-  single row is enough (`| Anything user-visible | README.md, CHANGELOG.md |`).
+- **The where-to-update table.** Replace the default row with real rows from
+  the survey, one per area: what kind of change it is, then the doc files to
+  update, for example `| A CLI flag or exit code | docs/cli.md, README.md,
+  CHANGELOG.md |`. Use only docs that exist. Keep the default row only when
+  the repo has nothing beyond a README. Record the rows under `adaptations`.
 - Drop the CHANGELOG bullet if the target has no `CHANGELOG.md` and the user
   doesn't want one.
-- `{{SOURCE_PATTERN}}`: a JavaScript regex source matched against changed
-  paths, covering the code whose behavior the docs describe, such as
-  `^src/` or `^(apps|packages)/[^/]+/src/`. Escape backslashes for a
-  single-quoted JS string.
+- `{{SOURCE_PATTERN}}`: the body of a JavaScript regex literal matched against
+  changed paths, covering the code whose behavior the docs describe, such as
+  `^src\/` or `^(apps|packages)\/[^/]+\/src\/`. Escape every `/` as `\/`.
 - `docs-check` needs the `skip-docs-check` label to exist for the escape hatch.
   Tell the user to create it, or offer `gh label create skip-docs-check`, which
   asks first.
-- If the target's docs live outside `docs/` (an MkDocs site in
-  `docs/enduser/docs/`, for instance), adjust `docTargets` in the workflow (each
-  entry pairs a pattern with how the reminder names it) and
-  record it under `adaptations`.
+- **Narrow `docTargets` to the docs the rule is about.** If the user-facing
+  docs are one tree (an MkDocs site in `docs/enduser/docs/`, say), match that
+  tree, not all of `docs/`, or edits to developer notes silence the reminder.
+  Each entry pairs a pattern with how the reminder names it. Record the change
+  under `adaptations`.
+- **Existing equivalent:** a docs rule already in CLAUDE.md or AGENTS.md. Skip
+  the `rule` member, and offer only `docs-check` if the repo has no reminder.
 
 ## Interview
 - **Install the PR reminder too?** Options: *Yes, warn on PRs (Recommended)*;

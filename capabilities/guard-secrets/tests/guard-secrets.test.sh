@@ -5,9 +5,9 @@ set -u
 hook="$(dirname "$0")/../files/.claude/hooks/guard-secrets.sh"
 failures=0
 
-run() { # expected-exit  command-string
+run() { # expected-exit  command-string  [tool]
   local json
-  printf -v json '{"session_id":"t","tool_name":"Bash","tool_input":{"command":"%s","description":"cat .env"}}' "$2"
+  printf -v json '{"session_id":"t","tool_name":"%s","tool_input":{"command":"%s","description":"cat .env"}}' "${3:-Bash}" "$2"
   bash "$hook" <<<"$json" 2>/dev/null
   local got=$?
   if [ "$got" != "$1" ]; then
@@ -33,11 +33,40 @@ run 2 'cat \"apps/api/.env\"'
 run 2 'cat secrets/vault.env, foo'
 # Names .env without reading it, but can't be told apart; the message points at Edit.
 run 2 'echo .env >> .gitignore'
+# Case-insensitive file systems: these read the same files.
+run 2 'cat .ENV'
+run 2 'cat certs/Server.PEM'
+# The PowerShell tool, with Windows paths (JSON-escaped backslashes).
+run 2 'Get-Content .env' PowerShell
+run 2 'type apps\\api\\.env.local' PowerShell
+run 0 'Get-ChildItem -Force' PowerShell
+# Passed to a program as its env file: loaded, not printed.
+run 0 'docker compose --env-file .env --env-file deploy.env up -d'
+run 0 'docker compose --env-file=.env ps'
+run 2 'docker compose --env-file .env config; cat .env'
+# Credentials files, brace expansion, and a token after an escaped newline.
+run 2 'cat ~/.aws/credentials'
+run 2 'cat ~/.netrc'
+run 2 'cat infra/prod.tfvars'
+run 2 'cat {.env,README}'
+run 2 'ls\nid_rsa'
+run 0 'cat docs/credentials-setup.md'
+
+# A very long token must not stall the hook: a timeout lets the command run.
+long="$(printf 'a%.0s' $(seq 1 120000))"
+start=$SECONDS
+run 2 "cat <<EOF > x.key\\n${long}\\nEOF"
+if [ $((SECONDS - start)) -gt 5 ]; then echo "FAIL: 120k-character token took $((SECONDS - start))s"; failures=$((failures + 1)); fi
+# Passed to a program as its env file: loaded, not printed.
+run 0 'docker compose --env-file .env --env-file deploy.env up -d'
+run 0 'docker compose --env-file=.env ps'
+run 2 'docker compose --env-file .env config; cat .env'
 
 # Allowed: templates, look-alikes, and commands that don't name one.
 run 0 'cat .env.example'
 run 0 'cp .env.example .env.sample'
-run 0 'cat .envrc'
+run 2 'cat .envrc'
+run 0 'cat .envrc.md'
 run 0 'ls -la'
 run 0 'git status'
 run 0 'grep -r environment src/'

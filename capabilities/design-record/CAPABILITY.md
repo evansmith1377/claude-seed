@@ -10,6 +10,7 @@ immutable, point-in-time decision records.
 - `docs/PLAN.md`: skeleton with numbered sections. Uses `{{PROJECT_NAME}}`.
 - `docs/adr/README.md`: the convention, a template, and an index.
 - `CLAUDE.md` (or `AGENTS.md`): inserted section telling agents to read cited sections and keep PLAN.md current.
+- Variant `gated`: the same section plus a "Design comes first" paragraph (no feature work before its design is approved; code/design disagreements are raised, not resolved silently).
 
 ## Install notes
 - `{{PROJECT_NAME}}`: from the README title or the package name.
@@ -20,9 +21,8 @@ immutable, point-in-time decision records.
 ## Interview
 - **Gate feature work on an approved design?** Options: *No, record decisions
   as they're made (Recommended)*; *Yes, nothing is built before its design is
-  approved*. Recommend *Yes* for greenfield projects being built from a spec.
-  On *No*, delete the "Design comes first" paragraph and record that under
-  `adaptations`.
+  approved*, which is the `gated` variant. Recommend *Yes* for greenfield
+  projects being built from a spec.
 - **Pre-fill PLAN.md from the codebase?** Options: *Yes, sections 1 to 3 from
   what the code shows (Recommended)*; *No, leave the skeleton*. When filling,
   write only what the code actually shows and leave the rest as the template

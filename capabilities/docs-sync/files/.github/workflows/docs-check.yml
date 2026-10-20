@@ -18,6 +18,11 @@ permissions:
   contents: read
   pull-requests: write
 
+# Overlapping runs (a push during a label flip) would each post a reminder.
+concurrency:
+  group: docs-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   docs-check:
     # Label events matter only for the skip label; ignore every other label.
@@ -28,7 +33,7 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const sourcePattern = new RegExp('{{SOURCE_PATTERN}}');
+            const sourcePattern = /{{SOURCE_PATTERN}}/;
             // [pattern, how the reminder names it]
             const docTargets = [
               [/^docs\/.*\.md$/i, '`docs/**/*.md`'],
@@ -46,7 +51,8 @@ jobs:
               list(github.rest.pulls.listFiles, { pull_number: issue_number }),
               list(github.rest.issues.listComments, { issue_number }),
             ]);
-            const existing = comments.find((c) => c.body?.startsWith(marker));
+            // Only the workflow's own comment; a human quoting the marker isn't it.
+            const existing = comments.find((c) => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker));
 
             const needsReminder =
               !(pr.labels ?? []).some((l) => l.name === skipLabel) &&

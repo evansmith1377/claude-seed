@@ -7,7 +7,7 @@ observable are exempt.
 
 | If you change… | Update at least |
 |---|---|
-| {{DOCS_MAP}} |
+| Anything user-visible | `README.md`, `CHANGELOG.md` |
 
 - When you finish, grep the docs for every name your change invalidates (a
   renamed option, a removed flag, a new default) and fix each sentence that's

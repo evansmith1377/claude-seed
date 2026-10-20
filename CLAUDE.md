@@ -69,8 +69,9 @@ red CI run:
    and similar), because each runs any project script unprompted.
 9. Shipped workflows pin every `uses:` to a full SHA with a `# vX.Y.Z` comment
    and have a top-level `permissions:` block.
-10. `requires` and `conflicts` name real capabilities, and every
-    `capabilities/*/tests/*.sh` passes.
+10. `requires` and `conflicts` name real capabilities, and a conflict is
+    listed on both sides. Every `capabilities/*/tests/*.sh` passes (skipped
+    with a warning when bash is missing locally; CI always runs them).
 
 ## Writing capabilities
 

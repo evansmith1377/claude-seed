@@ -32,8 +32,11 @@ Members: `artifact-purge`, `dependabot`, `pr-template`, `workflow-conventions`.
   reaches the client", since the template doubles as a self-audit.
   `{{CHECK_COMMAND}}`: see SEEDING.md § Placeholders.
 - **workflow-conventions.** Drop the runner-pinning bullet if nothing the repo
-  ships is built in CI. Drop the release bullet if there is no release
-  workflow.
+  ships is built in CI, the release bullet if there is no release workflow,
+  and "Dependabot keeps the pins current" if `dependabot` isn't installed. If
+  the target's CLAUDE.md states a conflicting rule, keep theirs and drop ours.
+  Installing these rules doesn't re-pin existing workflows; that's a separate
+  change for the user to ask for.
 
 ## Interview
 None.

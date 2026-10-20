@@ -21,8 +21,9 @@ comments explain each trap. Keep them.
   it, don't install the hook.
 - If the target uses `pnpm`, `yarn`, or `bun`, change both `npm install`
   calls, their comment and the version echo to that tool. Keep the stamp
-  lines, which work with any lockfile, and run `corepack enable`
-  first for pnpm and yarn. Use the lockfile-strict form CI would use
+  lines, which work with any lockfile. For pnpm and yarn, run
+  `corepack enable` **above the stamp check**, since the fast path exits
+  before the install. Use the lockfile-strict form CI would use
   (`pnpm install --frozen-lockfile`; `yarn install --immutable` for Yarn 2+,
   `--frozen-lockfile` for Yarn 1; `bun install --frozen-lockfile`). A stale
   lockfile then fails the hook loudly, as it would fail CI, rather than

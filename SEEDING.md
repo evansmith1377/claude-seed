@@ -35,7 +35,9 @@ The repo is private, so `gh` must be authenticated as an account with access. If
 `gh` is missing or unauthenticated, stop and tell the user. Suggest `! gh auth
 login`. Do not try to scrape the repo some other way.
 
-Record `git -C <source> rev-parse HEAD`. It goes in the lock.
+If the user names a branch or commit of claude-seed to seed from, check it out
+in the cache (`git -C <source> switch --detach <ref>`) and say so. Otherwise use
+`main`. Record `git -C <source> rev-parse HEAD`. It goes in the lock.
 
 From here on, `<source>` means that clone and **never** the target. Do not write
 into `<source>` during a seeding session.
@@ -66,8 +68,17 @@ recommendations and to fill placeholders without asking. Read, don't guess:
 - **Skills already present another way.** A skill can arrive vendored in
   `.claude/skills/`, through a `skills-lock.json`, or as a plugin in
   `enabledPlugins`. Don't install a second copy of one the repo already has.
+  Only the repo's own files count: a plugin in the user's personal settings
+  doesn't reach teammates or web sessions.
 - **Platform.** Note the OS from the environment. Hook scripts need executable
   bits, which Windows checkouts do not track on their own.
+- **Ignored destinations.** Run `git check-ignore -v` on every path you might
+  write (`.claude/agents/`, `.claude/README.md`, `.claude/seed.lock.json`,
+  `.github/…`). Repos often ignore `/.claude/*` with a few exceptions. An
+  ignored file never reaches the next clone or a web session, and an ignored
+  lock makes every later update look like a fresh seed. The plan must either
+  add `.gitignore` exceptions (shown as an edit) or say plainly which files
+  will stay local.
 
 Then read `<source>/catalog.json`. For each capability, decide **recommend**,
 **offer**, or **skip** from its `recommendWhen` text and what you found. Do not
@@ -88,7 +99,7 @@ added for you. Work in rounds:
 
 1. **Capabilities, by group.** One `multiSelect` question per catalog `group`
    that has anything worth offering (Rosters, Skills, Workflow, Guardrails,
-   Docs). Put recommended items first and suffix them with `(Recommended)`.
+   GitHub, Docs). Put recommended items first and suffix them with `(Recommended)`.
    Write each `description` from the catalog `summary`, tailored to this repo
    ("Your `src/web/` is plain HTML/CSS. This keeps it on current platform
    features."). If a group has more than 4 candidates, split it across two
@@ -129,7 +140,11 @@ does, under another name: a purge workflow, a SessionStart hook, a PR
 template, a skill installed another way. Each capability's install notes name
 what to look for. When you find one, the plan says **replace**, **merge** or
 **skip** for it, with a reason, and the user confirms. Never install a second
-copy next to the first.
+copy next to the first, and never replace an existing guard (a hook, a deny
+list) with one that blocks less. A confirmed **replace** removes the old file and its
+`settings.json` entry, the one exception to never removing a target key. A
+**skip** is recorded in the lock's `skipped` map with the reason, so updates
+don't offer it again.
 
 Ask for one confirmation for the whole plan. Do not ask per file.
 
@@ -148,7 +163,7 @@ the same mapping.
 
 | Destination | Strategy |
 |---|---|
-| `.claude/settings.json` | **Merge JSON.** Deep-merge objects. For arrays, take the union and keep the target's order first. Never remove a key the target has. **Permission lists need one more step.** Claude Code applies `deny` over `ask` over `allow`, so a plain union would silently override the target's choices. Before merging, drop any of our `ask` or `deny` entries that the target already has in `allow` (and any of our `allow` entries the target has in `ask` or `deny`). The target's decision stands. List every dropped entry in the plan so the user can reconsider. |
+| `.claude/settings.json` | **Merge JSON.** Deep-merge objects. For arrays, take the union and keep the target's order first. Never remove a key the target has. Hook entries are the same hook when they run the same script, however the command is quoted. Add ours as a new matcher group rather than editing one of the target's. **Permission lists need one more step.** Claude Code applies `deny` over `ask` over `allow`, so a plain union would silently override the target's choices. Before merging, drop any of our `ask` or `deny` entries that the target already has in `allow` (and any of our `allow` entries the target has in `ask` or `deny`). The target's decision stands. List every dropped entry in the plan so the user can reconsider. |
 | `CLAUDE.md`, `AGENTS.md`, `.claude/README.md` | **Insert section.** Our file is a fragment wrapped in `<!-- seed:<id> -->` … `<!-- /seed:<id> -->` markers. If the markers already exist, replace what is between them. Otherwise insert the fragment where it reads naturally, usually after the project overview. If the target has `AGENTS.md` and a short `CLAUDE.md` that points to it, write to `AGENTS.md`. If that pointer is prose ("see AGENTS.md"), offer to replace it with the import line `@AGENTS.md`, which loads the file instead of hoping it gets read. Create a file only if neither exists. Leave blocks that other tools manage (such as `<!-- BEGIN:turborepo-agent-rules -->`) exactly as they are, and never insert inside one. |
 | A `*.yml` that already exists (`dependabot.yml`) | **Merge YAML** by hand: add our entries (such as `updates:` items) after the target's, skip any the target already covers, and keep its comments. |
 | `.github/…` | **Copy.** Shipped workflows pin every action by SHA; keep it that way when adapting. An existing workflow doing the same job is an existing equivalent (§3). |
@@ -161,7 +176,10 @@ Tokens look like `{{UPPER_SNAKE}}` and are listed per capability in
 should be **one** command: an existing aggregate script or target, or, if there
 is none, one you propose adding (a `check` script, `make check`) in the plan.
 Otherwise the chain gets copied into every file that names it and drifts from
-CI. Chain with `&&` in CI's order only if the user declines. If a placeholder
+CI. Chain with `&&` in CI's order only if the user declines, or when the stack
+has no natural home for one (a .NET repo with no script runner:
+`dotnet build <sln> && dotnet test <sln>`, or a `build.ps1` the user agrees to
+add). If a placeholder
 has no meaningful value for this target (for example, there is no
 typecheck step), remove the line or sentence that carries it. Do not leave an
 empty or invented command. **No placeholder token may survive installation.**
@@ -193,6 +211,8 @@ Before you report done:
   `{{ … }}` template syntax.
 - Every `uses:` in a workflow you wrote is pinned to a full SHA. Adapting a
   workflow must not unpin it.
+- `git check-ignore` reports none of the files you wrote, unless the plan said
+  they'd stay local.
 - Every hook referenced in `settings.json` exists and is executable. Feed each
   PreToolUse hook one harmless payload (`{"tool_input":{"command":"git status"}}`)
   and check it exits 0. A hook that blocks everything is worse than none.
@@ -223,13 +243,19 @@ Write `.claude/seed.lock.json`:
         ".claude/agents/code-reviewer.md": "sha256:<hash of the file as written>"
       }
     }
+  },
+  "skipped": {
+    "session-start-dotnet": "existing equivalent: .claude/hooks/session-start.sh also provisions Postgres"
   }
 }
 ```
 
-For merge and insert strategies, hash only the **section you own**: the content
-between the seed markers, or for `settings.json`, the canonical JSON of the
-entries you contributed. That way the user's own edits elsewhere in the file
+For merge and insert strategies, hash only the **section you own**. For an
+inserted section, that's the bytes from the opening marker line through the
+closing marker line, with LF line endings. For `settings.json`, it's the
+canonical JSON (keys sorted, `,` and `:` separators with no spaces, no trailing
+newline) of the value at the lock key: the whole `permissions` object for
+`#permissions`, and the matcher group containing the script for a hook key. That way the user's own edits elsewhere in the file
 never read as drift. Several capabilities write into the same settings key, so
 name the owned part by what is yours alone:
 
@@ -238,6 +264,8 @@ name the owned part by what is yours alone:
 | Permission entries | `.claude/settings.json#permissions` (the allow/ask/deny entries this capability added) |
 | A hook | `.claude/settings.json#hooks.<Event>:<script path>`, e.g. `#hooks.PreToolUse:.claude/hooks/guard-secrets.sh` |
 | Any other key | `.claude/settings.json#<key>`, e.g. `#enabledPlugins` |
+| A section inserted into a Markdown file | The file actually written: `AGENTS.md`, not the `CLAUDE.md` the catalog names |
+| Entries merged into YAML | `.github/dependabot.yml#updates` (the entries this capability added) |
 
 A lock key coarser than this table (an older lock's bare `#hooks`, say)
 means that capability's own fragment. Rebuild the precise key from the
@@ -264,7 +292,10 @@ load"), and a suggested commit message. **Do not commit or push unless asked.**
 When `.claude/seed.lock.json` exists:
 
 1. Pull the source. Run `git -C <source> diff --stat <lock.commit> HEAD --
-   capabilities catalog.json` to see what changed upstream. Read `CHANGELOG.md`
+   capabilities catalog.json` to see what changed upstream. Rewrite any lock
+   key coarser than the §6 table first, checking drift against its old hash
+   **before** merging anything new into that file, or another capability's
+   addition reads as the user's edit. Read `CHANGELOG.md`
    entries since the locked commit.
 2. For every locked file, compare three hashes:
    - **Target equals lock** (the user has not touched it). Safe to update. Show

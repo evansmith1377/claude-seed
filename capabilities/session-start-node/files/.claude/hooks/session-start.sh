@@ -63,16 +63,16 @@ if [ -n "${CLAUDE_ENV_FILE:-}" ] && ! grep -qsxF "$path_line" "$CLAUDE_ENV_FILE"
 fi
 export PATH="$node_bin:$PATH"
 
-# Skip the install when package.json, the lockfile and the runtime are all
-# unchanged since the last install that succeeded. The stamp lives in
-# node_modules, so a fresh clone always installs.
-inputs=(package.json)
-for f in package-lock.json pnpm-lock.yaml yarn.lock bun.lock; do
-  if [ -f "$f" ]; then inputs+=("$f"); fi
-done
+# Skip the install when every package.json (workspaces included), the lockfile
+# and the runtime are unchanged since the last install that succeeded. The
+# stamp lives in node_modules, so a fresh clone always installs.
+inputs_hash() {
+  git ls-files -co --exclude-standard -z -- package.json '*/package.json' \
+    package-lock.json pnpm-lock.yaml pnpm-workspace.yaml yarn.lock bun.lock bun.lockb \
+    | xargs -0 cat | sha256sum
+}
 stamp=node_modules/.session-start-stamp
-want="node-$active $(cat "${inputs[@]}" | sha256sum)"
-if [ -f "$stamp" ] && [ "$(<"$stamp")" = "$want" ]; then
+if [ -f "$stamp" ] && [ "$(<"$stamp")" = "node-$active $(inputs_hash)" ]; then
   echo "Node $active; dependencies already match the lockfile."
   exit 0
 fi
@@ -82,6 +82,7 @@ fi
 # dependency install scripts don't run unreviewed. One retry absorbs a
 # transient registry failure; a second failure is real and stops the hook.
 npm install || { echo "session-start: install failed; retrying once." >&2; sleep 3; npm install; }
-printf '%s\n' "$want" > "$stamp"
+# Hash after the install: npm may have created or rewritten the lockfile.
+printf '%s' "node-$active $(inputs_hash)" > "$stamp"
 
 echo "Node $active, npm $(npm --version), dependencies installed."

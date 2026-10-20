@@ -10,7 +10,7 @@ accidents, not a security boundary. The README says what is.
 
 ## What gets installed
 - `.claude/hooks/guard-secrets.sh`: the hook. Pure bash (no jq, grep or sed), so it runs in Git Bash on Windows.
-- `.claude/settings.json`: merged. Registers it under `PreToolUse` with matcher `Bash`.
+- `.claude/settings.json`: merged. Registers it under `PreToolUse` for the `Bash` and `PowerShell` tools.
 - `.claude/README.md`: inserted section explaining what it blocks and why.
 
 ## Install notes
@@ -26,8 +26,14 @@ accidents, not a security boundary. The README says what is.
   and `import.meta.env.X`. If the target's code uses another runtime's
   (`Deno.env`, `Bun.env`, a framework's `ctx.env`), add it there, so greps
   over source aren't refused.
-- If the target's docs tell the agent to read a file the hook blocks, such as a
-  local `.env` it is supposed to edit, ask the user before installing.
+- **Files that match but aren't secret.** `deploy.env`, say, holding only image
+  tags. Add each to `allow=( )` anchored to the token, and record it under
+  `adaptations`. A file passed as `--env-file` is already allowed.
+- If the target's docs or skills tell the agent to print a file the hook
+  blocks, such as a local `.env` it is supposed to inspect, ask the user before
+  installing.
+- Extra `deny` lines turn off the hook's fast path, so each costs a little on
+  every shell call. Add only real secret files.
 
 ## Interview
 None.

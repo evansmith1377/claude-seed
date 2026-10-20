@@ -55,7 +55,7 @@ The tables below are generated from `catalog.json` by
 | Capability | What it does | Members |
 |---|---|---|
 | [`claude-md-house-style`](capabilities/claude-md-house-style/CAPABILITY.md) | A CLAUDE.md section with working norms: definition of done, comment discipline, scope control, git etiquette, and what to do when blocked. | — |
-| [`design-record`](capabilities/design-record/CAPABILITY.md) | docs/PLAN.md as the living 'how and why' with stable section numbers code can cite, plus docs/adr/ for point-in-time decisions. | — |
+| [`design-record`](capabilities/design-record/CAPABILITY.md) | docs/PLAN.md as the living 'how and why' with stable section numbers code can cite, plus docs/adr/ for point-in-time decisions. *(variants: gated)* | — |
 | [`docs-sync`](capabilities/docs-sync/CAPABILITY.md) | A CLAUDE.md rule that behavior changes update their docs in the same change, with a where-to-update table built from the repo, plus an optional PR reminder that warns (never fails) when source changes arrive without docs. | `rule`, `docs-check` |
 
 <!-- catalog:end -->

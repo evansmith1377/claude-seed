@@ -4,35 +4,46 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
 
 ## Unreleased
 
-Written so an updating agent can explain each change. Changes to files that
-seeded repos already have are marked **(update)**.
-
-- **New: `guard-secrets`.** A PreToolUse hook that refuses shell commands naming
-  a secret file (`cat .env`, `grep KEY api.env`, `git show HEAD:.env`, keys and
-  certificates), which `permissions.deny` on Read can't stop. Offer it to every
+- **New: `guard-secrets`.** A PreToolUse hook on the Bash and PowerShell tools.
+  It refuses shell commands naming a secret file (`cat .env`, `grep KEY
+  api.env`, `git show HEAD:.env`, keys, certificates, credentials files),
+  which `permissions.deny` on Read can't stop. Offer it to every
   repo with `permissions-baseline`.
 - **New: `session-start-dotnet`.** The .NET counterpart of `session-start-node`
   for web sessions. It installs the SDK major through apt, since the
   dotnet-install CDN is blocked, then restores the solution and asserts the SDK.
   Optional dev-cert trust is included. It is named `session-start-dotnet.sh`,
-  so it sits beside the Node hook.
+  so it sits beside the Node hook. Offer it to .NET repos that build on Linux
+  (not WPF or WinForms).
 - **New: `docs-sync`.** A "docs move with the code" rule with a where-to-update
   table built from the repo, plus an optional PR reminder workflow that warns
-  and never fails.
+  and never fails. Offer it to repos with docs beyond a README and no docs
+  rule of their own.
 - **New: `github-hygiene`.** Four parts: an artifact purge (7-day TTL,
   SHA-pinned, `actions: write` only on its job) that replaces any `0days`
   purge, grouped Dependabot, a PR template, and CLAUDE.md rules for editing
   workflows. Those rules cover SHA pins, least-privilege tokens, and releasing
-  by dispatch rather than tag push.
+  by dispatch rather than tag push. Offer it to every GitHub repo, and
+  recommend it wherever a `0days` purge exists.
 - **New: `roster-lenses`.** `/add-lens` writes read-only domain-expert and
   persona reviewers that return approve / approve-with-changes / block.
-  Generated agents are recorded under `generated` in the lock.
+  Generated agents are recorded under `generated` in the lock. Offer it to
+  repos whose docs name personas, domain experts or hard invariants.
 - **New: `modern-web-guidance-plugin`.** Enables the skill from the official
   plugin marketplace instead of vendoring it. It conflicts with
   `modern-web-guidance`, which is now recommended only for offline-first
   repos. When updating a repo with the vendored copy, offer the switch and
   don't force it.
+- **permissions-baseline (update):** `deny` adds `Read(/**/*.env)`, so
+  `api.env`-style files are covered too.
+- **design-record (update):** new `gated` variant adding a "Design comes
+  first" paragraph. Offer it on update; the default section is unchanged.
 - **SEEDING.md (update):**
+  - The survey checks `git check-ignore` on every destination. A repo that
+    ignores `/.claude/*` would otherwise silently lose the lock and agents.
+  - Existing equivalents get an explicit replace / merge / skip. Skips are
+    recorded in the lock's `skipped` map.
+  - Exact lock-hash recipe for inserted sections and settings keys.
   - Settings ownership in the lock is now per entry
     (`#hooks.<Event>:<script>`), so two hooks no longer collide. Rewrite a
     bare `#hooks` lock key from `session-start-node` as
@@ -50,9 +61,6 @@ seeded repos already have are marked **(update)**.
   - New "Raise risks before the PR, not in it" section.
   - Never loosen a security control to make something work.
   - Name tests for behavior, and look for the existing test file first.
-- **design-record (update):** an optional "Design comes first" paragraph, asked
-  in the interview. On update, ask that question and delete the paragraph if
-  the answer is no.
 - **panel (update):** new `lenses` stage, which seats every `lens-*` agent and
   keeps every verdict.
 - **prompts-workflow / ship-check (update):** uses the built-in `/code-review`

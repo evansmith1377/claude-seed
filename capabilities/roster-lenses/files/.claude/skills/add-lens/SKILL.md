@@ -30,16 +30,28 @@ From the request and the repo, settle on:
 - **for a persona**: who they are, their constraints, and what makes them
   give up or stop trusting the product.
 
-If two of these can't be found in the repo, ask the user once, with your best
-guesses as options. List `.claude/agents/lens-*.md` first: if an existing lens
-already covers this, offer to extend it instead.
+If any of these can't be found in the repo, ask the user once, with your best
+guesses as options. First list `.claude/agents/`: if a `lens-*` agent or a
+generic reviewer (security, accessibility) already covers this, offer to
+extend it or narrow the new lens to the domain-specific angle.
+
+Three kinds of lens need slightly different bodies:
+
+- **Invariant owner** (tenant isolation): judges against the repo's stated
+  rules.
+- **Domain expert** (running coach): also brings established outside
+  knowledge, and may flag a repo rule that is itself wrong. Findings from
+  outside the repo cite their source and are marked *outside the repo*.
+- **Persona** (phone-only runner): walks the changed flow as that person. If
+  the repo can render the UI (a Playwright suite, a screenshot script), use it
+  at the persona's viewport and settings rather than reading markup alone.
 
 ## 2. Write `.claude/agents/lens-<slug>.md`
 
 ```markdown
 ---
 name: lens-<slug>
-description: <Lens> review: <mandate>. Read-only. Use when a change touches <area>, or when convened by /panel lenses.
+description: <Lens> review: <mandate>. Read-only. Use when a change affects <behavior or symbols, e.g. "plan progression (generatePlan, GOALS)">, or when convened by /panel lenses.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
@@ -49,7 +61,9 @@ they care about, in this repo's terms.>
 
 ## Sources of truth
 - `<path>`: <what it settles>
-(Judge against these, not personal taste. If they're silent, say so.)
+(Judge against these, not personal taste. If they're silent, say so. <Expert
+only: where established practice disagrees with them, say so, cite the source,
+and mark it *outside the repo*.>)
 
 ## Block when
 - <condition>
@@ -74,4 +88,5 @@ anything that doesn't change what the lens reports.
 ## 3. Report
 
 Say which file you wrote, and that a new session (or `/agents`) is needed for
-it to load. If the repo's CLAUDE.md keeps a list of lenses, add it there.
+it to load. If the repo's CLAUDE.md already describes this lens in prose, link
+that entry to the agent rather than adding a second description.

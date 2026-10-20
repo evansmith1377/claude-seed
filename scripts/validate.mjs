@@ -193,7 +193,8 @@ for (const cap of catalog.capabilities) {
 // files/, never in it, so they aren't copied into targets.
 const tests = dirs.flatMap((d) => walk(join(capsDir, d, 'tests')).filter((f) => f.endsWith('.sh')));
 for (const t of tests) {
-  const run = spawnSync('bash', [t], { encoding: 'utf8' });
+  // A relative path with cwd: WSL's bash.exe, if it wins on PATH, can't open C:\ paths.
+  const run = spawnSync('bash', [posix(relative(root, t))], { cwd: root, encoding: 'utf8' });
   if (run.error?.code === 'ENOENT') {
     console.warn(`! bash not found; skipped ${tests.length} hook test(s). CI runs them.`);
     break;

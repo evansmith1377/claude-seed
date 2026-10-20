@@ -44,9 +44,10 @@ already have.
 For `plan`, run the product-manager first and pass its output to the
 software-architect. Architecture without scope is guesswork.
 
-For `lenses`, each lens returns approve, approve-with-changes or block. Carry
-every verdict into the output, including "no concerns", so a skipped lens
-can't pass for an approving one.
+For `lenses`, seat **every** lens; don't skip any. A lens whose angle doesn't
+apply answers *n/a* with a reason, so a skipped lens can't pass for an
+approving one. Add a `Verdicts:` line to the output (`lens-x: approve ·
+lens-y: block`), and any **block** makes the verdict **rework**.
 
 For `test`, testers that write tests may edit files. Before dispatching, ask
 whether this run should **write tests** or only **propose cases and find bugs**.

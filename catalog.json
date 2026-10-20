@@ -200,6 +200,7 @@
       "title": "Design record & ADRs",
       "summary": "docs/PLAN.md as the living 'how and why' with stable section numbers code can cite, plus docs/adr/ for point-in-time decisions.",
       "recommendWhen": "Projects with non-obvious design decisions or more than one contributor. Skip for scripts and throwaways.",
+      "variants": ["gated"],
       "placeholders": ["PROJECT_NAME"]
     },
     {
@@ -213,7 +214,7 @@
         { "id": "rule", "paths": ["CLAUDE.md"] },
         { "id": "docs-check", "paths": [".github/workflows/docs-check.yml"] }
       ],
-      "placeholders": ["DOCS_MAP", "SOURCE_PATTERN"]
+      "placeholders": ["SOURCE_PATTERN"]
     }
   ]
 }

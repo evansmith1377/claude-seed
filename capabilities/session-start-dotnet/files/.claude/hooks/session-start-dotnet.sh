@@ -45,10 +45,12 @@ if ! grep -q "^${sdk_major}\." <<<"$sdks"; then
   exit 1
 fi
 
-# Restore only when project files or the SDK changed since the last restore
-# that succeeded. A build still restores on its own if obj/ was cleaned.
+# Restore only when project files, package sources or the SDK changed since the
+# last restore that succeeded, working tree included. A build still restores
+# on its own if obj/ was cleaned.
 stamp="$(git rev-parse --git-dir)/session-start-dotnet.stamp" # .git is a file in worktrees
-want="$sdks $(git ls-files -s -- '*.csproj' '*.fsproj' '*.props' '*.targets' '*packages.lock.json' global.json | sha256sum)"
+want="$sdks $(git ls-files -co --exclude-standard -z -- '*.csproj' '*.fsproj' '*.props' '*.targets' \
+  '*packages.lock.json' global.json ':(icase)*nuget.config' | xargs -0 cat | sha256sum)"
 if [ ! -f "$stamp" ] || [ "$(<"$stamp")" != "$want" ]; then
   dotnet restore "$solution" --verbosity quiet
   printf '%s' "$want" > "$stamp"
@@ -59,8 +61,13 @@ fi
 # when it's on SSL_CERT_DIR. Add to the default dir rather than replacing
 # SSL_CERT_FILE: that holds the sandbox proxy's CA bundle, and replacing it
 # breaks all outbound TLS. Best effort; nothing above depends on it.
-if [ -d "$HOME/.aspnet/dev-certs/trust" ] || dotnet dev-certs https --trust >/dev/null 2>&1; then
-  persist "export SSL_CERT_DIR=\"$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs\""
+# --trust runs every time: a leftover directory doesn't prove a current cert.
+trust_dir="$HOME/.aspnet/dev-certs/trust"
+if dotnet dev-certs https --trust >/dev/null 2>&1; then
+  case ":${SSL_CERT_DIR:-}:" in
+    *":$trust_dir:"*) ;;
+    *) persist "export SSL_CERT_DIR=\"$trust_dir:${SSL_CERT_DIR:-/usr/lib/ssl/certs}\"" ;;
+  esac
 else
   echo "session-start: could not trust the HTTPS dev certificate; local https calls between apps will fail." >&2
 fi
