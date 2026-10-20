@@ -66,12 +66,14 @@ export PATH="$node_bin:$PATH"
 # Skip the install when package.json, the lockfile and the runtime are all
 # unchanged since the last install that succeeded. The stamp lives in
 # node_modules, so a fresh clone always installs.
-lockfile="$(ls package-lock.json pnpm-lock.yaml yarn.lock bun.lock 2>/dev/null | head -n 1 || true)"
+inputs=(package.json)
+for f in package-lock.json pnpm-lock.yaml yarn.lock bun.lock; do
+  if [ -f "$f" ]; then inputs+=("$f"); fi
+done
 stamp=node_modules/.session-start-stamp
-# shellcheck disable=SC2086 # $lockfile is empty or one file name
-want="node-$active $(cat package.json $lockfile | sha256sum | cut -d' ' -f1)"
-if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$want" ]; then
-  echo "Node $(node --version); dependencies already match the lockfile."
+want="node-$active $(cat "${inputs[@]}" | sha256sum)"
+if [ -f "$stamp" ] && [ "$(<"$stamp")" = "$want" ]; then
+  echo "Node $active; dependencies already match the lockfile."
   exit 0
 fi
 
@@ -82,4 +84,4 @@ fi
 npm install || { echo "session-start: install failed; retrying once." >&2; sleep 3; npm install; }
 printf '%s\n' "$want" > "$stamp"
 
-echo "Node $(node --version), npm $(npm --version), dependencies installed."
+echo "Node $active, npm $(npm --version), dependencies installed."

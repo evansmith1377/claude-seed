@@ -9,7 +9,7 @@ file and explains how the user can run one themselves. It's a guard against
 accidents, not a security boundary. The README says what is.
 
 ## What gets installed
-- `.claude/hooks/guard-secrets.sh`: the hook. It needs only bash, grep and sed (no jq), so it runs in Git Bash on Windows.
+- `.claude/hooks/guard-secrets.sh`: the hook. Pure bash (no jq, grep or sed), so it runs in Git Bash on Windows.
 - `.claude/settings.json`: merged. Registers it under `PreToolUse` with matcher `Bash`.
 - `.claude/README.md`: inserted section explaining what it blocks and why.
 
@@ -19,14 +19,15 @@ accidents, not a security boundary. The README says what is.
   files the target's CLAUDE.md says never to read. Common ones are
   `appsettings.Development.json` holding connection strings, `secrets.json`,
   `secrets.toml`, `credentials.json`, and an `.npmrc` with an auth token. Add
-  each as one ERE line in the hook's `extra=( )` list, anchored to the token
+  each as one ERE line in the hook's `deny=( )` list, anchored to the token
   (`'(^|/)appsettings\.Development\.json$'`). Record it under `adaptations`.
   Don't add files that are routinely read and hold no secrets.
+- **The runtime's env object.** `allow=( )` already passes `process.env.X`
+  and `import.meta.env.X`. If the target's code uses another runtime's
+  (`Deno.env`, `Bun.env`, a framework's `ctx.env`), add it there, so greps
+  over source aren't refused.
 - If the target's docs tell the agent to read a file the hook blocks, such as a
   local `.env` it is supposed to edit, ask the user before installing.
-- `chmod +x`, then `git update-index --add --chmod=+x .claude/hooks/guard-secrets.sh`.
-- Pairs with `permissions-baseline`, which denies the same files to the file
-  tools. Recommend both together.
 
 ## Interview
 None.

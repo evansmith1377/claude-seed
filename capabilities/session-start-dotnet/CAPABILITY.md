@@ -2,8 +2,8 @@
 
 ## Purpose
 In Claude Code on the web, installs the .NET SDK major the project builds with
-and restores the solution, so `dotnet build` and `dotnet test` work from the
-first command. Optionally trusts the ASP.NET Core HTTPS dev certificate so apps
+and restores the solution when project files changed, so `dotnet build` and
+`dotnet test` work from the first command. Optionally trusts the ASP.NET Core HTTPS dev certificate so apps
 can call each other over https in the sandbox. It's a no-op on a developer's
 machine, where `CLAUDE_CODE_REMOTE` is unset.
 
@@ -29,9 +29,7 @@ proxy's CA bundle.
 - **Repo-specific setup** such as a database for migrations goes after the
   restore, as the target's own lines, and is recorded under `adaptations`.
   Keep it best effort unless the tests need it.
-- `chmod +x`, then `git update-index --add --chmod=+x .claude/hooks/session-start-dotnet.sh`.
-- If the target already has a SessionStart hook that sets up .NET, don't add a
-  second one. Show both and ask.
+- Existing equivalent: a SessionStart hook that already sets up .NET.
 
 ## Interview
 None.

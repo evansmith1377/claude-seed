@@ -2,9 +2,8 @@
 ## Docs move with the code
 
 A change that adds or alters behavior updates the docs that describe it **in
-the same change**. A behavior change without its docs is unfinished work, and a
-reviewer should send it back. Refactors that change nothing observable are
-exempt.
+the same change**, or the change is unfinished. Refactors that change nothing
+observable are exempt.
 
 | If you change… | Update at least |
 |---|---|

@@ -50,6 +50,7 @@ try {
 }
 
 const ids = new Set();
+const byId = new Map(catalog.capabilities.map((c) => [c.id, c]));
 const dirs = readdirSync(capsDir).filter((d) => statSync(join(capsDir, d)).isDirectory());
 
 for (const cap of catalog.capabilities) {
@@ -63,10 +64,11 @@ for (const cap of catalog.capabilities) {
   if (!catalog.groups.includes(cap.group)) fail(where, `unknown group "${cap.group}"`);
   if (!KINDS.includes(cap.kind)) fail(where, `unknown kind "${cap.kind}"`);
   for (const k of ['requires', 'conflicts']) {
-    for (const r of cap[k] ?? []) if (!catalog.capabilities.some((c) => c.id === r)) fail(where, `${k} unknown "${r}"`);
-  }
-  for (const r of cap.conflicts ?? []) {
-    if (!catalog.capabilities.find((c) => c.id === r)?.conflicts?.includes(cap.id)) fail(where, `conflicts with "${r}", which doesn't list it back`);
+    for (const r of cap[k] ?? []) {
+      const other = byId.get(r);
+      if (!other) fail(where, `${k} unknown "${r}"`);
+      else if (k === 'conflicts' && !other.conflicts?.includes(cap.id)) fail(where, `conflicts with "${r}", which doesn't list it back`);
+    }
   }
   if (!dirs.includes(cap.id)) fail(where, `no directory capabilities/${cap.id}/`);
 }
@@ -190,10 +192,12 @@ for (const cap of catalog.capabilities) {
 // A hook nobody watches fails silently, so hooks carry tests. They live beside
 // files/, never in it, so they aren't copied into targets.
 const tests = dirs.flatMap((d) => walk(join(capsDir, d, 'tests')).filter((f) => f.endsWith('.sh')));
-const hasBash = tests.length && !spawnSync('bash', ['-c', 'exit 0']).error;
-if (tests.length && !hasBash) console.warn(`! bash not found; skipped ${tests.length} hook test(s). CI runs them.`);
-for (const t of hasBash ? tests : []) {
+for (const t of tests) {
   const run = spawnSync('bash', [t], { encoding: 'utf8' });
+  if (run.error?.code === 'ENOENT') {
+    console.warn(`! bash not found; skipped ${tests.length} hook test(s). CI runs them.`);
+    break;
+  }
   if (run.status !== 0) fail(posix(relative(root, t)), `failed:
 ${(run.stdout + run.stderr).trim()}`);
 }

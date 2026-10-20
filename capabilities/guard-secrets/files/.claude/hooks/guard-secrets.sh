@@ -12,36 +12,48 @@
 set -u
 shopt -s extglob
 
-IFS= read -r -d '' input || true
-
-# tool_input.command, without jq. Escaped quotes inside it don't end the match.
-re='"command"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'
-[[ $input =~ $re ]] || exit 0
-command="${BASH_REMATCH[1]}"
-
-# A secret is a whole path token whose last segment is .env / name.env /
-# .env.<x>, a key or certificate bundle, or an SSH private key.
-secret='^(.*/)?([^/]*\.env(\.[[:alnum:]_-]+)*|[^/]+\.(pem|key|p12|pfx)|id_(rsa|dsa|ecdsa|ed25519))$'
-# Templates meant to be read and committed, and JavaScript's env objects.
-allowed='\.env\.(example|sample|template|dist|defaults)$|^(process|import\.meta)\.env(\.[[:alnum:]_]+)*$'
-
-# Repo-specific secret files: one extended regex per line, matched against
-# each token. Added at seed time.
-extra=(
+# Secret files, matched against each whole path token. The last segment is
+# .env / name.env / .env.<x>, a key or certificate bundle, or an SSH key.
+# Repo-specific ones are appended at seed time, one extended regex per line.
+deny=(
+  '^(.*/)?([^/]*\.env(\.[[:alnum:]_-]+)*|[^/]+\.(pem|key|p12|pfx)|id_(rsa|dsa|ecdsa|ed25519))$'
+)
+# Tokens that match the above but are fine: templates meant to be committed,
+# and the runtime's env object (process.env.X). Extend for the repo's runtime.
+allow=(
+  '\.env\.(example|sample|template|dist|defaults)$'
+  '^(process|import\.meta)\.env(\.[[:alnum:]_]+)*$'
 )
 
-# Split on shell punctuation and quotes; \" from the JSON becomes a separator.
+IFS= read -r -d '' input || true
+
+# tool_input.command without jq, using parameter expansion only: a regex over
+# the payload backtracks badly on heredoc-sized commands. Escaped backslashes
+# and quotes are blanked first, so the first bare quote ends the command.
+[[ $input == *'"command"'* ]] || exit 0
+rest="${input//\\\\/ }"
+rest="${rest//\\\"/ }"
+rest="${rest#*\"command\"}"
+rest="${rest#*\"}"
+command="${rest%%\"*}"
+
+# Most commands name nothing secret-shaped; skip the per-token loop for them.
+# Only valid while deny holds just the built-in pattern. Plain globs, not an
+# extglob alternation: that one takes seconds on a heredoc-sized command.
+if [ "${#deny[@]}" -eq 1 ] && [[ $command != *.env* && $command != *.pem* && $command != *.key* \
+  && $command != *.p12* && $command != *.pfx* && $command != *id_* ]]; then
+  exit 0
+fi
+
 set -f
-tokens="${command//[\"\'\`;|&()<>=\\]/ }"
 hits=""
-for token in $tokens; do
+for token in ${command//[\'\`;|&()<>=\\]/ }; do
   token="${token%%+([:,])}"
-  if [[ $token =~ $secret && ! $token =~ $allowed ]]; then
+  for pattern in "${deny[@]}"; do
+    [[ $token =~ $pattern ]] || continue
+    for ok in "${allow[@]}"; do [[ $token =~ $ok ]] && continue 3; done
     hits+=" $token"
-    continue
-  fi
-  for pattern in "${extra[@]}"; do
-    if [[ $token =~ $pattern ]]; then hits+=" $token"; break; fi
+    break
   done
 done
 

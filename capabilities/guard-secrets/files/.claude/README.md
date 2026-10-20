@@ -19,7 +19,6 @@ Linux and WSL2; not native Windows).
 It can't tell naming from reading, so `echo .env >> .gitignore` is refused
 too. Edit `.gitignore` with the Edit tool instead.
 
-Repo-specific secret files go in the `extra=( )` list at the top of the hook,
-one extended regex per line. Its cases are tested in claude-seed, and a change
-to the matching should be tested the same way.
+Repo-specific secret files go in the `deny=( )` list at the top of the hook,
+and false positives in `allow=( )`, one extended regex per line.
 <!-- /seed:guard-secrets -->

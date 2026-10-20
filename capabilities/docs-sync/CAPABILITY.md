@@ -29,7 +29,8 @@ Members: `rule`, `docs-check`.
   Tell the user to create it, or offer `gh label create skip-docs-check`, which
   asks first.
 - If the target's docs live outside `docs/` (an MkDocs site in
-  `docs/enduser/docs/`, for instance), adjust `docTargets` in the workflow and
+  `docs/enduser/docs/`, for instance), adjust `docTargets` in the workflow (each
+  entry pairs a pattern with how the reminder names it) and
   record it under `adaptations`.
 
 ## Interview

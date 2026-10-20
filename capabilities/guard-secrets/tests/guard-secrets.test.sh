@@ -7,8 +7,8 @@ failures=0
 
 run() { # expected-exit  command-string
   local json
-  json="$(printf '{"session_id":"t","tool_name":"Bash","tool_input":{"command":"%s","description":"x"}}' "$2")"
-  printf '%s' "$json" | bash "$hook" 2>/dev/null
+  printf -v json '{"session_id":"t","tool_name":"Bash","tool_input":{"command":"%s","description":"cat .env"}}' "$2"
+  bash "$hook" <<<"$json" 2>/dev/null
   local got=$?
   if [ "$got" != "$1" ]; then
     echo "FAIL (want $1, got $got): $2"
@@ -52,6 +52,8 @@ run 0 'grep import.meta.env.VITE_X src'
 run 0 'jq .key data.json'
 run 0 'git log --oneline -5'
 run 0 'FOO=bar npm test'
+# A path with an escaped backslash must not swallow the rest of the payload.
+run 0 'dir C:\\work'
 
 # Not a Bash payload at all: no command field.
 if printf '{"tool_name":"Read","tool_input":{"file_path":"x"}}' | bash "$hook"; then :; else

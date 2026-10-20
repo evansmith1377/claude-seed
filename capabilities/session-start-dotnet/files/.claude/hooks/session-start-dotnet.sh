@@ -12,49 +12,58 @@ fi
 cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}"
 
 sdk_major="{{DOTNET_MAJOR}}"
+solution="{{SOLUTION_PATH}}"
 SUDO=""
 if [ "$(id -u)" != "0" ]; then SUDO="sudo"; fi
 
-export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+env_line="export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1"
+eval "$env_line"
+# Later tool calls see what this hook exported. Re-runs (resume, clear,
+# compact) must not append duplicate lines.
+persist() {
+  if [ -n "${CLAUDE_ENV_FILE:-}" ] && ! grep -qsxF "$1" "$CLAUDE_ENV_FILE"; then
+    printf '%s\n' "$1" >> "$CLAUDE_ENV_FILE"
+  fi
+}
+persist "$env_line"
 
-# Ubuntu's package, not dotnet-install.sh: the web sandbox's proxy blocks the
-# dotnet-install CDN, and the failure looks like a network flake. Try without
-# `apt-get update` first, since the image's package index is usually current.
-if ! dotnet --list-sdks 2>/dev/null | grep -q "^${sdk_major}\."; then
-  echo "session-start: installing .NET ${sdk_major} SDK..."
-  $SUDO apt-get install -y -qq "dotnet-sdk-${sdk_major}.0" >/dev/null 2>&1 \
-    || { $SUDO apt-get update -qq >/dev/null && $SUDO apt-get install -y -qq "dotnet-sdk-${sdk_major}.0" >/dev/null; }
+sdks="$(dotnet --list-sdks 2>/dev/null || true)"
+if ! grep -q "^${sdk_major}\." <<<"$sdks"; then
+  # Ubuntu's package, not dotnet-install.sh: the web sandbox's proxy blocks the
+  # dotnet-install CDN, and the failure looks like a network flake. Skip
+  # `apt-get update` first, since the image's package index is usually current.
+  pkg="dotnet-sdk-${sdk_major}.0"
+  echo "session-start: installing $pkg..."
+  $SUDO apt-get install -y -qq "$pkg" >/dev/null 2>&1 \
+    || { $SUDO apt-get update -qq >/dev/null && $SUDO apt-get install -y -qq "$pkg" >/dev/null; }
+  sdks="$(dotnet --list-sdks 2>/dev/null || true)"
 fi
-
 # Assert rather than trust apt's exit code. A session on the wrong SDK builds,
 # warns about nothing, and differs from CI in ways nobody notices.
-if ! dotnet --list-sdks 2>/dev/null | grep -q "^${sdk_major}\."; then
-  echo "session-start: expected a .NET ${sdk_major} SDK, found: $(dotnet --list-sdks 2>/dev/null | tr '\n' ' ')" >&2
+if ! grep -q "^${sdk_major}\." <<<"$sdks"; then
+  echo "session-start: expected a .NET ${sdk_major} SDK, found: ${sdks//$'\n'/ }" >&2
   exit 1
 fi
 
-# Later tool calls get the same quiet, telemetry-free CLI. Re-runs (resume,
-# clear, compact) must not append duplicate lines.
-env_line="export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1"
-if [ -n "${CLAUDE_ENV_FILE:-}" ] && ! grep -qsxF "$env_line" "$CLAUDE_ENV_FILE"; then
-  printf '%s\n' "$env_line" >> "$CLAUDE_ENV_FILE"
+# Restore only when project files or the SDK changed since the last restore
+# that succeeded. A build still restores on its own if obj/ was cleaned.
+stamp="$(git rev-parse --git-dir)/session-start-dotnet.stamp" # .git is a file in worktrees
+want="$sdks $(git ls-files -s -- '*.csproj' '*.fsproj' '*.props' '*.targets' '*packages.lock.json' global.json | sha256sum)"
+if [ ! -f "$stamp" ] || [ "$(<"$stamp")" != "$want" ]; then
+  dotnet restore "$solution" --verbosity quiet
+  printf '%s' "$want" > "$stamp"
 fi
-
-dotnet restore "{{SOLUTION_PATH}}" --verbosity quiet
 
 # --- HTTPS dev certificate (ASP.NET Core only) ---------------------------------
 # `--trust` on Linux writes to ~/.aspnet/dev-certs/trust, which OpenSSL reads only
 # when it's on SSL_CERT_DIR. Add to the default dir rather than replacing
 # SSL_CERT_FILE: that holds the sandbox proxy's CA bundle, and replacing it
 # breaks all outbound TLS. Best effort; nothing above depends on it.
-if dotnet dev-certs https --trust >/dev/null 2>&1 || [ -d "$HOME/.aspnet/dev-certs/trust" ]; then
-  cert_line="export SSL_CERT_DIR=\"$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs\""
-  if [ -n "${CLAUDE_ENV_FILE:-}" ] && ! grep -qsxF "$cert_line" "$CLAUDE_ENV_FILE"; then
-    printf '%s\n' "$cert_line" >> "$CLAUDE_ENV_FILE"
-  fi
+if [ -d "$HOME/.aspnet/dev-certs/trust" ] || dotnet dev-certs https --trust >/dev/null 2>&1; then
+  persist "export SSL_CERT_DIR=\"$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs\""
 else
   echo "session-start: could not trust the HTTPS dev certificate; local https calls between apps will fail." >&2
 fi
 # --- end HTTPS dev certificate --------------------------------------------------
 
-echo "session-start: .NET $(dotnet --version), $(basename "{{SOLUTION_PATH}}") restored."
+echo "session-start: .NET ${sdk_major} SDK ready, $(basename "$solution") restored."

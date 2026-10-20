@@ -17,14 +17,11 @@ stage that convenes them all.
 - **Generate the starting lenses during the seed.** Survey for the domain
   (spec and PRD docs, persona docs, stated invariants, PR checklists), then
   propose three to six lenses in the interview. Run the `/add-lens` procedure
-  for each one chosen. Generated agents aren't in `files/`, so record them in
-  the lock under `generated` with their hashes. Updates then treat them as
-  the user's own files.
+  for each one chosen, and record them under `generated` (SEEDING.md §6).
+  Their naming pattern is `.claude/agents/lens-*.md`.
 - Don't propose a lens that duplicates an installed generic reviewer (security,
   accessibility). Propose the domain-specific angle instead
   (`tenant-isolation`, not `security`).
-- Pairs with `panel`. If `panel` is installed or chosen, its `lenses` stage
-  seats every `lens-*` agent.
 
 ## Interview
 - **Which lenses should the repo start with?** Ask with `multiSelect`. The

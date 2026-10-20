@@ -51,9 +51,8 @@ or personal data.
 
 Before calling a branch done, tell the user about the risks you know of: gaps,
 shortcuts, unhandled edge cases, anything a reviewer would flag. Ask which to
-fix now and which to defer. The user should never first learn of a risk by
-reading the PR description, when changing course is expensive. Only the ones
-they defer go into the PR, as known follow-ups.
+fix now, while changing course is still cheap. Only the ones they defer go
+into the PR, as known follow-ups.
 
 ### When blocked
 

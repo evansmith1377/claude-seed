@@ -28,7 +28,6 @@ comments explain each trap. Keep them.
   lockfile then fails the hook loudly, as it would fail CI, rather than
   installing something CI won't. pnpm 10 and later skip dependency install scripts by
   default, so drop the `.npmrc` advice for them; keep it for older pnpm.
-- `chmod +x`, then `git update-index --add --chmod=+x .claude/hooks/session-start.sh`.
 - If the target already has a SessionStart hook, don't replace it. Show both
   and ask whether to merge the Node setup into theirs.
 

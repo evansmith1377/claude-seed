@@ -124,6 +124,13 @@ file already exists and is not owned by a previous seed, the default is to
 **keep the target's file and skip ours**, and say so. Overwriting the user's
 work needs an explicit yes.
 
+**Existing equivalents.** The target often already does what a capability
+does, under another name: a purge workflow, a SessionStart hook, a PR
+template, a skill installed another way. Each capability's install notes name
+what to look for. When you find one, the plan says **replace**, **merge** or
+**skip** for it, with a reason, and the user confirms. Never install a second
+copy next to the first.
+
 Ask for one confirmation for the whole plan. Do not ask per file.
 
 ## 4. Install
@@ -143,7 +150,8 @@ the same mapping.
 |---|---|
 | `.claude/settings.json` | **Merge JSON.** Deep-merge objects. For arrays, take the union and keep the target's order first. Never remove a key the target has. **Permission lists need one more step.** Claude Code applies `deny` over `ask` over `allow`, so a plain union would silently override the target's choices. Before merging, drop any of our `ask` or `deny` entries that the target already has in `allow` (and any of our `allow` entries the target has in `ask` or `deny`). The target's decision stands. List every dropped entry in the plan so the user can reconsider. |
 | `CLAUDE.md`, `AGENTS.md`, `.claude/README.md` | **Insert section.** Our file is a fragment wrapped in `<!-- seed:<id> -->` … `<!-- /seed:<id> -->` markers. If the markers already exist, replace what is between them. Otherwise insert the fragment where it reads naturally, usually after the project overview. If the target has `AGENTS.md` and a short `CLAUDE.md` that points to it, write to `AGENTS.md`. If that pointer is prose ("see AGENTS.md"), offer to replace it with the import line `@AGENTS.md`, which loads the file instead of hoping it gets read. Create a file only if neither exists. Leave blocks that other tools manage (such as `<!-- BEGIN:turborepo-agent-rules -->`) exactly as they are, and never insert inside one. |
-| `.github/…` | **Copy.** Shipped workflows pin every action by SHA; keep it that way when adapting. If the target already has a workflow doing the same job (a purge, a docs check), the plan replaces it rather than adding a second, and says so. |
+| A `*.yml` that already exists (`dependabot.yml`) | **Merge YAML** by hand: add our entries (such as `updates:` items) after the target's, skip any the target already covers, and keep its comments. |
+| `.github/…` | **Copy.** Shipped workflows pin every action by SHA; keep it that way when adapting. An existing workflow doing the same job is an existing equivalent (§3). |
 | Anything else | **Copy.** If the destination exists and is not in the lock, follow the plan you confirmed (by default, skip). |
 
 ### Placeholders
@@ -183,6 +191,8 @@ Before you report done:
 - `grep -rnE '\{\{[A-Z0-9_]+\}\}'` across the files you wrote finds nothing.
   Match the token shape exactly: vendored guides can legitimately contain
   `{{ … }}` template syntax.
+- Every `uses:` in a workflow you wrote is pinned to a full SHA. Adapting a
+  workflow must not unpin it.
 - Every hook referenced in `settings.json` exists and is executable. Feed each
   PreToolUse hook one harmless payload (`{"tool_input":{"command":"git status"}}`)
   and check it exits 0. A hook that blocks everything is worse than none.
@@ -229,14 +239,16 @@ name the owned part by what is yours alone:
 | A hook | `.claude/settings.json#hooks.<Event>:<script path>`, e.g. `#hooks.PreToolUse:.claude/hooks/guard-secrets.sh` |
 | Any other key | `.claude/settings.json#<key>`, e.g. `#enabledPlugins` |
 
-A lock written before this table may hold a bare `#hooks` for
-`session-start-node`. Read it as `#hooks.SessionStart:.claude/hooks/session-start.sh`,
-and rewrite it in that form.
+A lock key coarser than this table (an older lock's bare `#hooks`, say)
+means that capability's own fragment. Rebuild the precise key from the
+capability's `settings.json` and rewrite the lock in that form.
 
 Files a capability **generates** rather than copies (for example the lens
 agents `roster-lenses` writes) go under that capability's `generated` map with
 their hashes. On update they are the user's files. Never overwrite them with
-upstream content, since there is none.
+upstream content, since there is none. Files generated later, after the seed,
+aren't in the lock at all. Removal finds them by the capability's naming
+pattern and asks about each.
 
 List every change you made beyond filling placeholders under `adaptations`, one
 short line each. The hashes are taken after those changes, so an updater would

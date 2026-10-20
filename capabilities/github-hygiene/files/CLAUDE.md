@@ -3,9 +3,7 @@
 
 - **Pin every action to a full commit SHA**, with the release in a trailing
   comment: `uses: actions/checkout@<sha> # v7.0.1`. A tag can be moved to
-  different code; a SHA can't. The comment is the only place the version is
-  written, so prose never restates it and can't drift. Dependabot keeps the
-  pins current.
+  different code; a SHA can't. Dependabot keeps the pins current.
 - **Start from no token permissions.** Set `permissions: {}` (or `contents:
   read`) at the top, and grant each job only what it uses.
 - **Pin runner images** (`ubuntu-24.04`, `windows-2025`) for jobs whose output
