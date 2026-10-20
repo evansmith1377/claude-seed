@@ -23,8 +23,7 @@ comments explain each trap. Keep them.
   its comment and the version echo to that tool, and run `corepack enable`
   first for pnpm and yarn. Use the lockfile-strict form CI would use
   (`pnpm install --frozen-lockfile`, `yarn install --immutable`,
-  `bun install --frozen-lockfile`). Unlike `npm ci`, these don't delete an
-  existing `node_modules`. pnpm 10 skips dependency install scripts by
+  `bun install --frozen-lockfile`). pnpm 10 skips dependency install scripts by
   default, so drop the `.npmrc` advice for it.
 - `chmod +x`, then `git update-index --add --chmod=+x .claude/hooks/session-start.sh`.
 - If the target already has a SessionStart hook, don't replace it. Show both

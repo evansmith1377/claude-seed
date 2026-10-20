@@ -21,12 +21,11 @@ always asks. Secrets are denied. The reasoning ships with it, in
 - **Adapt the pack to the real toolchain.** If the target uses `pnpm`, `yarn`,
   or `bun`, translate the `npm` entries to that tool. If it uses `poetry`
   instead of `uv`, do the same.
-- **Allow project scripts one by one.** Read each script the target's checks
-  use (`package.json` scripts, Make targets) and add an exact `allow` entry for
-  it, such as `Bash(pnpm run typecheck)` or `Bash(make test)`. Don't add a
-  blanket `run:*`. A script that starts containers, deploys, publishes or
-  reaches the network stays unlisted, so it prompts like the commands it
-  wraps.
+- **Allow project scripts one by one**, never a blanket `run:*` (the README
+  says why). Read each script the target's checks use and add an entry per
+  script, such as `Bash(pnpm run typecheck:*)` or `Bash(make test:*)`. Leave
+  scripts that start containers, deploy, publish or reach the network
+  unlisted.
 - **Merging into an existing list:** never weaken the target's choices. If the
   target `allow`s something we put in `ask`, keep the target's entry and list
   the difference in the plan so the user can decide.

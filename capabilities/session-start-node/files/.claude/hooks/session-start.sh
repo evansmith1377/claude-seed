@@ -54,12 +54,10 @@ case "$wanted" in
 esac
 
 node_bin="$(dirname "$(nvm which current)")"
+path_line="export PATH=$node_bin:\$PATH"
 # Re-runs (resume, clear, compact) must not stack duplicate PATH entries.
-if [ -n "${CLAUDE_ENV_FILE:-}" ] && ! grep -qxF "export PATH=$node_bin:\$PATH" "$CLAUDE_ENV_FILE" 2>/dev/null; then
-  {
-    echo "export NVM_DIR=$NVM_DIR"
-    echo "export PATH=$node_bin:\$PATH"
-  } >> "$CLAUDE_ENV_FILE"
+if [ -n "${CLAUDE_ENV_FILE:-}" ] && ! grep -qsxF "$path_line" "$CLAUDE_ENV_FILE"; then
+  printf '%s\n' "export NVM_DIR=$NVM_DIR" "$path_line" >> "$CLAUDE_ENV_FILE"
 fi
 export PATH="$node_bin:$PATH"
 

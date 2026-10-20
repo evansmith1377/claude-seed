@@ -137,7 +137,12 @@ the same mapping.
 | Anything else | **Copy.** If the destination exists and is not in the lock, follow the plan you confirmed (by default, skip). |
 
 **Placeholders.** Tokens look like `{{UPPER_SNAKE}}` and are listed per
-capability in `catalog.json`. Replace each one with the real value. If a
+capability in `catalog.json`. Replace each one with the real value.
+`{{CHECK_COMMAND}}` should be **one** command: an existing aggregate script or
+target, or, if there is none, one you propose adding (a `check` script,
+`make check`) in the plan. Otherwise the chain gets copied into every file that
+names it and drifts from CI. Chain with `&&` in CI's order only if the user
+declines. If a
 placeholder has no meaningful value for this target (for example, there is no
 typecheck step), remove the line or sentence that carries it. Do not leave an
 empty or invented command. **No placeholder token may survive installation.**
@@ -166,6 +171,10 @@ Before you report done:
   Match the token shape exactly: vendored guides can legitimately contain
   `{{ … }}` template syntax.
 - Every hook referenced in `settings.json` exists and is executable.
+- `allow` has no blanket script runner (`npm run:*`, `pnpm run:*`,
+  `yarn run:*`, `make:*`) that the target didn't already have.
+- `git diff --stat` and `git diff --ignore-cr-at-eol --stat` agree for files
+  that existed before. If they differ, you rewrote line endings; restore them.
 - If you changed `settings.json`, re-read the merged result once from the top as
   a reviewer would. A merge that put a general-purpose interpreter in `allow` is
   a regression, even if it was syntactically correct.
