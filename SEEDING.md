@@ -193,6 +193,7 @@ Write `.claude/seed.lock.json`:
       "members": ["code-reviewer", "security-reviewer"],
       "variant": null,
       "placeholders": {},
+      "adaptations": ["exact-name allow entries for the target's test scripts"],
       "files": {
         ".claude/agents/code-reviewer.md": "sha256:<hash of the file as written>"
       }
@@ -205,6 +206,11 @@ For merge and insert strategies, hash only the **section you own**: the content
 between the seed markers, or for `settings.json`, the canonical JSON of the keys
 you contributed. That way the user's own edits elsewhere in the file never read
 as drift.
+
+List every change you made beyond filling placeholders under `adaptations`, one
+short line each. The hashes are taken after those changes, so an updater would
+otherwise see the files as pristine, overwrite them with upstream content and
+lose the adaptations without noticing.
 
 Then report in a few lines: what was installed, what was skipped and why, any
 follow-up the user must do (for example, "restart the session so the new agents
@@ -219,7 +225,8 @@ When `.claude/seed.lock.json` exists:
    entries since the locked commit.
 2. For every locked file, compare three hashes:
    - **Target equals lock** (the user has not touched it). Safe to update. Show
-     it in the plan as `update`.
+     it in the plan as `update`, then re-apply that capability's recorded
+     `adaptations` to the new upstream content, and say so in the plan.
    - **Target differs from lock** (the user edited it). Show the upstream diff
      and the local diff, then ask: keep theirs, take ours, or merge by hand
      together.
