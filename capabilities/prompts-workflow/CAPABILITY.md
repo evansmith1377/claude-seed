@@ -16,10 +16,8 @@ when the user types it.
 Members: `plan-feature`, `adr`, `triage`, `ship-check`, `handoff`.
 
 ## Install notes
-- `{{CHECK_COMMAND}}`: the one command that runs everything CI gates on (lint,
-  typecheck, tests). If CI runs several commands and there's no aggregate
-  script, chain them with `&&` in CI's order. If there's no CI and no checks,
-  don't install `ship-check`, and tell the user why.
+- `{{CHECK_COMMAND}}`: see SEEDING.md § Placeholders. If there's no CI and no
+  checks, don't install `ship-check`, and tell the user why.
 - `{{TEST_COMMAND}}`: the test suite alone.
 - If the target already keeps plans, ADRs, or notes in other folders, edit the
   paths in those skills to match.

@@ -55,7 +55,9 @@ recommendations and to fill placeholders without asking. Read, don't guess:
   `manifest.json` with `manifest_version: 3`? Is there a framework?
 - **Real commands.** Find the build, test, lint, format, and typecheck commands
   from scripts, Makefiles, and CI workflows. CI is the most reliable source,
-  because it is what actually gates merges.
+  because it is what actually gates merges. Note any script whose name is also
+  a package-manager command (`pnpm up` is pnpm's update, not a script called
+  `up`), and tell the user rather than documenting around it.
 - **Docs conventions.** Is there a `docs/`, ADRs, or a design record?
 - **Platform.** Note the OS from the environment. Hook scripts need executable
   bits, which Windows checkouts do not track on their own.
@@ -135,7 +137,12 @@ the same mapping.
 | Anything else | **Copy.** If the destination exists and is not in the lock, follow the plan you confirmed (by default, skip). |
 
 **Placeholders.** Tokens look like `{{UPPER_SNAKE}}` and are listed per
-capability in `catalog.json`. Replace each one with the real value. If a
+capability in `catalog.json`. Replace each one with the real value.
+`{{CHECK_COMMAND}}` should be **one** command: an existing aggregate script or
+target, or, if there is none, one you propose adding (a `check` script,
+`make check`) in the plan. Otherwise the chain gets copied into every file that
+names it and drifts from CI. Chain with `&&` in CI's order only if the user
+declines. If a
 placeholder has no meaningful value for this target (for example, there is no
 typecheck step), remove the line or sentence that carries it. Do not leave an
 empty or invented command. **No placeholder token may survive installation.**
@@ -144,6 +151,10 @@ empty or invented command. **No placeholder token may survive installation.**
 obviously false for this target (it mentions `npm` in a Python repo), fix it. Do
 not otherwise rewrite our files. Lock hashes are taken after adaptation, so
 light edits are fine, and keeping them light keeps future diffs readable.
+
+**Line endings.** When you merge into or insert into an existing file, keep
+its line endings and final newline. Rewriting CRLF as LF (or the reverse)
+turns a two-line change into a whole-file diff and loses blame.
 
 **Executable bits.** For every `*.sh` you write, run `chmod +x`, and inside a git
 repo also run `git update-index --add --chmod=+x <path>` so the bit survives
@@ -160,6 +171,10 @@ Before you report done:
   Match the token shape exactly: vendored guides can legitimately contain
   `{{ … }}` template syntax.
 - Every hook referenced in `settings.json` exists and is executable.
+- `allow` has no blanket script runner (`npm run:*`, `pnpm run:*`, `pnpm:*`,
+  `yarn:*`, `bun run:*`, `make:*`) that the target didn't already have.
+- `git diff --stat` and `git diff --ignore-cr-at-eol --stat` agree for files
+  that existed before. If they differ, you rewrote line endings; restore them.
 - If you changed `settings.json`, re-read the merged result once from the top as
   a reviewer would. A merge that put a general-purpose interpreter in `allow` is
   a regression, even if it was syntactically correct.

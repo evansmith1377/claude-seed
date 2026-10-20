@@ -19,9 +19,14 @@ comments explain each trap. Keep them.
 - **Requires `.nvmrc`.** If the target lacks one, offer to create it from
   `package.json` `engines.node` (a bare major, such as `24`, is best). Without
   it, don't install the hook.
-- If the target uses `pnpm`, `yarn`, or `bun`, change the final `npm install`
-  and the version echo to that tool (and run `corepack enable` first if
-  needed).
+- If the target uses `pnpm`, `yarn`, or `bun`, change the final `npm install`,
+  its comment and the version echo to that tool, and run `corepack enable`
+  first for pnpm and yarn. Use the lockfile-strict form CI would use
+  (`pnpm install --frozen-lockfile`; `yarn install --immutable` for Yarn 2+,
+  `--frozen-lockfile` for Yarn 1; `bun install --frozen-lockfile`). A stale
+  lockfile then fails the hook loudly, as it would fail CI, rather than
+  installing something CI won't. pnpm 10 and later skip dependency install scripts by
+  default, so drop the `.npmrc` advice for them; keep it for older pnpm.
 - `chmod +x`, then `git update-index --add --chmod=+x .claude/hooks/session-start.sh`.
 - If the target already has a SessionStart hook, don't replace it. Show both
   and ask whether to merge the Node setup into theirs.

@@ -18,8 +18,9 @@ don't describe them.
 
 ## 2. Run the gate
 
-Run `{{CHECK_COMMAND}}`, which is everything CI gates on. Report pass or fail.
-On failure, give the first real error, not the whole log.
+Run `{{CHECK_COMMAND}}`. Report pass or fail. On failure, give the first real
+error, not the whole log. Then read the CI workflow and name any gating step
+this didn't cover, so a local pass isn't read as a green CI run.
 
 ## 3. Read the diff
 
@@ -42,7 +43,7 @@ the diff in parallel with step 2.
 
 ```markdown
 ## Ship check: <branch> → <default-branch>
-**Gate:** pass | fail (<first error>)
+**Gate:** pass | fail (<first error>); not run locally: <CI steps, or "none">
 **Blockers:** <must fix before push, or "none">
 **Worth a look:** <non-blocking>
 **PR notes:** <risky changes to call out>

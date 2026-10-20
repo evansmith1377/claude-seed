@@ -21,17 +21,31 @@ Three rules keep that line honest:
 - **Some writes look like searches.** `find -delete` and `-exec`, `sed -i`,
   `awk 'print >'`, and `xargs` can all modify files, so they prompt too.
 - **Secrets are denied, not just unlisted.** `.env*` and key files are in
-  `deny`, so they never enter the agent's context by accident.
+  `deny`, which stops Claude's file tools (Read, Grep, Glob) from loading them
+  by accident. It does **not** bind the shell: allowed commands such as `cat`,
+  `sort` or `git show` can still print them. Taking a few readers off `allow`
+  wouldn't close that (there are always others) and would make every
+  `git log | head` prompt. Where secrets must be unreadable, turn on Claude
+  Code's sandboxed Bash, which applies the same deny to shell commands.
 
 Some commands are allowed on purpose:
 
-- **Project scripts** (`npm run`, `node scripts/`, `dotnet build`, `pytest`) run
-  code from this repository. That's a trust decision: those files are
+- **Project scripts are allowed by name, not wholesale.** `npm test`,
+  `npm run typecheck` or `dotnet build` run code from this repository, which is
   version-controlled and reviewed, and no workflow survives a prompt for every
-  test run.
+  test run. But a blanket `npm run:*` would also let a script that runs
+  `docker compose up`, deploys or publishes skip the prompt its commands would
+  get on their own. So each script is allowed by name, after reading what it
+  runs.
 - **Local git includes verbs that can discard uncommitted work**, such as
   `git checkout --`, `git restore`, and `git stash`. The list protects
   *committed* history and anything already published, not the working tree.
+  The common forms that can lose unpushed commits (`git branch -D`/`-f`/`-M`,
+  `git checkout -B`/`--force`, `git switch -C`) are in `ask`, which overrides
+  the broader `allow`, and so are `git stash drop` and `clear`, which discard
+  stashed work. Rules match command prefixes, so an unusual flag spelling
+  (`git branch -Df`) still gets through; sandboxed Bash or a PreToolUse hook is
+  the way to make that airtight.
 
 When you add an entry, put it on the right side of that line and say why here
 if it isn't obvious.

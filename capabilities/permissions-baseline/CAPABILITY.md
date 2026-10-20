@@ -20,16 +20,23 @@ always asks. Secrets are denied. The reasoning ships with it, in
   target.
 - **Adapt the pack to the real toolchain.** If the target uses `pnpm`, `yarn`,
   or `bun`, translate the `npm` entries to that tool. If it uses `poetry`
-  instead of `uv`, do the same. Add `allow` entries for the target's actual
-  check scripts if the variant doesn't cover them (for example `make test`).
+  instead of `uv`, do the same.
+- **Allow project scripts one by one**, never a blanket `run:*` (the README
+  says why). Read each script the target's checks use and add an entry per
+  script, such as `Bash(pnpm run typecheck:*)` or `Bash(make test:*)`. Leave
+  scripts that start containers, deploy, publish or reach the network
+  unlisted.
 - **Merging into an existing list:** never weaken the target's choices. If the
   target `allow`s something we put in `ask`, keep the target's entry and list
   the difference in the plan so the user can decide.
-- `deny` blocks reading `.env*` and key files. If the target legitimately keeps
-  a non-secret `.env.example`, add `"Read(./.env.example)"` to `allow`.
+- `deny` blocks reading `.env*` and key files. **Deny beats allow**, so an
+  `allow` entry can't re-open a non-secret `.env.example`. If the target needs
+  it readable, replace `Read(./.env.*)` with denies for the secret variants it
+  actually has (`.env.local`, `.env.*.local`, `.env.production`…) and say so
+  in the plan. Otherwise leave it denied.
 
 ## Interview
-None usually. Show the delta in the plan ("adds 36 allow, 23 ask, 4 deny").
+None usually. Show the delta in the plan, counted from the merged result (for example "adds 49 allow, 45 ask, 4 deny" for base plus node).
 
 ## After install
 Permissions apply to the next session. Personal overrides go in

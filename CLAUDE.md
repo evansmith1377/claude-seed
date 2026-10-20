@@ -62,6 +62,9 @@ red CI run:
 6. Every `variants` name has a `variants/<name>/` directory.
 7. Settings fragments are valid JSON. CLAUDE.md fragments are wrapped in
    `<!-- seed:<id> -->` … `<!-- /seed:<id> -->`.
+8. No settings fragment `allow`s a blanket script runner (`npm run:*`,
+   `npm run-script:*`, `pnpm:*`, `pnpm run:*`, `yarn:*`, `bun run:*`, `make:*`
+   and similar), because each runs any project script unprompted.
 
 ## Writing capabilities
 
