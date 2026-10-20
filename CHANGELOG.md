@@ -4,6 +4,7 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
 
 ## Unreleased
 
+- **permissions-baseline:** `deny` now covers `.env` and `.env.*` at any depth (`./**/.env`), not just the repo root, so per-app env files in monorepos are covered. More force forms ask: `git branch -C`, `--move --force`, `--copy --force`, `git switch -f`, `--force`, `--discard-changes`. The README now groups them by what they risk (orphaned commits vs. discarded work).
 - **permissions-baseline:** common forms that can lose unpushed commits now ask (`git branch -D`/`-f`/`--force`/`-M`/`--delete --force`, `git checkout -B`/`-f`/`--force`, `git switch -C`/`--force-create`), as do `git stash drop` and `clear`. Prefix rules can't catch every flag spelling; the README says so.
 - **permissions-baseline (node):** removed the blanket `npm run:*`. It let any script, including ones that start Docker or deploy, skip the prompts its commands get. When updating, add a per-script entry (`Bash(pnpm run typecheck:*)`) for each script the target's checks use. `validate.mjs` now rejects blanket runners in shipped packs.
 - **permissions-baseline:** the README no longer claims the `.env*` deny keeps secrets out of context. It binds the file tools, not the shell; sandboxed Bash is the way to enforce it there. The `.env.example` note now says deny beats allow, so re-open it by narrowing the deny.
