@@ -1,0 +1,77 @@
+name: Docs check
+
+# Warn, but never fail, when a PR changes source files without touching any
+# docs. Seeded from claude-seed (docs-sync); the rule it reminds about is in
+# CLAUDE.md / AGENTS.md under "Docs move with the code".
+#
+# pull_request_target lets it comment on PRs from forks. It never checks out
+# the PR: every decision comes from API metadata (changed files, commit
+# messages, labels), so no untrusted code runs with the write token.
+#
+# No `paths:` filter on purpose: it must also run on PRs that no longer touch
+# source, to delete a reminder an earlier push left behind.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  docs-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for a docs update and manage the reminder comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const sourcePattern = new RegExp('{{SOURCE_PATTERN}}');
+            const docTargets = [/^docs\/.*\.md$/i, /^(README|CHANGELOG|AGENTS|CLAUDE)\.md$/i];
+            const skipLabel = 'skip-docs-check';
+            const trailerRe = /^Skip-Docs-Check:/im;
+            const marker = '<!-- docs-check -->';
+
+            const pr = context.payload.pull_request;
+            const { owner, repo } = context.repo;
+            const issue_number = pr.number;
+
+            const findComment = async () =>
+              (await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 }))
+                .find((c) => c.body?.startsWith(marker));
+            const clear = async () => {
+              const existing = await findComment();
+              if (!existing) return;
+              try {
+                await github.rest.issues.deleteComment({ owner, repo, comment_id: existing.id });
+              } catch (e) {
+                // A concurrent run (push plus label flip) may have deleted it already.
+                if (e.status !== 404) throw e;
+              }
+            };
+
+            if ((pr.labels ?? []).some((l) => l.name === skipLabel)) return clear();
+
+            const files = await github.paginate(github.rest.pulls.listFiles, { owner, repo, pull_number: issue_number, per_page: 100 });
+            if (!files.some((f) => sourcePattern.test(f.filename))) return clear();
+            if (files.some((f) => docTargets.some((p) => p.test(f.filename)))) return clear();
+
+            const commits = await github.paginate(github.rest.pulls.listCommits, { owner, repo, pull_number: issue_number, per_page: 100 });
+            if (commits.some((c) => trailerRe.test(c.commit.message))) return clear();
+
+            core.warning('Source changed without a docs update.');
+            const body = [
+              marker,
+              '### Docs reminder',
+              '',
+              'This PR changes source files but no docs (`docs/**/*.md`, `README.md`, `CHANGELOG.md`, `AGENTS.md`, `CLAUDE.md`).',
+              'Behavior changes update their docs in the same PR. If this one changes no observable behavior, either:',
+              '',
+              `- add the \`${skipLabel}\` label, or`,
+              '- add a `Skip-Docs-Check: <reason>` trailer to any commit on the branch.',
+              '',
+              'This is a reminder, not a failing check.',
+            ].join('\n');
+            const existing = await findComment();
+            if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });

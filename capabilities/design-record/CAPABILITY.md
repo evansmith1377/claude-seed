@@ -18,6 +18,11 @@ immutable, point-in-time decision records.
   existing locations.
 
 ## Interview
+- **Gate feature work on an approved design?** Options: *No, record decisions
+  as they're made (Recommended)*; *Yes, nothing is built before its design is
+  approved*. Recommend *Yes* for greenfield projects being built from a spec.
+  On *No*, delete the "Design comes first" paragraph and record that under
+  `adaptations`.
 - **Pre-fill PLAN.md from the codebase?** Options: *Yes, sections 1 to 3 from
   what the code shows (Recommended)*; *No, leave the skeleton*. When filling,
   write only what the code actually shows and leave the rest as the template

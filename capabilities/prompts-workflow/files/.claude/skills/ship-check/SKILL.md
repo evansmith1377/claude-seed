@@ -36,8 +36,10 @@ Read the full diff once, looking for:
 - Gaps: behavior changes with no test, and docs or CLAUDE.md that are now
   wrong.
 
-If a `code-reviewer` agent exists and the diff is non-trivial, dispatch it on
-the diff in parallel with step 2.
+If the diff is non-trivial, get a second read in parallel with step 2. Prefer
+the built-in `/code-review` skill if this session has it, plus
+`/security-review` when the diff touches input handling, auth, secrets or
+workflows. Otherwise dispatch the `code-reviewer` agent, if one exists.
 
 ## Verdict
 

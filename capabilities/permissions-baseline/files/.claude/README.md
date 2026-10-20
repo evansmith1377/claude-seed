@@ -25,8 +25,11 @@ Three rules keep that line honest:
   by accident. It does **not** bind the shell: allowed commands such as `cat`,
   `sort` or `git show` can still print them. Taking a few readers off `allow`
   wouldn't close that (there are always others) and would make every
-  `git log | head` prompt. Where secrets must be unreadable, turn on Claude
-  Code's sandboxed Bash, which applies the same deny to shell commands.
+  `git log | head` prompt. The `guard-secrets` hook refuses shell commands
+  that name a secret file, which covers the accidental case. Where secrets
+  must be unreadable, use sandboxed Bash with `sandbox.filesystem.denyRead`
+  (macOS, Linux and WSL2). The `Read(...)` denies here are not documented to
+  bind the sandbox.
 
 Some commands are allowed on purpose:
 

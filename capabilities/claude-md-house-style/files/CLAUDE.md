@@ -36,7 +36,9 @@ a short check gets skipped, and the one sentence that mattered goes with it.
 Behavior changes come with tests in the repo's existing style. A bug fix starts
 with a test that reproduces the bug. Before trusting a new test, make it fail
 once on purpose. Never skip, delete, or loosen a failing test to get green
-without saying so.
+without saying so. Name tests for the behavior they pin (`a rejected save shows
+the server error`), and before adding a test file, look for the one that
+already covers the area. A second home for an area starts with one stray test.
 
 ### Git
 
@@ -45,11 +47,21 @@ steps, with messages that say what changed and why. Don't push, tag, force-push,
 or rewrite published history unless asked. Never commit secrets, `.env` files,
 or personal data.
 
+### Raise risks before the PR, not in it
+
+Before calling a branch done, tell the user about the risks you know of: gaps,
+shortcuts, unhandled edge cases, anything a reviewer would flag. Ask which to
+fix now and which to defer. The user should never first learn of a risk by
+reading the PR description, when changing course is expensive. Only the ones
+they defer go into the PR, as known follow-ups.
+
 ### When blocked
 
 If something fails in a way you don't understand, stop and investigate the cause
 before trying alternatives. Don't retry the same command hoping for a different
-result, and don't work around a failing check by disabling it. If a permission
+result, and don't work around a failing check by disabling it. The same goes for
+security controls: never loosen a CSP, a permission, an auth check or a
+container setting to make something work. Raise it instead. If a permission
 or environment limit is the blocker, say so plainly and suggest what the user
 can do.
 <!-- /seed:claude-md-house-style -->
