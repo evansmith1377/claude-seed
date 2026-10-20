@@ -91,7 +91,7 @@ current set is:
 
 | Placeholder | Meaning |
 |---|---|
-| `{{CHECK_COMMAND}}` | The single command that runs everything CI gates on (lint, typecheck, tests). |
+| `{{CHECK_COMMAND}}` | The single command that runs everything CI gates on that can run locally (lint, typecheck, tests). Prefer an aggregate script. |
 | `{{TEST_COMMAND}}` | The test suite alone. |
 | `{{PROJECT_NAME}}` | The project's human name. |
 

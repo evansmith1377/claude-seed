@@ -1,7 +1,7 @@
 <!-- seed:permissions-baseline -->
 ## `settings.json` permissions
 
-Some commands are **allowed without a prompt**: inspecting the repository,
+Some commands are **allowed without a prompt**: listing the repository,
 building it, testing it, reading CI and PR status, and recording work in
 **local** git. That covers everything needed to do a piece of work and commit
 it. An agent that has to ask permission to run the test suite gets blanket
@@ -21,17 +21,25 @@ Three rules keep that line honest:
 - **Some writes look like searches.** `find -delete` and `-exec`, `sed -i`,
   `awk 'print >'`, and `xargs` can all modify files, so they prompt too.
 - **Secrets are denied, not just unlisted.** `.env*` and key files are in
-  `deny`, so they never enter the agent's context by accident.
+  `deny`. That rule binds Claude's file tools (Read, Grep, Glob), not the
+  shell, so the shell commands that print file contents (`cat`, `head`,
+  `tail`, `grep`, `rg`) are left off `allow` and prompt instead. Use the file
+  tools to read and search; they honor the deny.
 
 Some commands are allowed on purpose:
 
-- **Project scripts** (`npm run`, `node scripts/`, `dotnet build`, `pytest`) run
-  code from this repository. That's a trust decision: those files are
+- **Project scripts are allowed by name, not wholesale.** `npm test`,
+  `npm run typecheck` or `dotnet build` run code from this repository, which is
   version-controlled and reviewed, and no workflow survives a prompt for every
-  test run.
+  test run. But a blanket `npm run:*` would also let a script that runs
+  `docker compose up`, deploys or publishes skip the prompt its commands would
+  get on their own. So each script is allowed only after reading what it runs.
 - **Local git includes verbs that can discard uncommitted work**, such as
   `git checkout --`, `git restore`, and `git stash`. The list protects
   *committed* history and anything already published, not the working tree.
+  The forms that can lose unpushed commits (`git branch -D`,
+  `git checkout -B`, `git switch -C`, `git stash drop` and `clear`) are in
+  `ask`, which overrides the broader `allow`.
 
 When you add an entry, put it on the right side of that line and say why here
 if it isn't obvious.

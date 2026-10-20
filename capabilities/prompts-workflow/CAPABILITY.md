@@ -17,9 +17,16 @@ Members: `plan-feature`, `adr`, `triage`, `ship-check`, `handoff`.
 
 ## Install notes
 - `{{CHECK_COMMAND}}`: the one command that runs everything CI gates on (lint,
-  typecheck, tests). If CI runs several commands and there's no aggregate
-  script, chain them with `&&` in CI's order. If there's no CI and no checks,
-  don't install `ship-check`, and tell the user why.
+  typecheck, tests). Use an existing aggregate script or target if there is
+  one. If there isn't, propose adding one (a `check` script, a `make check`
+  target) in the plan, so the chain lives in one place instead of being copied
+  into every file that names it. Chain with `&&` in CI's order only if the
+  user declines. If there's no CI and no checks, don't install `ship-check`,
+  and tell the user why.
+- CI steps that can't run locally (a smoke test against a deployed stack,
+  validating production config inside a container) are part of the gate but
+  not of `{{CHECK_COMMAND}}`. List them in the plan; `/ship-check` reports
+  them as not run.
 - `{{TEST_COMMAND}}`: the test suite alone.
 - If the target already keeps plans, ADRs, or notes in other folders, edit the
   paths in those skills to match.
