@@ -35,12 +35,12 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
   repos. When updating a repo with the vendored copy, offer the switch and
   don't force it.
 - **permissions-baseline (update):** new `powershell` variant. It allows
-  `Invoke-Pester` and `Invoke-ScriptAnalyzer` and asks for `Remove-Item`,
-  `Invoke-WebRequest`, `Invoke-RestMethod`, `Start-Process`,
-  `Invoke-Expression`, module install/publish and `pwsh -Command`/`-c`, as
-  `PowerShell(...)` rules (and `Bash(...)` for the interpreter forms). Offer it
-  to repos with `.ps1`/Pester files, and add each script the checks run by
-  name. The README's interpreter rule now names `pwsh -Command` and notes that
+  Pester and ScriptAnalyzer, and asks for deletes, web cmdlets,
+  `Start-Process`, module install/publish and interpreters (`pwsh -Command`,
+  `Invoke-Expression`). Offer it to repos with Pester tests or `.ps1` scripts
+  in CI, and allow each such script by name. On Windows targets, offer to
+  mirror the base list as `PowerShell(...)` rules, since `Bash(...)` rules
+  don't bind the PowerShell tool. The README's interpreter rule now names `pwsh -Command` and notes that
   `Bash` rules don't bind the PowerShell tool.
 - **permissions-baseline (update):** `deny` adds `Read(/**/*.env)`, so
   `api.env`-style files are covered too.

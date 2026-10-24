@@ -65,9 +65,8 @@ red CI run:
 7. Settings fragments are valid JSON. CLAUDE.md fragments are wrapped in
    `<!-- seed:<id> -->` … `<!-- /seed:<id> -->`.
 8. No settings fragment `allow`s a blanket script runner (`npm run:*`,
-   `npm run-script:*`, `pnpm:*`, `pnpm run:*`, `yarn:*`, `bun run:*`, `make:*`,
-   `pwsh:*`, `pwsh -File:*` and similar, as `Bash(...)` or `PowerShell(...)`),
-   because each runs any project script unprompted.
+   `pnpm:*`, `make:*`, `pwsh -File:*` and the like, in `Bash(...)` or
+   `PowerShell(...)`), because each runs any project script unprompted.
 9. Shipped workflows pin every `uses:` to a full SHA with a `# vX.Y.Z` comment
    and have a top-level `permissions:` block.
 10. `requires` and `conflicts` name real capabilities, and a conflict is
