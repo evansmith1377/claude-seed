@@ -49,6 +49,7 @@ The tables below are generated from `catalog.json` by
 | Capability | What it does | Members |
 |---|---|---|
 | [`github-hygiene`](capabilities/github-hygiene/CAPABILITY.md) | A safe artifact purge (7-day TTL, SHA-pinned), grouped Dependabot for actions and packages, a PR template that asks how the change was verified, CLAUDE.md rules for editing workflows (SHA pins, least-privilege tokens, dispatch-based releases), and an importable default-branch ruleset (squash only, resolved threads, a required check, no force pushes or deletion). | `artifact-purge`, `dependabot`, `pr-template`, `workflow-conventions`, `ruleset` |
+| [`claude-github-action`](capabilities/claude-github-action/CAPABILITY.md) | @claude in issues and PR comments hands Claude the task, and each ready PR gets one code-review-plugin pass that posts only high-confidence findings. Actions SHA-pinned (the review plugin tracks upstream), read-only GITHUB_TOKEN (the Claude GitHub App does the writing), bots refused by default. | `mentions`, `auto-review` |
 
 ### Docs
 

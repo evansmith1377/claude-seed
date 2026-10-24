@@ -216,6 +216,18 @@
         { "id": "docs-check", "paths": [".github/workflows/docs-check.yml"] }
       ],
       "placeholders": ["SOURCE_PATTERN"]
+    },
+    {
+      "id": "claude-github-action",
+      "group": "GitHub",
+      "kind": "github",
+      "title": "Claude GitHub Action (@claude and PR review)",
+      "summary": "@claude in issues and PR comments hands Claude the task, and each ready PR gets one code-review-plugin pass that posts only high-confidence findings. Actions SHA-pinned (the review plugin tracks upstream), read-only GITHUB_TOKEN (the Claude GitHub App does the writing), bots refused by default.",
+      "recommendWhen": "GitHub repos whose owner uses Claude Code, especially ones that already have tag-pinned claude.yml / claude-code-review.yml from /install-github-app (recommend replace). Needs the Claude GitHub App and a CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret.",
+      "members": [
+        { "id": "mentions", "paths": [".github/workflows/claude.yml"] },
+        { "id": "auto-review", "paths": [".github/workflows/claude-code-review.yml"] }
+      ]
     }
   ]
 }

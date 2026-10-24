@@ -9,6 +9,13 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
   seeded files, tag-pinned actions, workflows without top-level
   `permissions:` and stale Claude model IDs. It can run as a weekly scheduled
   task. Nothing changes in seeded repos, and nothing needs doing on update.
+- **New: `claude-github-action`.** Two workflows: `claude.yml` (`@claude`
+  mentions) and `claude-code-review.yml` (one code-review-plugin pass per
+  ready PR). Every action is SHA-pinned (the review plugin itself tracks
+  anthropics/claude-code, which the input can't pin), the `GITHUB_TOKEN` is read-only since
+  the Claude GitHub App does the writing, and bots are refused unless listed.
+  Where a repo has the tag-pinned files `/install-github-app` writes, offer
+  **replace** and carry over their customizations.
 - **New: `guard-secrets`.** A PreToolUse hook on the Bash and PowerShell tools.
   It refuses shell commands naming a secret file (`cat .env`, `grep KEY
   api.env`, `git show HEAD:.env`, keys, certificates, credentials files),
