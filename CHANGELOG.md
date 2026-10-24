@@ -4,6 +4,11 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
 
 ## Unreleased
 
+- **Maintainer: `/drift-sweep`** (claude-seed's own `.claude/skills/`, never
+  seeded). It reports per seeded repo: a lock behind main, tag-pinned actions,
+  workflows without top-level `permissions:` and stale Claude model IDs. It
+  can run as a weekly scheduled task. Nothing changes in seeded repos, and
+  nothing needs doing on update.
 - **New: `guard-secrets`.** A PreToolUse hook on the Bash and PowerShell tools.
   It refuses shell commands naming a secret file (`cat .env`, `grep KEY
   api.env`, `git show HEAD:.env`, keys, certificates, credentials files),
