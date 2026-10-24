@@ -43,6 +43,15 @@ Without the skill, you can also just say *"Seed this repo from
 github.com/evansmith1377/claude-seed"*. The agent will clone it and follow
 `SEEDING.md`.
 
+**As plugins.** The agent rosters and `/panel` are also a plugin marketplace,
+which `/seed` offers. They update without re-seeding, but don't load in web
+sessions. By hand:
+
+```
+/plugin marketplace add evansmith1377/claude-seed
+/plugin install roster-review@evansmith-seed
+```
+
 ## What's in it
 
 See [`CATALOG.md`](CATALOG.md). In short:

@@ -1,0 +1,45 @@
+{
+  "name": "evansmith-seed",
+  "description": "Agent rosters and skills from claude-seed. Settings, hooks and CLAUDE.md sections are copied by SEEDING.md instead.",
+  "owner": {
+    "name": "Evan Smith"
+  },
+  "plugins": [
+    {
+      "name": "roster-planning",
+      "source": "./capabilities/roster-planning/files/.claude",
+      "description": "Product manager and software architect agents that turn a vague ask into scoped requirements and a design with trade-offs before any code is written.",
+      "category": "Rosters"
+    },
+    {
+      "name": "roster-design",
+      "source": "./capabilities/roster-design/files/.claude",
+      "description": "UX designer, visual designer, accessibility specialist and content designer agents for critiquing and specifying user-facing work.",
+      "category": "Rosters"
+    },
+    {
+      "name": "roster-implementation",
+      "source": "./capabilities/roster-implementation/files/.claude",
+      "description": "Frontend, backend, data and platform engineer agents that implement scoped tasks in their area, following the repo's conventions.",
+      "category": "Rosters"
+    },
+    {
+      "name": "roster-review",
+      "source": "./capabilities/roster-review/files/.claude",
+      "description": "Correctness, security, performance and maintainability reviewers. Read-only; each reports ranked, evidenced findings on a diff or a path.",
+      "category": "Rosters"
+    },
+    {
+      "name": "roster-lenses",
+      "source": "./capabilities/roster-lenses/files/.claude",
+      "description": "/add-lens writes read-only agents that review changes as this repo's domain experts, personas and invariant owners, each returning approve / approve-with-changes / block with evidence. /panel lenses convenes them.",
+      "category": "Rosters"
+    },
+    {
+      "name": "panel",
+      "source": "./capabilities/panel/files/.claude",
+      "description": "A /panel command that runs the installed roster agents for a stage (plan, design, review, test) in parallel and merges their output into one ranked, de-duplicated result.",
+      "category": "Rosters"
+    }
+  ]
+}

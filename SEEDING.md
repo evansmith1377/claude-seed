@@ -70,6 +70,10 @@ recommendations and to fill placeholders without asking. Read, don't guess:
   `enabledPlugins`. Don't install a second copy of one the repo already has.
   Only the repo's own files count: a plugin in the user's personal settings
   doesn't reach teammates or web sessions.
+- **Web sessions.** Is the repo worked on in Claude Code on the web? Signs:
+  a `session-start-*` hook, a SessionStart hook that installs a toolchain, or
+  the user says so. Cloud sessions don't install plugins a repo's settings
+  enable, which decides delivery (§4 Plugin delivery).
 - **Platform.** Note the OS from the environment. Hook scripts need executable
   bits, which Windows checkouts do not track on their own.
 - **Ignored destinations.** Run `git check-ignore -v` on every path you might
@@ -113,10 +117,15 @@ added for you. Work in rounds:
    (`multiSelect`, all recommended by default). Skip the question when a
    capability has 4 or fewer members and the user picked it as recommended.
    Instead, say "installing all four reviewers; say if you want fewer."
-4. **Follow-ups.** Each capability's `CAPABILITY.md` has an **Interview** section
+4. **Delivery.** If any chosen capability has `"plugin": true`, ask once for
+   all of them: **copy into the repo** or **enable as plugins** (§4 Plugin
+   delivery). Recommend copy when the repo is used from web sessions or by
+   anyone without read access to claude-seed; otherwise recommend plugins.
+   A capability with pruned members is always copied; say so.
+5. **Follow-ups.** Each capability's `CAPABILITY.md` has an **Interview** section
    listing what only the user can decide. Ask only questions whose answers you
    could not get from the survey. Batch them, up to 4 per call.
-5. **Placeholders.** Fill every placeholder you can from the survey. Ask only
+6. **Placeholders.** Fill every placeholder you can from the survey. Ask only
    about the ones you could not determine, and offer your best guess as the
    first option.
 
@@ -174,6 +183,43 @@ if present, plus the one chosen variant, and nothing from the others.
 | A `*.yml` that already exists (`dependabot.yml`) | **Merge YAML** by hand: add our entries (such as `updates:` items) after the target's, skip any the target already covers, and keep its comments. |
 | `.github/…` | **Copy.** Shipped workflows pin every action by SHA; keep it that way when adapting. An existing workflow doing the same job is an existing equivalent (§3). |
 | Anything else | **Copy.** If the destination exists and is not in the lock, follow the plan you confirmed (by default, skip). |
+
+### Plugin delivery
+
+A capability with `"plugin": true` can be enabled from this repo's plugin
+marketplace (`.claude-plugin/marketplace.json`, named `evansmith-seed`)
+instead of copied. Its agents and skills then update with `/plugin
+marketplace update evansmith-seed`, not by re-seeding. Copy no files; merge
+two entries into the target's `.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "evansmith-seed": { "source": { "source": "github", "repo": "evansmith1377/claude-seed" } }
+  },
+  "enabledPlugins": { "roster-review@evansmith-seed": true }
+}
+```
+
+What the user must know, so put it in the plan:
+
+- **Web sessions don't get them.** Cloud sessions skip plugins that repo
+  settings enable. Copied files do load there.
+- **Everyone needs read access to claude-seed.** It's private. Claude Code
+  fetches it with the machine's git credentials: an SSH key for GitHub, or
+  `gh auth login` and `gh auth setup-git` for HTTPS (set
+  `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` without an SSH key).
+- **It tracks claude-seed's `main`,** not the commit in the lock, and updates
+  only when someone runs the update (auto-update is off unless turned on in
+  `/plugin`).
+- **Teammates are asked to trust the folder** before the marketplace loads.
+- **Names gain a prefix.** Agents load as `roster-review:code-reviewer`; skills
+  that set `name` keep their bare `/panel` form too.
+
+Write these keys only to the repo's `.claude/settings.json`, never to user
+settings, which reach one person. If the target already has copies of the
+same agents or skills, the plan says **replace**: a copy and a plugin of the
+same name both load.
 
 ### Placeholders
 
@@ -275,6 +321,12 @@ name the owned part by what is yours alone:
 | A section inserted into a Markdown file | The file actually written: `AGENTS.md`, not the `CLAUDE.md` the catalog names |
 | Entries merged into YAML | `.github/dependabot.yml#updates` (the entries this capability added) |
 
+A capability enabled as a plugin has `"delivery": "plugin"`, all its members,
+and one file key, `#enabledPlugins:<id>@evansmith-seed`. The marketplace entry
+is shared by every plugin capability, so it is locked once, at the top level:
+`"marketplace": { ".claude/settings.json#extraKnownMarketplaces:evansmith-seed":
+"sha256:…" }`. No `delivery` means `"copy"`, so older locks stay valid.
+
 `variant` records the chosen variants: `null` for none, a name for one, an
 array of names when several layered variants were chosen. For an exclusive
 capability it is always a single name, since updates install that variant
@@ -338,8 +390,17 @@ When `.claude/seed.lock.json` exists:
    - **Target file missing** (the user deleted it). Treat it as an intentional
      removal. Do not restore it, and ask whether to drop that member from the
      lock.
+   A plugin capability has no copied files to compare. Its upstream changes
+   reach the repo through the marketplace; mention them from the CHANGELOG
+   and check only that its `enabledPlugins` entry is still `true`. `false`
+   is the user turning it off: ask whether to remove it.
 3. Offer capabilities that are new since the locked commit, using the same
-   interview rules as before but only for what is new.
+   interview rules as before but only for what is new. For a copied
+   capability that is now `"plugin": true`, offer the switch only when every
+   locked file still matches its hash, `adaptations` is empty, all members
+   are installed and the repo isn't used from web sessions. The switch deletes
+   the copies, so it needs its own yes. Switching back is a removal of the
+   `enabledPlugins` entry plus a fresh copy.
 4. Plan, confirm, install, verify, and rewrite the lock exactly as for a fresh
    seed.
 
@@ -347,7 +408,9 @@ A user can also ask to **remove** a capability. Delete the files whose hashes
 still match the lock. List the ones that do not match and ask about each. Remove
 our marked sections and our `settings.json` contributions on the same terms:
 what still matches its lock hash goes, anything else (a plugin the user set to
-`false`, say) is asked about. Then drop the entry from the lock.
+`false`, say) is asked about. Then drop the entry from the lock. Remove the
+lock's `marketplace` entry and its settings key only when no remaining
+capability has `"delivery": "plugin"`.
 
 **Switching an exclusive variant** is a removal of the old variant followed by
 an install of the new one, under the rules above. It deletes files, so it
