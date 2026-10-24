@@ -11,9 +11,7 @@ Request: `$ARGUMENTS`
 Seeded repos drift in ways nobody notices until a survey finds them by hand:
 they stop taking updates, their workflows lose SHA pins and token scoping, and
 code keeps calling a model that has been superseded or retired. This skill
-finds that drift and says what to do about each case. It is a maintainer tool
-for claude-seed, so it is not in the catalog and is never seeded. Its first
-check needs claude-seed's own history.
+finds that drift and says what to do about each case.
 
 **Report-only.** Never edit, commit, push, open PRs or file issues in a swept
 repo. Fixing is the owner's call, made with `/seed update` in that repo. The
@@ -52,15 +50,17 @@ reachable, skip check 3d and say so. Don't guess.
 ## 2. Gather the repos
 
 - **A GitHub owner:** `gh repo list <owner> --limit 300 --json
-  nameWithOwner,isArchived`. Skip archived repos. This works only locally,
-  because `gh repo list` and `gh repo clone` use GraphQL and cloud sessions
-  block it.
+  nameWithOwner,isArchived`. Skip archived repos. Local only: cloud sessions
+  block GraphQL. Unless `--all`, drop repos where
+  `gh api repos/<repo>/contents/.claude/seed.lock.json` returns 404 before
+  cloning anything.
 - **A path:** each child with a `.git` is a repo.
 - **A repo list:** use it as given.
 
-For each repo, use a clone the session already has (a scheduled run's
-attached repos), or an existing clone after `git fetch`. Otherwise make one
-in a scratch folder without a working tree:
+Get every repo first, in parallel, then run the checks. Use a clone the
+session already has (match it by `git remote get-url origin`), refreshed with
+`git fetch --quiet --no-tags origin <default branch>`. Otherwise make one in a
+scratch folder without a working tree:
 `git clone --depth 1 --no-checkout --quiet https://github.com/<repo> <dir>`.
 Then make sure `origin/HEAD` names the default branch:
 `git symbolic-ref -q refs/remotes/origin/HEAD || git remote set-head origin --auto`.
@@ -88,23 +88,23 @@ git cat-file -e <commit>^{commit}                 # fails: commit unknown to cla
 git merge-base --is-ancestor <commit> origin/main # exit 1: seeded from a branch, not main
 git rev-list --count <commit>..origin/main
 git log --oneline <commit>..origin/main -- capabilities/<id1> capabilities/<id2>
+git diff <commit> origin/main -- catalog.json     # count only hunks inside its own ids' entries
 ```
 
-Report how far behind it is and which **of its own capabilities** changed
-(from the log), each with its `CHANGELOG.md` line. That list decides whether to
-suggest `/seed update`. Being behind only on capabilities the repo doesn't have
-needs no update. New capabilities it might want go in an aside. An unknown or
-off-main commit is a finding of its own, since `/seed update` diffs from it.
+Report how far behind it is and which **of its own capabilities** changed,
+each with its `CHANGELOG.md` line. Suggest `/seed update` only when one did.
+New capabilities it might want go in an aside. An unknown or off-main commit
+is a finding of its own, since `/seed update` diffs from it.
 
 ### 3b. Locally edited seeded files
 
-For each lock `files` key that is a plain path (no `#`) and not `CLAUDE.md` or
-`AGENTS.md`, compare `git show origin/HEAD:<path> | sha256sum` with the lock.
-Keys with `#`, and those two files, hold sections with their own hashing
-recipe (SEEDING.md §6), so leave them to `/seed update`. Report each mismatch
-as **edited** and each missing path as **deleted**. These don't block an
-update. They are the best evidence that a capability is wrong, so call them
-out for `/harvest`.
+Skip lock `files` keys containing `#` and keys whose destination SEEDING.md
+§4 installs by **Insert section** or **Merge YAML**. Those hash only the part
+the capability owns (§6), so leave them to `/seed update`. For the rest,
+compare `sha256:` + `git show origin/HEAD:<path> | sha256sum` with the lock,
+in one loop per repo rather than one command per file. Report each mismatch
+as **edited** and each missing path as **deleted**. Call them out for
+`/harvest`, because they are the best evidence that a capability is wrong.
 
 ### 3c. Workflow hygiene
 
@@ -113,11 +113,13 @@ git ls-tree -r --name-only origin/HEAD -- .github/workflows .github/actions
 git grep -nE '^\s*(-\s*)?uses:|^permissions:' origin/HEAD -- .github/workflows .github/actions
 ```
 
-- **Not SHA-pinned:** a `uses:` whose ref after `@` isn't 40 hex characters.
-  Local `./…` actions and `docker://…@sha256:` digests are fine. Reusable
-  workflows (`owner/repo/.github/workflows/x.yml@ref`) count.
-- **No top-level `permissions:`** in a workflow file. If every job sets its
-  own, say so and rate it lower, since the token is still scoped.
+Apply the rule `github-hygiene` installs and `scripts/validate.mjs` enforces
+here (CLAUDE.md invariant 9): every `uses:` pinned to a full SHA with a
+`# vX.Y.Z` comment, and a top-level `permissions:` in every workflow. On top of
+that: local `./…` actions and `docker://…@sha256:` digests pass, reusable
+workflows (`owner/repo/.github/workflows/x.yml@ref`) count, and a workflow
+whose jobs all set `permissions:` rates lower, since the token is still
+scoped.
 
 If the lock has `github-hygiene`, these are regressions of rules the repo
 adopted, so rank them as such. If it doesn't, give a one-line count and suggest
@@ -131,9 +133,7 @@ git grep -noIE 'claude-([a-z]+-)*[0-9][a-z0-9.@-]*' origin/HEAD -- . \
   ':!**/node_modules/**' ':!**/vendor/**' ':!**/*.min.*' ':!**/*.env*'
 ```
 
-The pattern matches the shape of an ID, not a family name, so a new family is
-caught too. It also finds provider forms such as `anthropic.claude-…` and
-`…@2024…`. `-o` prints only the match, so secrets on the same line never enter
+Keep `-o`: it prints only the match, so a secret on the same line never enters
 the transcript. Strip trailing `.` and `-`, then classify each ID against step
 1. **Current** IDs are ignored. **Legacy** means still served but superseded.
 **Deprecated/retired** means calls fail or will fail. Anything not in the
@@ -177,7 +177,7 @@ needs attention.
 report and confirm before writing. A scheduled run writes without asking.
 Write the report to the scratchpad or `$TMPDIR`, never into the claude-seed
 tree, where it could get committed. Use REST, since cloud sessions block
-GraphQL and `gh issue` with it:
+GraphQL:
 
 ```sh
 gh api 'repos/evansmith1377/claude-seed/issues?state=open&creator=evansmith1377&per_page=100' --paginate \
@@ -192,8 +192,6 @@ write. If a row changed, PATCH the body, then add a one-line comment naming
 the repos that changed. A body edit alone notifies nobody.
 
 The lookup filters by creator because anyone who can open an issue could
-otherwise squat the title. The issue collects repo names and paths from every
-swept repo, private ones included. Keep it in a private claude-seed, or sweep
-only repos whose details may be shown there.
+otherwise squat the title.
 
 To run this on a schedule, see [`ROUTINE.md`](ROUTINE.md).

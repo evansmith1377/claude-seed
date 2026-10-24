@@ -31,6 +31,10 @@ worst a hijacked run can do is leave a `claude/` branch or a comment behind,
 and a person reviews it. Read the run's transcript, not just its status. A
 green run means only that the session exited cleanly.
 
+The issue collects repo names and paths from every swept repo, private ones
+included. Keep claude-seed private, or sweep only repos whose details may be
+shown there.
+
 ## Prompt
 
 Replace the repo list.
@@ -38,10 +42,8 @@ Replace the repo list.
 ```text
 Run /drift-sweep owner/repo-a owner/repo-b owner/repo-c --issue
 
-The swept repos are attached to this session and already cloned: find each
-by `git remote get-url origin` among the directories beside the working
-directory. The only write allowed is the "Drift sweep" issue in
-evansmith1377/claude-seed. Success is a report that covers every listed repo,
+The swept repos are attached to this session and already cloned. The only
+write allowed is the "Drift sweep" issue in evansmith1377/claude-seed. Success is a report that covers every listed repo,
 names any that were unreachable, and cites the model-family source.
 ```
 
