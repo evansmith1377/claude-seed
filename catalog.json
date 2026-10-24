@@ -181,7 +181,7 @@
         { "id": "dependabot", "paths": [".github/dependabot.yml"] },
         { "id": "pr-template", "paths": [".github/pull_request_template.md"] },
         { "id": "workflow-conventions", "paths": ["CLAUDE.md"] },
-        { "id": "ruleset", "paths": [".github/rulesets/main.json"] }
+        { "id": "ruleset", "paths": [".github/rulesets/default-branch.json"] }
       ],
       "placeholders": ["CHECK_COMMAND", "REQUIRED_CHECK"]
     },

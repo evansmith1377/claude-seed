@@ -12,7 +12,7 @@ dispatch-based releases) that an agent editing CI should follow.
 - `.github/dependabot.yml`: monthly, grouped updates for GitHub Actions, plus one entry per package ecosystem the survey finds. Member `dependabot`.
 - `.github/pull_request_template.md`: what, why, how it was verified, what to push back on. Uses `{{CHECK_COMMAND}}`. Member `pr-template`.
 - `CLAUDE.md` (or `AGENTS.md`): inserted section of workflow rules. Member `workflow-conventions`.
-- `.github/rulesets/main.json`: a repository ruleset for the default branch. It allows squash merges only, requires resolved review threads, requires `{{REQUIRED_CHECK}}` to pass on an up-to-date branch, and blocks force pushes and deletion. GitHub doesn't read it from the repo, so the user applies it (see After install). Member `ruleset`.
+- `.github/rulesets/default-branch.json`: a repository ruleset for the default branch. It allows squash merges only, requires resolved review threads, requires `{{REQUIRED_CHECK}}` to pass on an up-to-date branch, and blocks force pushes and deletion. GitHub doesn't read it from the repo, so the user applies it (see After install). Member `ruleset`.
 
 Members: `artifact-purge`, `dependabot`, `pr-template`, `workflow-conventions`, `ruleset`.
 
@@ -46,13 +46,17 @@ Members: `artifact-purge`, `dependabot`, `pr-template`, `workflow-conventions`, 
     per leg (`test (ubuntu-24.04)`), so name a leg, or name the aggregate job
     if there is one. If CI has several PR jobs, pick the one that runs
     `{{CHECK_COMMAND}}`.
-  - **Plan.** Run `gh api "repos/{owner}/{repo}/rulesets"`. A 403 saying
-    "Upgrade to GitHub Pro" means a private, user-owned repo whose owner has
-    no Pro plan. Public repos get rulesets on Free. Ask the Interview
-    question. A non-empty list is an existing equivalent. So is classic
-    branch protection: check
+  - **Plan.** Run `gh api "repos/{owner}/{repo}/rulesets?includes_parents=false"`.
+    A 403 saying "Upgrade to GitHub Pro" means a private, user-owned repo
+    whose owner has no Pro plan. Public repos get rulesets on Free. Ask the
+    Interview question. A non-empty list is an existing equivalent. So is
+    classic branch protection: check
     `gh api "repos/{owner}/{repo}/branches/<default>/protection"` when the
     list is empty. Recommend skip unless the user wants to move to the file.
+    Without `?includes_parents=false`, the list also includes org and
+    enterprise rulesets (`source_type` other than `Repository`). Count one
+    of those as an equivalent only after reading its target and rules with
+    `gh api "repos/{owner}/{repo}/rulesets/<id>"`.
   - **`integration_id: 15368`** is the GitHub Actions app. It stops a commit
     status from any other source satisfying the check. Remove the field if
     the check comes from an outside CI service.
@@ -80,7 +84,7 @@ the seeding agent. Once the file is on the default branch, and after
 be right, run from the repo root:
 
 ```sh
-gh api --method POST "repos/{owner}/{repo}/rulesets" --input .github/rulesets/main.json
+gh api --method POST "repos/{owner}/{repo}/rulesets" --input .github/rulesets/default-branch.json
 ```
 
 `gh` fills `{owner}/{repo}` from the current repo, and the quotes keep
@@ -89,14 +93,15 @@ creates a duplicate. To apply a later edit to the file, update the ruleset in
 place:
 
 ```sh
-id=$(gh api "repos/{owner}/{repo}/rulesets" --jq '.[] | select(.name=="Protect default branch") | .id')
-gh api --method PUT "repos/{owner}/{repo}/rulesets/$id" --input .github/rulesets/main.json
+gh api "repos/{owner}/{repo}/rulesets?includes_parents=false" --jq '.[] | [.id, .name] | @tsv'
+gh api --method PUT "repos/{owner}/{repo}/rulesets/<id>" --input .github/rulesets/default-branch.json
 ```
 
-In PowerShell, write the first line as `$id = gh api …`, with the same
-arguments. Check `$id` before the PUT. If it is empty, the ruleset was never
-applied or was renamed, so POST instead. If it holds several ids, an earlier
-POST was run twice, so delete the extras under Settings → Rules first.
+Replace `<id>` with the id listed beside "Protect default branch". The
+commands work as written in bash and in any PowerShell. If that name is
+missing, the ruleset was never applied or was renamed, so POST instead. If
+it appears twice, POST was run twice, so delete the extra under Settings →
+Rules first.
 
 Settings → Rules → Rulesets → New ruleset → Import a ruleset accepts the same
 file.

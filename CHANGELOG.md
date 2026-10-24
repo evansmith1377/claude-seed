@@ -77,7 +77,7 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
   aren't documented to bind sandboxed Bash. The README now points at
   `guard-secrets` and `sandbox.filesystem.denyRead`.
 - **github-hygiene (update):** new `ruleset` member,
-  `.github/rulesets/main.json`. It allows squash only, requires resolved
+  `.github/rulesets/default-branch.json`. It allows squash only, requires resolved
   threads and a required check, and blocks force pushes and deletion. The
   user applies it with `gh api`. On update, offer it but don't install it
   by default, and run the Install notes checks first. `workflow-conventions`
