@@ -29,7 +29,8 @@ CONTRIBUTING.md           how to author a capability, and the catalog schema
 bootstrap/                the user-level /seed launcher skill and its installers
 scripts/validate.mjs      consistency checks and hook tests; CI runs it
 .claude/skills/           skills for maintaining *this* repo (not seeded anywhere):
-                          /add-capability, and /harvest to find patterns in other repos
+                          /add-capability, /harvest to find patterns in other repos,
+                          and /drift-sweep to report drift in seeded repos
 ```
 
 ## Commands

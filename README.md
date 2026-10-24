@@ -60,5 +60,6 @@ See [`CATALOG.md`](CATALOG.md). In short:
 
 Add or change a capability: see [`CONTRIBUTING.md`](CONTRIBUTING.md), or run
 `/add-capability` in this repo. To find candidates in other repos, run
-`/harvest <owner | folder>` in this repo. Run `node scripts/validate.mjs` before
+`/harvest <owner | folder>` in this repo. To find seeded repos that have
+drifted, run `/drift-sweep <owner | repos>`. Run `node scripts/validate.mjs` before
 committing.
