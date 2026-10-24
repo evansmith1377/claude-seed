@@ -14,4 +14,8 @@
   (`gh workflow run`, which asks first), never by pushing a tag. A tag pushed
   with a token triggers no workflows, so the release silently doesn't happen
   and looks exactly like success.
+- **Renaming or removing the `{{REQUIRED_CHECK}}` job blocks every PR.**
+  Update `.github/rulesets/main.json` in the same PR, and tell the user to
+  re-apply it after merge. GitHub doesn't read the file, and applying it
+  needs admin.
 <!-- /seed:github-hygiene -->

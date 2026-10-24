@@ -12,8 +12,9 @@ dispatch-based releases) that an agent editing CI should follow.
 - `.github/dependabot.yml`: monthly, grouped updates for GitHub Actions, plus one entry per package ecosystem the survey finds. Member `dependabot`.
 - `.github/pull_request_template.md`: what, why, how it was verified, what to push back on. Uses `{{CHECK_COMMAND}}`. Member `pr-template`.
 - `CLAUDE.md` (or `AGENTS.md`): inserted section of workflow rules. Member `workflow-conventions`.
+- `.github/rulesets/main.json`: a repository ruleset for the default branch. It allows squash merges only, requires resolved review threads, requires `{{REQUIRED_CHECK}}` to pass on an up-to-date branch, and blocks force pushes and deletion. GitHub doesn't read it from the repo, so the user applies it (see After install). Member `ruleset`.
 
-Members: `artifact-purge`, `dependabot`, `pr-template`, `workflow-conventions`.
+Members: `artifact-purge`, `dependabot`, `pr-template`, `workflow-conventions`, `ruleset`.
 
 ## Install notes
 - **Existing purge workflows** are the equivalent to replace: anything using
@@ -33,14 +34,69 @@ Members: `artifact-purge`, `dependabot`, `pr-template`, `workflow-conventions`.
   `{{CHECK_COMMAND}}`: see SEEDING.md § Placeholders.
 - **workflow-conventions.** Drop the runner-pinning bullet if nothing the repo
   ships is built in CI, the release bullet if there is no release workflow,
-  and "Dependabot keeps the pins current" if `dependabot` isn't installed. If
+  "Dependabot keeps the pins current" if `dependabot` isn't installed, and
+  the ruleset bullet if `ruleset` isn't. If
   the target's CLAUDE.md states a conflicting rule, keep theirs and drop ours.
   Installing these rules doesn't re-pin existing workflows; that's a separate
   change for the user to ask for.
+- **ruleset.** Check these in order, cheapest first:
+  - **`{{REQUIRED_CHECK}}`** (meaning: CONTRIBUTING.md § Placeholders). If
+    no workflow runs on `pull_request`, skip this member, because a required
+    check that never reports blocks every PR. A matrix job reports one check
+    per leg (`test (ubuntu-24.04)`), so name a leg, or name the aggregate job
+    if there is one. If CI has several PR jobs, pick the one that runs
+    `{{CHECK_COMMAND}}`.
+  - **Plan.** Run `gh api "repos/{owner}/{repo}/rulesets"`. A 403 saying
+    "Upgrade to GitHub Pro" means a private, user-owned repo whose owner has
+    no Pro plan. Public repos get rulesets on Free. Ask the Interview
+    question. A non-empty list is an existing equivalent. So is classic
+    branch protection: check
+    `gh api "repos/{owner}/{repo}/branches/<default>/protection"` when the
+    list is empty. Recommend skip unless the user wants to move to the file.
+  - **`integration_id: 15368`** is the GitHub Actions app. It stops a commit
+    status from any other source satisfying the check. Remove the field if
+    the check comes from an outside CI service.
+  - **Approvals.** `required_approving_review_count` defaults to `0`, so a
+    solo maintainer can merge their own PR. `bypass_actors` is empty, so
+    admins go through PRs too. That's deliberate, because an agent holding
+    the owner's token could otherwise push straight to the branch.
 
 ## Interview
-None.
+- **ruleset, only when the 403 above appears:** "Rulesets on a private repo
+  need GitHub Pro. Do you have it, or plan to?" Options: *Install the file
+  and apply it later* (it does nothing until applied), or *Skip ruleset*
+  (default).
+- **ruleset:** "How many approving reviews should a PR need?" Options: *0,
+  just the check and resolved threads*, or *1*. Default to 0 when
+  `git shortlog -sn --since=1.year` shows one committer, and to 1 otherwise.
 
 ## After install
 Dependabot starts on its next schedule after the file reaches the default
 branch. The purge runs on the 1st and 15th, or on demand from the Actions tab.
+
+**ruleset.** Applying it needs admin on the repo, so the user runs it, not
+the seeding agent. Once the file is on the default branch, and after
+`{{REQUIRED_CHECK}}` has reported on at least one PR so the name is known to
+be right, run from the repo root:
+
+```sh
+gh api --method POST "repos/{owner}/{repo}/rulesets" --input .github/rulesets/main.json
+```
+
+`gh` fills `{owner}/{repo}` from the current repo, and the quotes keep
+PowerShell from reading the braces as a script block. Running POST again
+creates a duplicate. To apply a later edit to the file, update the ruleset in
+place:
+
+```sh
+id=$(gh api "repos/{owner}/{repo}/rulesets" --jq '.[] | select(.name=="Protect default branch") | .id')
+gh api --method PUT "repos/{owner}/{repo}/rulesets/$id" --input .github/rulesets/main.json
+```
+
+In PowerShell, write the first line as `$id = gh api …`, with the same
+arguments. Check `$id` before the PUT. If it is empty, the ruleset was never
+applied or was renamed, so POST instead. If it holds several ids, an earlier
+POST was run twice, so delete the extras under Settings → Rules first.
+
+Settings → Rules → Rulesets → New ruleset → Import a ruleset accepts the same
+file.

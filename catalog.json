@@ -174,15 +174,16 @@
       "group": "GitHub",
       "kind": "github",
       "title": "GitHub repo hygiene",
-      "summary": "A safe artifact purge (7-day TTL, SHA-pinned), grouped Dependabot for actions and packages, a PR template that asks how the change was verified, and CLAUDE.md rules for editing workflows (SHA pins, least-privilege tokens, dispatch-based releases).",
-      "recommendWhen": "Any repo hosted on GitHub with Actions. Recommend artifact-purge wherever an older purge workflow exists, especially one with expire-in 0days.",
+      "summary": "A safe artifact purge (7-day TTL, SHA-pinned), grouped Dependabot for actions and packages, a PR template that asks how the change was verified, CLAUDE.md rules for editing workflows (SHA pins, least-privilege tokens, dispatch-based releases), and an importable default-branch ruleset (squash only, resolved threads, a required check, no force pushes or deletion).",
+      "recommendWhen": "Any repo hosted on GitHub with Actions. Recommend artifact-purge wherever an older purge workflow exists, especially one with expire-in 0days. Offer ruleset only when CI has a job to require and the repo is public or the owner's plan has private-repo rulesets.",
       "members": [
         { "id": "artifact-purge", "paths": [".github/workflows/artifact-ttl-purge.yml"] },
         { "id": "dependabot", "paths": [".github/dependabot.yml"] },
         { "id": "pr-template", "paths": [".github/pull_request_template.md"] },
-        { "id": "workflow-conventions", "paths": ["CLAUDE.md"] }
+        { "id": "workflow-conventions", "paths": ["CLAUDE.md"] },
+        { "id": "ruleset", "paths": [".github/rulesets/main.json"] }
       ],
-      "placeholders": ["CHECK_COMMAND"]
+      "placeholders": ["CHECK_COMMAND", "REQUIRED_CHECK"]
     },
     {
       "id": "claude-md-house-style",
