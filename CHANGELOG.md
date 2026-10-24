@@ -76,6 +76,13 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
 - **permissions-baseline README (update):** corrected. The `Read(...)` denies
   aren't documented to bind sandboxed Bash. The README now points at
   `guard-secrets` and `sandbox.filesystem.denyRead`.
+- **github-hygiene (update):** new `ruleset` member,
+  `.github/rulesets/default-branch.json`. It allows squash only, requires resolved
+  threads and a required check, and blocks force pushes and deletion. The
+  user applies it with `gh api`. On update, offer it but don't install it
+  by default, and run the Install notes checks first. `workflow-conventions`
+  gains a bullet about the required job. Drop it when `ruleset` isn't
+  installed.
 
 - **permissions-baseline:** deny patterns are now root-relative (`/**/.env`), so they hold when a session starts in a subfolder. When updating, replace the `./**/` forms.
 - **SEEDING.md:** the lock records each capability's `adaptations`, and updates re-apply them, so seed-time adaptations aren't silently overwritten. When updating a repo whose lock has no `adaptations`, reconstruct them from the diff between upstream and the target before overwriting.

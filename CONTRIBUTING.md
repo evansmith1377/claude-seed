@@ -99,6 +99,7 @@ current set is:
 | `{{DOTNET_MAJOR}}` | The .NET SDK major, as a bare number (`10`). |
 | `{{SOLUTION_PATH}}` | The `.sln`/`.slnx` CI builds, relative to the repo root. |
 | `{{SOURCE_PATTERN}}` | The body of a JavaScript regex literal matching the paths whose behavior the docs describe (`^src\/`). |
+| `{{REQUIRED_CHECK}}` | The check-run name a PR must pass: the CI job's `name:` (or its id if it has none), as shown in the PR's checks list. |
 
 Write the sentence around a placeholder so that deleting the whole sentence
 still reads correctly, because that's what happens when the target has no value
