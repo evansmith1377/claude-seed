@@ -27,14 +27,18 @@ Members: `codeql`, `dependency-review`, `secret-scan`, `npm-audit`, `nuget-audit
   | `package-lock.json` | as shipped |
   | `pnpm-lock.yaml` | `corepack enable`, then `pnpm audit --prod --audit-level moderate` |
   | Yarn Berry `yarn.lock` | `corepack enable`, then `yarn npm audit --environment production --severity moderate` |
+  | Yarn 1 `yarn.lock` | `yarn audit --groups dependencies --level moderate` |
 
   corepack needs a `packageManager` field in `package.json`, so offer to add
   one if it's missing. With no lockfile, skip `npm-audit` and say so, since
   there is nothing to audit. In a monorepo, add one step per lockfile with its
   own `working-directory`. Record the choice under `adaptations`.
 - **`{{DOTNET_MAJOR}}`, `{{SOLUTION_PATH}}`**: derive them as
-  `session-start-dotnet`'s Install notes say. If `global.json` exists,
-  replace `dotnet-version` with `global-json-file: global.json`.
+  `session-start-dotnet`'s Install notes say. A repo with no solution uses
+  its project path. If `global.json` exists, replace `dotnet-version` with
+  `global-json-file: global.json`. The audit needs SDK 7.0.200 or later (`--format
+  json`; `.slnx` needs 9.0.200). For an older SDK, skip `nuget-audit` and say
+  why.
 - **CodeQL matrix.** After `actions`, add one `include` entry per language
   the survey finds:
   - `build-mode: none` works for `javascript-typescript`, `python`, `ruby`,
@@ -48,8 +52,12 @@ Members: `codeql`, `dependency-review`, `secret-scan`, `npm-audit`, `nuget-audit
   misses code that source generators write. If that code matters, use
   `manual` with a build.
 - **Install `codeql` and `dependency-review` whatever the visibility.** Each
-  gates itself. If the repo is public with no licence, or a licence that isn't
-  OSI-approved, tell the user CodeQL stays off until it has one. Never adapt
+  gates itself. If the repo is public and `gh repo view --json licenseInfo`
+  shows no OSI licence, tell the user that CodeQL stays off until it has one.
+  GitHub detects a single root `LICENSE`, so a dual licence (`MIT OR
+  Apache-2.0`) reads as none. If the user confirms the code is OSI-licensed
+  anyway, remove the gate job and its `needs`/`if`, and record that under
+  `adaptations`. Never adapt
   CodeQL to run on private code with `upload: never`. The terms forbid using
   CodeQL on such code at all, whether or not results are uploaded.
 - **Default setup.** Run `gh api repos/{owner}/{repo}/code-scanning/default-setup --jq .state`.

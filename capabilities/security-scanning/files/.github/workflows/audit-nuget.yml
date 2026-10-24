@@ -6,7 +6,7 @@
 name: NuGet audit
 on:
   pull_request:
-    paths: ['**/*.csproj', '**/*.props', '**/packages.lock.json', 'global.json']
+    paths: ['**/*.sln', '**/*.slnx', '**/*.csproj', '**/*.props', '**/*.targets', '**/packages.lock.json', '**/[Nn]u[Gg]et.[Cc]onfig', 'global.json']
   schedule:
     - cron: '41 4 * * 1'
   workflow_dispatch:

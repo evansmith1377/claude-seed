@@ -21,7 +21,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -41,15 +41,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LICENSED: ${{ vars.CODE_SECURITY_LICENSED }}
         run: |
-          open=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private == false and (.license.spdx_id | IN(
+          repo=$(gh api "repos/$GITHUB_REPOSITORY" --jq 'if .private then "private" elif (.license.spdx_id | IN(
             "0BSD", "AFL-3.0", "AGPL-3.0", "Apache-2.0", "Artistic-2.0", "BSD-2-Clause", "BSD-3-Clause",
             "BSL-1.0", "ECL-2.0", "EPL-1.0", "EPL-2.0", "EUPL-1.2", "GPL-2.0", "GPL-3.0", "ISC",
             "LGPL-2.1", "LGPL-3.0", "MIT", "MIT-0", "MPL-2.0", "MS-PL", "MS-RL", "NCSA", "OFL-1.1",
-            "OSL-3.0", "PostgreSQL", "UPL-1.0", "Unlicense", "Zlib"))')
-          if [ "$open" = true ] || [ "$LICENSED" = true ]; then
+            "OSL-3.0", "PostgreSQL", "UPL-1.0", "Unlicense", "Zlib")) then "open" else "unlicensed" end')
+          if [ "$repo" = open ] || [ "$LICENSED" = true ]; then
             echo "allowed=true" >> "$GITHUB_OUTPUT"
+          elif [ "$repo" = unlicensed ]; then
+            echo "::warning::CodeQL skipped: this public repo has no OSI licence GitHub can detect."
           else
-            echo "::notice::CodeQL skipped: the repo is private or has no detected open-source licence, and CODE_SECURITY_LICENSED is not true."
+            echo "::notice::CodeQL skipped: private repo, and CODE_SECURITY_LICENSED is not true."
           fi
 
   analyze:
