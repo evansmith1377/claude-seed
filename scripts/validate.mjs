@@ -290,18 +290,22 @@ function catalogTables() {
     .join('\n');
 }
 
+// Generated files are rewritten under --catalog-md and must already match otherwise.
+const regenerate = process.argv.includes('--catalog-md');
+function generated(file, wanted) {
+  if (existsSync(file) && readFileSync(file, 'utf8') === wanted) return;
+  if (!regenerate) return fail(posix(relative(root, file)), 'out of date with catalog.json; run node scripts/validate.mjs --catalog-md');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, wanted);
+}
+
 const catalogMd = join(root, 'CATALOG.md');
 const current = existsSync(catalogMd) ? readFileSync(catalogMd, 'utf8') : '';
 const s = current.indexOf(START), e = current.indexOf(END);
 if (s < 0 || e < s) fail('CATALOG.md', `missing ${START} … ${END} markers`);
 else {
-  const regenerated = `${current.slice(0, s + START.length)}\n\n${catalogTables()}\n${current.slice(e)}`;
-  if (process.argv.includes('--catalog-md')) {
-    if (regenerated !== current) writeFileSync(catalogMd, regenerated);
-    console.log('CATALOG.md regenerated.');
-  } else if (regenerated !== current) {
-    fail('CATALOG.md', 'out of date with catalog.json; run node scripts/validate.mjs --catalog-md');
-  }
+  generated(catalogMd, `${current.slice(0, s + START.length)}\n\n${catalogTables()}\n${current.slice(e)}`);
+  if (regenerate) console.log('CATALOG.md regenerated.');
 }
 
 // ---- marketplace -----------------------------------------------------------
@@ -309,33 +313,25 @@ else {
 // Generated, like CATALOG.md: each plugin is a capability's files/.claude, so the
 // catalog is the only place a plugin is declared.
 const plugins = catalog.capabilities.filter((c) => c.plugin);
-if (plugins.length && !(catalog.marketplace?.name && catalog.marketplace.owner?.name)) fail('catalog', 'plugin capabilities need marketplace.name and marketplace.owner.name');
-const marketplace = `${JSON.stringify({
-  ...catalog.marketplace,
-  plugins: plugins.map((c) => ({ name: c.id, source: `./capabilities/${c.id}/files/.claude`, description: c.summary, category: c.group })),
-}, null, 2)}\n`;
-const marketplaceJson = join(root, '.claude-plugin', 'marketplace.json');
-const stale = !existsSync(marketplaceJson) || readFileSync(marketplaceJson, 'utf8') !== marketplace;
-if (!plugins.length) {
-  // nothing to publish
-} else if (process.argv.includes('--catalog-md')) {
-  mkdirSync(dirname(marketplaceJson), { recursive: true });
-  if (stale) writeFileSync(marketplaceJson, marketplace);
-} else if (stale) {
-  fail('.claude-plugin/marketplace.json', 'out of date with catalog.json; run node scripts/validate.mjs --catalog-md');
-}
+if (plugins.length) {
+  if (!(catalog.marketplace?.name && catalog.marketplace.owner?.name)) fail('catalog', 'plugin capabilities need marketplace.name and marketplace.owner.name');
+  generated(join(root, '.claude-plugin', 'marketplace.json'), `${JSON.stringify({
+    ...catalog.marketplace,
+    plugins: plugins.map((c) => ({ name: c.id, source: `./capabilities/${c.id}/files/.claude`, description: c.summary, category: c.group })),
+  }, null, 2)}\n`);
 
-// The CLI knows the manifest schema better than we do; use it when it's here.
-// A marketplace run doesn't open plugin directories, so each plugin gets its own.
-// A missing or too-old CLI is a warning: CI has none, so it can't be the gate.
-const probe = plugins.length ? spawnSync('claude', ['plugin', 'validate', '--help'], { encoding: 'utf8' }) : null;
-if (probe && (probe.error || !probe.stdout?.includes('--strict'))) {
-  console.warn('! claude missing or without `plugin validate --strict`; skipped it.');
-} else if (probe) {
-  const run = promisify(execFile);
-  const targets = ['.', ...plugins.map((c) => `capabilities/${c.id}/files/.claude`)];
-  await Promise.all(targets.map((t) => run('claude', ['plugin', 'validate', t, '--strict'], { cwd: root })
-    .catch((e) => fail(`claude plugin validate ${t}`, `${e.stdout ?? ''}${e.stderr ?? ''}`.trim() || e.message))));
+  // The CLI knows the manifest schema better than we do; use it when it's here.
+  // A marketplace run doesn't open plugin directories, so each plugin gets its own.
+  // A missing or too-old CLI is a warning: CI has none, so it can't be the gate.
+  const probe = spawnSync('claude', ['plugin', 'validate', '--help'], { encoding: 'utf8' });
+  if (probe.error || !probe.stdout?.includes('--strict')) {
+    console.warn('! claude missing or without `plugin validate --strict`; skipped it.');
+  } else {
+    const run = promisify(execFile);
+    const targets = ['.', ...plugins.map((c) => `capabilities/${c.id}/files/.claude`)];
+    await Promise.all(targets.map((t) => run('claude', ['plugin', 'validate', t, '--strict'], { cwd: root })
+      .catch((e) => fail(`claude plugin validate ${t}`, `${e.stdout ?? ''}${e.stderr ?? ''}`.trim() || e.message))));
+  }
 }
 
 // ---- report ----------------------------------------------------------------
