@@ -153,22 +153,23 @@ for (const cap of catalog.capabilities) {
   // frontmatter on agents and skills, in files/ and every variant
   const destinations = [...files.map((f) => [rel(f), f]), ...[...trees.values()].flatMap((t) => [...t])];
   for (const [r, f] of destinations) {
+    const at = `${where}/${posix(relative(dir, f))}`;
     if (/^\.claude\/agents\/[^/]+\.md$/.test(r)) {
       const fm = frontmatter(f);
       const stem = basename(r, '.md');
-      if (!fm) fail(`${where}/${r}`, 'no frontmatter');
+      if (!fm) fail(at, 'no frontmatter');
       else {
-        if (fm.name !== stem) fail(`${where}/${r}`, `name "${fm.name}" must equal "${stem}"`);
-        if (!fm.description) fail(`${where}/${r}`, 'missing description');
+        if (fm.name !== stem) fail(at, `name "${fm.name}" must equal "${stem}"`);
+        if (!fm.description) fail(at, 'missing description');
       }
     }
     const sk = r.match(/^\.claude\/skills\/([^/]+)\/SKILL\.md$/);
     if (sk) {
       const fm = frontmatter(f);
-      if (!fm) fail(`${where}/${r}`, 'no frontmatter');
+      if (!fm) fail(at, 'no frontmatter');
       else {
-        if (fm.name !== sk[1]) fail(`${where}/${r}`, `name "${fm.name}" must equal "${sk[1]}"`);
-        if (!fm.description) fail(`${where}/${r}`, 'missing description');
+        if (fm.name !== sk[1]) fail(at, `name "${fm.name}" must equal "${sk[1]}"`);
+        if (!fm.description) fail(at, 'missing description');
       }
     }
   }

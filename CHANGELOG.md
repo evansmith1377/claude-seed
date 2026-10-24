@@ -23,8 +23,10 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
     variant.
   - `capabilities["modern-web-guidance"]` (the old vendored install) → set
     `"variant": "vendored"` and leave everything else. You may offer the
-    `plugin` variant once, as a variant switch (SEEDING.md § Updating), and
-    say it deletes the vendored copy. If the user declines, keep `vendored`.
+    `plugin` variant during this migration, as a variant switch (SEEDING.md
+    § Updating), and say it deletes the vendored copy. If the user declines,
+    keep `vendored`. Once the lock's commit is past this entry it no longer
+    applies, so the offer doesn't recur.
   - **Both entries are present** (hand-edited around the old conflict): ask
     which variant to keep, and treat the other as a variant-switch removal.
   - `skipped`: an entry for either old name becomes one entry under

@@ -105,9 +105,10 @@ added for you. Work in rounds:
    features."). If a group has more than 4 candidates, split it across two
    questions. Do not drop candidates silently.
 2. **Exclusive variants.** For every chosen capability with `"variantMode":
-   "one"`, ask which variant to install in a single-select question, unless the
-   survey settles it (the repo already has one of them). Its **Interview**
-   section gives the options and the default.
+   "one"`, ask which variant to install in a single-select question. Its
+   **Interview** section gives the options and the default. If the repo
+   already delivers it one way, that is an existing equivalent (§3), not an
+   answer: offer replace, merge or skip for it.
 3. **Members.** For every chosen capability that has `members`, ask which to keep
    (`multiSelect`, all recommended by default). Skip the question when a
    capability has 4 or fewer members and the user picked it as recommended.

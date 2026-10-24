@@ -21,7 +21,9 @@ catalog.json              the index: one entry per capability (source of truth f
 capabilities/<id>/
   CAPABILITY.md           prose: purpose, install notes, interview questions, after-install
   files/                  mirrored into the target root (files/.claude/x → .claude/x)
-  variants/<name>/        optional; layered on top of files/ when that variant is chosen  tests/*.sh              optional; hook tests, run by validate.mjs (never copied to targets)
+  variants/<name>/        optional; layered on top of files/ when that variant is chosen
+                          (exactly one replaces or adds to files/ when variantMode is "one")
+  tests/*.sh              optional; hook tests, run by validate.mjs (never copied to targets)
 SEEDING.md                the install/update/remove procedure, written for the target-side agent
 CATALOG.md                human-readable catalog (generated from catalog.json; do not hand-edit tables)
 CONTRIBUTING.md           how to author a capability, and the catalog schema
