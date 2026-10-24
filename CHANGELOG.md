@@ -11,7 +11,8 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
   task. Nothing changes in seeded repos, and nothing needs doing on update.
 - **New: `claude-github-action`.** Two workflows: `claude.yml` (`@claude`
   mentions) and `claude-code-review.yml` (one code-review-plugin pass per
-  ready PR). Every action is SHA-pinned, the `GITHUB_TOKEN` is read-only since
+  ready PR). Every action is SHA-pinned (the review plugin itself tracks
+  anthropics/claude-code, which the input can't pin), the `GITHUB_TOKEN` is read-only since
   the Claude GitHub App does the writing, and bots are refused unless listed.
   Where a repo has the tag-pinned files `/install-github-app` writes, offer
   **replace** and carry over their customizations.

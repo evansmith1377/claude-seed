@@ -27,13 +27,22 @@ permissions:
 
 jobs:
   claude:
+    # Review events on fork PRs get no secrets or OIDC token, and unlisted bots
+    # are refused by the action; skip both rather than leave a red run.
     if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
-    # At the job level so comments without @claude don't take the slot. One
-    # session per thread, queued rather than cancelled, so mentions don't race.
+      (
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))) ||
+        (github.event.pull_request.head.repo.full_name == github.repository && (
+          (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+          (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude'))))
+      ) && (
+        !endsWith(github.actor, '[bot]') || vars.CLAUDE_ALLOWED_BOTS == '*' ||
+        contains(format(',{0},', vars.CLAUDE_ALLOWED_BOTS), format(',{0},', github.actor))
+      )
+    # Shared with claude-code-review.yml, so one Claude session runs per thread
+    # at a time. GitHub keeps one waiting run per group: a third mention while
+    # one runs and one waits replaces the waiting one.
     concurrency:
       group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
     runs-on: ubuntu-latest

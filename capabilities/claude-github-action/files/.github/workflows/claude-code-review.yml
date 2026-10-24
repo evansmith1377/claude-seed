@@ -31,10 +31,13 @@ jobs:
   review:
     # Skip forks and unlisted bots here so they don't leave a red check.
     if: >-
-      !github.event.pull_request.draft &&
+      github.event.pull_request.draft == false &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (!endsWith(github.actor, '[bot]') ||
+      (!endsWith(github.actor, '[bot]') || vars.CLAUDE_ALLOWED_BOTS == '*' ||
        contains(format(',{0},', vars.CLAUDE_ALLOWED_BOTS), format(',{0},', github.actor)))
+    # Same group as claude.yml, so an @claude review can't run alongside this.
+    concurrency:
+      group: claude-${{ github.event.pull_request.number }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
