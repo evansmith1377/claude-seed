@@ -70,9 +70,17 @@ red CI run:
    `files/`, which may then be empty.
 7. Settings fragments are valid JSON. CLAUDE.md fragments are wrapped in
    `<!-- seed:<id> -->` … `<!-- /seed:<id> -->`.
-8. No settings fragment `allow`s a blanket script runner (`npm run:*`,
-   `pnpm:*`, `make:*`, `pwsh -File:*` and the like, in `Bash(...)` or
-   `PowerShell(...)`), because each runs any project script unprompted.
+8. No settings fragment `allow`s a blanket script runner, because each runs
+   any script unprompted. In `Bash(...)` or `PowerShell(...)`, in any case,
+   with or without a path or a `.cmd`/`.exe` shim, that means: a package
+   manager or exec wrapper followed by a wildcard (`npm run:*`,
+   `npm run-script *`, `pnpm:*`, `npx:*`, `uv run:*`, `make:*`); an
+   interpreter (`bash`, `sh`, `node`, `python`, `pwsh`, `cmd`, `Invoke-Pester`…) whose first
+   argument after its flags is a wildcard (`node:*`, `python -c:*`,
+   `bash ./scripts/*`, `pwsh -File:*`); or a wildcard in the command itself
+   (`./scripts/*`, bare `Bash`). Exact rules (`pwsh --version`), named
+   scripts and `node --test:*` pass. A variant that mirrors the base's git/gh
+   rules as `PowerShell(...)` mirrors all of them, `ask` included.
 9. Shipped workflows pin every `uses:` to a full SHA with a `# vX.Y.Z` comment
    and have a top-level `permissions:` block.
 10. `requires` and `conflicts` name real capabilities, and a conflict is

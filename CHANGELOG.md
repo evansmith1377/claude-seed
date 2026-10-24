@@ -117,6 +117,27 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
   mirror the base list as `PowerShell(...)` rules, since `Bash(...)` rules
   don't bind the PowerShell tool. The README's interpreter rule now names `pwsh -Command` and notes that
   `Bash` rules don't bind the PowerShell tool.
+- **permissions-baseline (update): PowerShell tightened.**
+  - The `powershell` pack no longer allows `Invoke-Pester:*` or
+    `Invoke-ScriptAnalyzer:*`, which take inline code or load any module. It
+    allows exact forms instead (`Invoke-Pester`, `Invoke-Pester -CI`,
+    `Invoke-Pester -Output Detailed`, `Invoke-ScriptAnalyzer -Path . -Recurse`).
+    When updating, replace the two prefix rules with these. Then add the
+    target's own CI invocation as an exact rule and record it under
+    `adaptations`. If the user kept or added a prefix rule, it is their
+    choice: list it in the plan and leave it.
+  - New `powershell-tool` variant: the base git/gh `allow` and `ask` rules as
+    `PowerShell(...)`. It replaces the hand-made mirror. Offer it with
+    `powershell` and on Windows targets. If the lock's `adaptations` show a
+    hand-made mirror, switch to the variant and drop that adaptation line,
+    keeping any extra entries the user added.
+  - `env.CLAUDE_CODE_USE_POWERSHELL_TOOL` now has a lock key. If the target
+    has it, the lock doesn't, and `adaptations` says the seed set it, lock
+    `#env:CLAUDE_CODE_USE_POWERSHELL_TOOL` with the hash of `"1"` so removal
+    takes it out. Otherwise it is the user's: leave it unlocked.
+  - SEEDING.md § Verify names more blanket-runner forms (`npx:*`,
+    `npm.cmd`, `node:*`, `bash ./scripts/*`, `Invoke-Pester:*`). Check the
+    merged `allow` against them.
 - **permissions-baseline (update):** `deny` adds `Read(/**/*.env)`, so
   `api.env`-style files are covered too.
 - **design-record (update):** new `gated` variant adding a "Design comes

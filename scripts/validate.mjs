@@ -24,15 +24,37 @@ const posix = (p) => p.split(sep).join('/');
 const KINDS = ['agents', 'skill', 'prompts', 'settings', 'hook', 'claude-md', 'docs', 'github'];
 const SECTIONS = ['Purpose', 'What gets installed', 'Install notes', 'Interview', 'After install'];
 const PLACEHOLDER = /\{\{([A-Z0-9_]+)\}\}/g;
-// Blanket script runners, matched against the command inside Bash(...) / PowerShell(...).
-// pwsh with only flags and a wildcard runs any script (an exact `pwsh --version` is
-// harmless), and so does a wildcard in a script path (`./*:*`, `pwsh -File ./scripts/*`).
+// Blanket script runners, matched against the command inside Bash(...) / PowerShell(...),
+// in any case, behind a path, a `.cmd`/`.exe` shim or PowerShell's `&`/`.` operator:
+// a package manager or exec wrapper followed by a wildcard, an interpreter whose
+// first argument after its flags is a wildcard (`node:*`, `bash ./scripts/*`,
+// `pwsh -File:*`), or a wildcard in the command word itself (`./*:*`). Exact rules
+// such as `pwsh --version`, named scripts, and `node --test:*` (the stack's test
+// runner, trusted like `pytest:*`) pass.
+const CMD = String.raw`^(?:[&.] )?(?:\S*[\\/])?`;
+const SHIM = String.raw`(?:\.(?:cmd|exe|bat|ps1))?`;
+const WILD = String.raw`(?::\*| \*)`;
 const BLANKET_RUNNERS = [
-  /^(npm|pnpm|yarn|bun)(:\*| run:\*| run-script:\*| run \*)$/,
-  /^make(:\*| \*)?$/,
-  /^(\S*[\\/])?(pwsh|powershell)(\.exe)?( -ExecutionPolicy \w+| -[\w-]+)*( [^\s:]*\*[^\s:]*(:\*)?|:\*| \*)$/i,
-  /^(& |\. )?\S*[\\/][^\s:]*\*/,
+  new RegExp(`${CMD}(?:npm|pnpm|yarn|bun)${SHIM}(?: (?:run|run-script|exec|dlx|x))?${WILD}$`, 'i'),
+  new RegExp(`${CMD}(?:npx|pnpx|bunx|uvx)${SHIM}${WILD}$|${CMD}(?:uv|poetry|pipenv|pdm|pipx)${SHIM} run${WILD}$`, 'i'),
+  new RegExp(`${CMD}make${SHIM}${WILD}?$`, 'i'),
+  new RegExp(`${CMD}(?:bash|sh|zsh|node|python[\\d.]*|py|ruby|perl|pwsh|powershell|cmd|Invoke-Pester|Invoke-ScriptAnalyzer|Invoke-Expression|iex)${SHIM}(?: -ExecutionPolicy \\w+| (?!--test\\b)[-/][\\w-]+)*(?::\\*$| \\*| [^\\s:]*\\*)`, 'i'),
+  /^(?:[&.] )?[^\s:]*\*/,
 ];
+const blanketRunner = (cmd) => BLANKET_RUNNERS.some((re) => re.test(cmd));
+// The matcher is the whole of invariant 8, so pin what it must and must not catch.
+for (const c of ['npm run:*', 'NPM RUN *', 'npm.cmd run-script *', 'npm run-script:*', 'pnpm:*', 'yarn *', 'bun run:*',
+  'pnpm dlx:*', 'npx:*', 'npx.cmd *', 'uv run:*', 'make', 'make:*', 'C:\\tools\\npm.cmd run:*', '& npm run:*',
+  'bash ./scripts/*', 'sh -x ci/*.sh', 'node scripts/*:*', 'node:*', 'python -m:*', 'python3 -c:*', 'cmd /c:*',
+  'pwsh:*', 'pwsh -File:*', 'PWSH.EXE -NoProfile -ExecutionPolicy Bypass -File:*', 'pwsh -File ./scripts/*',
+  './*:*', 'scripts/*', '& ./build/*.ps1', '*', 'Invoke-Pester:*', 'invoke-scriptanalyzer *', 'iex:*']) {
+  if (!blanketRunner(c)) fail('scripts/validate.mjs', `blanket-runner check misses "${c}"`);
+}
+for (const c of ['npm test:*', 'npm run typecheck:*', 'npm run', 'npm ci', 'npx tsc:*', 'pnpm exec tsc:*', 'uv run pytest:*',
+  'make test:*', 'python -m pytest:*', 'node --version', 'node --test:*', 'pwsh --version', 'pwsh -NoProfile -File ./build/Test.ps1:*',
+  './build/Test.ps1:*', 'bash scripts/check.sh', 'git:*', 'git diff:*', 'ls ./src/*', 'Invoke-Pester -CI', 'Invoke-ScriptAnalyzer -Path . -Recurse']) {
+  if (blanketRunner(c)) fail('scripts/validate.mjs', `blanket-runner check flags the exact rule "${c}"`);
+}
 const TEXT = /\.(md|json|sh|ps1|txt|ya?ml|js|mjs|ts|toml)$/i;
 // A plugin delivers files/.claude as-is, so it may hold only what a plugin loads
 // the same way a copy does: agents and skills.
@@ -203,8 +225,19 @@ for (const cap of catalog.capabilities) {
       try { json = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { fail(`${where}/${r}`, `invalid JSON: ${e.message}`); }
       // A blanket script runner lets any project script skip the prompts its commands would get.
       for (const rule of json?.permissions?.allow ?? []) {
-        const cmd = /^(?:Bash|PowerShell)\((.*)\)$/.exec(rule)?.[1];
-        if (cmd && BLANKET_RUNNERS.some((re) => re.test(cmd))) fail(`${where}/${r}`, `blanket script runner "${rule}" in allow; allow scripts by name`);
+        const cmd = /^(?:Bash|PowerShell)$/.test(rule) ? '*' : /^(?:Bash|PowerShell)\((.*)\)$/.exec(rule)?.[1];
+        if (cmd && blanketRunner(cmd)) fail(`${where}/${r}`, `blanket script runner "${rule}" in allow; allow scripts by name`);
+      }
+      // A PowerShell(...) mirror of the base git/gh rules must be whole: one missing
+      // force-form ask lets `git branch -D` through the PowerShell tool.
+      const base = join(filesDir, '.claude', 'settings.json');
+      if (variantFiles.includes(f) && f.endsWith('settings.json') && existsSync(base)
+          && Object.values(json?.permissions ?? {}).flat().some((x) => /^PowerShell\((git|gh) /.test(x))) {
+        const baseJson = JSON.parse(readFileSync(base, 'utf8'));
+        const gitGh = (list, tool) => (list ?? []).map((x) => new RegExp(`^${tool}\\(((?:git|gh) .*)\\)$`).exec(x)?.[1]).filter(Boolean).sort().join('\n');
+        for (const k of ['allow', 'ask', 'deny']) {
+          if (gitGh(json.permissions[k], 'PowerShell') !== gitGh(baseJson.permissions?.[k], 'Bash')) fail(`${where}/${r}`, `PowerShell git/gh ${k} rules must mirror the base Bash ones exactly`);
+        }
       }
     }
     // Shipped workflows run in repos that never reviewed them: pin every action to a
