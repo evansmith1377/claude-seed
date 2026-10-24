@@ -81,7 +81,8 @@ red CI run:
 11. A `"plugin": true` capability is plain agents and skills (CONTRIBUTING.md
     §4), because a plugin can't be adapted per repo. `marketplace.json` matches
     the catalog, and `claude plugin validate --strict` passes on it and on
-    each plugin (skipped with a warning when `claude` is missing; CI skips it).
+    each plugin (skipped with a warning when `claude` is missing or too old,
+    as in CI, so the catalog checks are the gate there).
 
 ## Writing capabilities
 

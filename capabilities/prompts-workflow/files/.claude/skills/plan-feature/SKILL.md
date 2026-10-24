@@ -24,8 +24,9 @@ first. One or two rounds is usually enough. Don't ask about things you can
 decide sensibly yourself. Decide them and list them under **Decisions**.
 
 If `product-manager` or `software-architect` agents exist (in `.claude/agents/`,
-or from a plugin as `roster-planning:product-manager`) and the feature is large or crosses modules, hand them the interview results
-rather than doing their job inline.
+or from a plugin as `roster-planning:product-manager`) and the feature is
+large or crosses modules, hand them the interview results rather than doing
+their job inline.
 
 ## 3. Write the plan
 

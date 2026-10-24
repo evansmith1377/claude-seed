@@ -9,8 +9,9 @@
 // It also runs capabilities/*/tests/*.sh with bash, and `claude plugin validate`
 // on the marketplace, when those commands are available.
 
-import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
+import { spawnSync, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { join, relative, sep, basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -314,21 +315,27 @@ const marketplace = `${JSON.stringify({
   plugins: plugins.map((c) => ({ name: c.id, source: `./capabilities/${c.id}/files/.claude`, description: c.summary, category: c.group })),
 }, null, 2)}\n`;
 const marketplaceJson = join(root, '.claude-plugin', 'marketplace.json');
-if (process.argv.includes('--catalog-md')) {
-  if (!existsSync(marketplaceJson) || readFileSync(marketplaceJson, 'utf8') !== marketplace) writeFileSync(marketplaceJson, marketplace);
-} else if (!existsSync(marketplaceJson) || readFileSync(marketplaceJson, 'utf8') !== marketplace) {
+const stale = !existsSync(marketplaceJson) || readFileSync(marketplaceJson, 'utf8') !== marketplace;
+if (!plugins.length) {
+  // nothing to publish
+} else if (process.argv.includes('--catalog-md')) {
+  mkdirSync(dirname(marketplaceJson), { recursive: true });
+  if (stale) writeFileSync(marketplaceJson, marketplace);
+} else if (stale) {
   fail('.claude-plugin/marketplace.json', 'out of date with catalog.json; run node scripts/validate.mjs --catalog-md');
 }
 
 // The CLI knows the manifest schema better than we do; use it when it's here.
 // A marketplace run doesn't open plugin directories, so each plugin gets its own.
-for (const target of ['.', ...plugins.map((c) => `capabilities/${c.id}/files/.claude`)]) {
-  const run = spawnSync('claude', ['plugin', 'validate', target, '--strict'], { cwd: root, encoding: 'utf8' });
-  if (run.error?.code === 'ENOENT') {
-    console.warn('! claude not found; skipped `claude plugin validate`.');
-    break;
-  }
-  if (run.status !== 0) fail(`claude plugin validate ${target}`, (run.stdout + run.stderr).trim());
+// A missing or too-old CLI is a warning: CI has none, so it can't be the gate.
+const probe = plugins.length ? spawnSync('claude', ['plugin', 'validate', '--help'], { encoding: 'utf8' }) : null;
+if (probe && (probe.error || !probe.stdout?.includes('--strict'))) {
+  console.warn('! claude missing or without `plugin validate --strict`; skipped it.');
+} else if (probe) {
+  const run = promisify(execFile);
+  const targets = ['.', ...plugins.map((c) => `capabilities/${c.id}/files/.claude`)];
+  await Promise.all(targets.map((t) => run('claude', ['plugin', 'validate', t, '--strict'], { cwd: root })
+    .catch((e) => fail(`claude plugin validate ${t}`, `${e.stdout ?? ''}${e.stderr ?? ''}`.trim() || e.message))));
 }
 
 // ---- report ----------------------------------------------------------------

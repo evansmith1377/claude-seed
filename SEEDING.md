@@ -213,8 +213,9 @@ What the user must know, so put it in the plan:
   only when someone runs the update (auto-update is off unless turned on in
   `/plugin`).
 - **Teammates are asked to trust the folder** before the marketplace loads.
-- **Names gain a prefix.** Agents load as `roster-review:code-reviewer`; skills
-  that set `name` keep their bare `/panel` form too.
+- **Names gain a prefix.** Agents load as `roster-review:code-reviewer` and
+  skills as `/panel:panel`. The bare `/panel` also works unless another skill
+  has that name. Give the prefixed forms in the report.
 
 Write these keys only to the repo's `.claude/settings.json`, never to user
 settings, which reach one person. If the target already has copies of the
@@ -390,6 +391,7 @@ When `.claude/seed.lock.json` exists:
    - **Target file missing** (the user deleted it). Treat it as an intentional
      removal. Do not restore it, and ask whether to drop that member from the
      lock.
+
    A plugin capability has no copied files to compare. Its upstream changes
    reach the repo through the marketplace; mention them from the CHANGELOG
    and check only that its `enabledPlugins` entry is still `true`. `false`

@@ -15,10 +15,10 @@ the default for the stage below.
 
 ## 1. Seat the panel
 
-Seat **only agents that exist** from the stage's roster. They come from
-`.claude/agents/` or from a plugin, which prefixes the name
-(`roster-review:code-reviewer`). A roster name matches either form; if both
-exist, seat the unprefixed one.
+Check the agent types you can launch and seat **only agents that exist** from
+the stage's roster. They come from `.claude/agents/` or from a plugin, which
+prefixes the name (`roster-review:code-reviewer`). A roster name matches
+either form; if both exist, seat the unprefixed one.
 
 | Stage | Roster | Default target |
 |---|---|---|
