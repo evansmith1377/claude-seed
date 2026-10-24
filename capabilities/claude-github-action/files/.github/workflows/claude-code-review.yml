@@ -1,0 +1,50 @@
+name: Claude Code Review
+
+# Reviews each PR once, when it is opened or marked ready, with Anthropic's
+# code-review plugin, and posts only findings it is confident in. Seeded from
+# claude-seed (claude-github-action).
+#
+# No `synchronize` or `reopened`: the plugin stops if Claude has commented on
+# the PR at all (an @claude reply counts), so those runs would bill a runner
+# to do nothing. For a second pass, comment `@claude review this PR`.
+#
+# Unlike the action, the plugin is NOT pinned: plugin_marketplaces takes a .git
+# URL with no ref, so each run uses anthropics/claude-code's default branch.
+# To pin it, check that repo out at a SHA into a subdirectory and pass the
+# local path instead; Dependabot won't bump that SHA for you.
+#
+# Fork PRs get no secrets or OIDC token on `pull_request`, so they are skipped.
+# Don't switch to pull_request_target to change that: it would run Claude with
+# secrets on code from the fork.
+#
+# Set one of the two secrets, not both. Bots are refused unless listed in the
+# CLAUDE_ALLOWED_BOTS repo variable (comma-separated logins with [bot]).
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  review:
+    # Skip forks and unlisted bots here so they don't leave a red check.
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (!endsWith(github.actor, '[bot]') ||
+       contains(format(',{0},', vars.CLAUDE_ALLOWED_BOTS), format(',{0},', github.actor)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: anthropics/claude-code-action@16f9f71ab9c490faf367f94dd294897edc25be33 # v1.0.261
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          allowed_bots: ${{ vars.CLAUDE_ALLOWED_BOTS }}
+          plugin_marketplaces: https://github.com/anthropics/claude-code.git
+          plugins: code-review@claude-code-plugins
+          prompt: /code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}

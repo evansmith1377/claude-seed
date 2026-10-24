@@ -1,0 +1,50 @@
+name: Claude Code
+
+# Runs Claude on @claude in an issue, a PR comment or a review. Seeded from
+# claude-seed (claude-github-action).
+#
+# Claude writes through the Claude GitHub App's token, which the action gets by
+# exchanging this run's OIDC token (hence id-token: write). The workflow's own
+# GITHUB_TOKEN only checks out the code and reads CI results, so it stays
+# read-only. The action refuses actors without write access, and bots unless
+# listed in the CLAUDE_ALLOWED_BOTS repo variable. Set one of the two secrets.
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  # Not `assigned`: the action checks the assigner's access, not the author's,
+  # so assigning an outsider's issue would run its @claude text as a maintainer.
+  issues:
+    types: [opened]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+  id-token: write
+  actions: read # lets Claude read CI results on PRs
+
+jobs:
+  claude:
+    if: |
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+    # At the job level so comments without @claude don't take the slot. One
+    # session per thread, queued rather than cancelled, so mentions don't race.
+    concurrency:
+      group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: anthropics/claude-code-action@16f9f71ab9c490faf367f94dd294897edc25be33 # v1.0.261
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          allowed_bots: ${{ vars.CLAUDE_ALLOWED_BOTS }}
+          additional_permissions: |
+            actions: read
