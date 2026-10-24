@@ -25,8 +25,7 @@ The tables below are generated from `catalog.json` by
 
 | Capability | What it does | Members |
 |---|---|---|
-| [`modern-web-guidance`](capabilities/modern-web-guidance/CAPABILITY.md) | GoogleChrome's searchable, versioned best-practice guides for HTML, CSS and client-side JS (Baseline features, forms, a11y, performance, View Transitions…). Vendored so it works offline. *(vendored: GoogleChrome/modern-web-guidance)* | — |
-| [`modern-web-guidance-plugin`](capabilities/modern-web-guidance-plugin/CAPABILITY.md) | The same GoogleChrome skill, enabled from the official Claude plugin marketplace instead of vendored: updates upstream, no copy in the repo. Use the vendored one only for offline-first repos. | — |
+| [`modern-web-guidance`](capabilities/modern-web-guidance/CAPABILITY.md) | GoogleChrome's searchable, versioned best-practice guides for HTML, CSS and client-side JS (Baseline features, forms, a11y, performance, View Transitions…). Enabled as a plugin that updates upstream, or vendored so it works offline. *(one of: plugin, vendored; vendored: GoogleChrome/modern-web-guidance)* | — |
 | [`chrome-extensions`](capabilities/chrome-extensions/CAPABILITY.md) | GoogleChrome's Manifest V3 extension skill: APIs, service workers, content scripts, side panel, and Chrome Web Store publishing and review. *(vendored: GoogleChrome/modern-web-guidance)* | — |
 
 ### Workflow

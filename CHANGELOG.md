@@ -4,6 +4,54 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
 
 ## Unreleased
 
+### Breaking
+
+- **`modern-web-guidance-plugin` merged into `modern-web-guidance`.**
+  `modern-web-guidance` now has two exclusive variants (`"variantMode":
+  "one"`): `plugin` and `vendored`. Every destination path and file is
+  byte-identical to before, so locked hashes stay valid and no file moves in
+  the target. The lock changes, and so may the vendored README note (below).
+  Apply this entry **before** comparing hashes or offering new capabilities
+  (SEEDING.md § Updating, step 1):
+  - `capabilities["modern-web-guidance-plugin"]` → rename the key to
+    `modern-web-guidance` and set `"variant": "plugin"`. Keep `files`,
+    `placeholders` and `adaptations` as they are, with `"members": null`.
+    Then replace its coarse `#enabledPlugins` key. Its old hash covered the
+    whole object, other plugins included, so don't compare against it. Drift
+    means only that `enabledPlugins["modern-web-guidance@claude-plugins-official"]`
+    is no longer `true`, and other entries are ignored. If it is still
+    `true`, lock
+    `#enabledPlugins:modern-web-guidance@claude-plugins-official` with the
+    hash of `true` (SEEDING.md §6). If not, the user changed it: keep their
+    value, lock the per-entry key with the hash of `true`, and step 2 shows
+    it as their edit. Never touch the other entries. Don't offer the vendored
+    variant.
+  - `capabilities["modern-web-guidance"]` (the old vendored install) → set
+    `"variant": "vendored"` and leave everything else. The README note in
+    `.claude/README.md` ("vendored from … at …") is now written as a
+    `<!-- seed:modern-web-guidance -->` … `<!-- /seed:modern-web-guidance -->`
+    section. If the old unmarked note exists, offer to wrap it in those
+    markers and lock it as an inserted section. Never add a second note. You may offer the
+    `plugin` variant during this migration, as a variant switch (SEEDING.md
+    § Updating), and say it deletes the vendored copy. If the user declines,
+    keep `vendored`. Once the lock's commit is past this entry it no longer
+    applies, so the offer doesn't recur.
+  - **Both entries are present** (hand-edited around the old conflict): ask
+    which variant to keep, and treat the other as a variant-switch removal.
+  - `skipped`: an entry for either old name becomes one entry under
+    `modern-web-guidance`. If `modern-web-guidance` is installed, remove that
+    `skipped` entry instead, since it only recorded the alternative the user
+    didn't pick.
+
+### Changes
+
+- **SEEDING.md (update): exclusive variants.** A capability with
+  `"variantMode": "one"` gets a single-select variant question, installs
+  `files/` (if any) plus that one variant, and always locks `variant` as a
+  name. Switching variants on update is a removal plus an install, and needs
+  its own yes. A locked capability missing from the catalog is resolved
+  through **Breaking**, never by deleting. Enabled plugins lock per plugin
+  (`#enabledPlugins:<id>`), so plugins the user adds later don't read as drift.
 - **Maintainer: `/drift-sweep`** (claude-seed's own `.claude/skills/`, never
   seeded). Per seeded repo it reports a lock behind main, locally edited
   seeded files, tag-pinned actions, workflows without top-level
@@ -49,11 +97,8 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
   persona reviewers that return approve / approve-with-changes / block.
   Generated agents are recorded under `generated` in the lock. Offer it to
   repos whose docs name personas, domain experts or hard invariants.
-- **New: `modern-web-guidance-plugin`.** Enables the skill from the official
-  plugin marketplace instead of vendoring it. It conflicts with
-  `modern-web-guidance`, which is now recommended only for offline-first
-  repos. When updating a repo with the vendored copy, offer the switch and
-  don't force it.
+- **`modern-web-guidance-plugin`** was added and then merged in this release.
+  See **Breaking**.
 - **permissions-baseline (update):** new `powershell` variant. It allows
   Pester and ScriptAnalyzer, and asks for deletes, web cmdlets,
   `Start-Process`, module install/publish and interpreters (`pwsh -Command`,

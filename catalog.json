@@ -96,19 +96,11 @@
       "group": "Skills",
       "kind": "skill",
       "title": "Google modern web guidance",
-      "summary": "GoogleChrome's searchable, versioned best-practice guides for HTML, CSS and client-side JS (Baseline features, forms, a11y, performance, View Transitions…). Vendored so it works offline.",
-      "recommendWhen": "The repo contains HTML, CSS, or browser JavaScript/TypeScript and must work offline. Otherwise prefer modern-web-guidance-plugin.",
-      "conflicts": ["modern-web-guidance-plugin"],
-      "upstream": { "repo": "GoogleChrome/modern-web-guidance", "path": "skills/modern-web-guidance", "commit": "a97286845f2baba38988f9e5fe2b2a1351021e50", "license": "Apache-2.0" }
-    },
-    {
-      "id": "modern-web-guidance-plugin",
-      "group": "Skills",
-      "kind": "settings",
-      "title": "Google modern web guidance (plugin)",
-      "summary": "The same GoogleChrome skill, enabled from the official Claude plugin marketplace instead of vendored: updates upstream, no copy in the repo. Use the vendored one only for offline-first repos.",
-      "recommendWhen": "The repo contains HTML, CSS, or browser JavaScript/TypeScript and sessions can reach the network. Recommend over the vendored copy unless the project's premise is working offline.",
-      "conflicts": ["modern-web-guidance"]
+      "summary": "GoogleChrome's searchable, versioned best-practice guides for HTML, CSS and client-side JS (Baseline features, forms, a11y, performance, View Transitions…). Enabled as a plugin that updates upstream, or vendored so it works offline.",
+      "recommendWhen": "The repo contains HTML, CSS, or browser JavaScript/TypeScript. Recommend the plugin variant unless the project's premise is working offline.",
+      "variants": ["plugin", "vendored"],
+      "variantMode": "one",
+      "upstream": { "repo": "GoogleChrome/modern-web-guidance", "path": "skills/modern-web-guidance", "commit": "a97286845f2baba38988f9e5fe2b2a1351021e50", "license": "Apache-2.0", "variant": "vendored" }
     },
     {
       "id": "chrome-extensions",

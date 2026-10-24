@@ -22,7 +22,12 @@ skill with `disable-model-invocation: true` runs only when the user types
 
 If it's several related things a user might want only some of, give it
 **members**. If it's the same thing in different flavors for different stacks,
-give it **variants**.
+give it **variants**. Variants are layered by default: a target picks any
+number of them, each copied on top of `files/`. If they are alternatives that
+a target must pick exactly one of (two ways to deliver the same skill), set
+`"variantMode": "one"`. Then `files/` is optional and holds only what every
+variant shares, and no variant may contain a path that `files/` also has.
+Exclusive variants can't be combined with members.
 
 ## 2. Create the directory
 
@@ -76,12 +81,17 @@ What the user should know or do: how to invoke it, a session restart, etc.
     { "id": "example-agent", "paths": [".claude/agents/example-agent.md"] }
   ],
   "variants": ["node"],            // optional; each needs variants/<name>/
+  "variantMode": "one",            // optional; exactly one variant is installed (see §1)
   "placeholders": ["TEST_COMMAND"],// optional; every {{TOKEN}} used in files/ and variants/
   "requires": ["other-id"],        // optional; installed together
   "conflicts": ["other-id"],       // optional; alternatives, never installed together (list it on both)
-  "upstream": { "repo": "…", "path": "…", "commit": "…", "license": "…" } // vendored content only
+  "upstream": { "repo": "…", "path": "…", "commit": "…", "license": "…", "variant": "…" } // vendored content only
 }
 ```
+
+`upstream.variant` names the variant that holds the vendored tree, when only
+one does. The placeholder scan and the LICENSE check then apply to that
+variant alone. Without it, the whole capability counts as vendored.
 
 Member `paths` are relative to `files/`. A path ending in `/` means the whole
 directory.
@@ -153,13 +163,14 @@ you were its owner.
 
 ## Re-vendoring upstream content
 
-For capabilities with an `upstream` field:
+For capabilities with an `upstream` field. `<tree>` is `files`, or
+`variants/<upstream.variant>` when the catalog entry names one:
 
 ```sh
 git clone --depth 1 https://github.com/<repo>.git /tmp/upstream
-rm -rf capabilities/<id>/files/.claude/skills/<name>
-cp -r /tmp/upstream/<path> capabilities/<id>/files/.claude/skills/<name>
-cp /tmp/upstream/LICENSE capabilities/<id>/files/.claude/skills/<name>/LICENSE
+rm -rf capabilities/<id>/<tree>/.claude/skills/<name>
+cp -r /tmp/upstream/<path> capabilities/<id>/<tree>/.claude/skills/<name>
+cp /tmp/upstream/LICENSE capabilities/<id>/<tree>/.claude/skills/<name>/LICENSE
 git -C /tmp/upstream rev-parse HEAD   # → catalog.json upstream.commit
 ```
 

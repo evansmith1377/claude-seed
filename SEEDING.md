@@ -17,7 +17,7 @@ and nothing the user did not see before it was written.
 | **target** | The repository being seeded: the session's working directory. |
 | **capability** | One installable unit: a directory under `capabilities/<id>/` plus its entry in `catalog.json`. |
 | **member** | One prunable part of a capability, such as a single agent in a roster or a single prompt in a prompt pack. |
-| **variant** | An alternate set of files picked by what the target is, such as the Node or .NET permission pack. |
+| **variant** | An alternate set of files picked by what the target is, such as the Node or .NET permission pack. Layered by default: any number, each on top of `files/`. **Exclusive** when the catalog entry has `"variantMode": "one"`: exactly one is installed. |
 | **lock** | `.claude/seed.lock.json` in the target. Records what was installed, from which commit, and the hash of every file written. |
 
 ## 0. Get the source
@@ -104,14 +104,19 @@ added for you. Work in rounds:
    ("Your `src/web/` is plain HTML/CSS. This keeps it on current platform
    features."). If a group has more than 4 candidates, split it across two
    questions. Do not drop candidates silently.
-2. **Members.** For every chosen capability that has `members`, ask which to keep
+2. **Exclusive variants.** For every chosen capability with `"variantMode":
+   "one"`, ask which variant to install in a single-select question. Its
+   **Interview** section gives the options and the default. If the repo
+   already delivers it one way, that is an existing equivalent (§3), not an
+   answer: offer replace, merge or skip for it.
+3. **Members.** For every chosen capability that has `members`, ask which to keep
    (`multiSelect`, all recommended by default). Skip the question when a
    capability has 4 or fewer members and the user picked it as recommended.
    Instead, say "installing all four reviewers; say if you want fewer."
-3. **Follow-ups.** Each capability's `CAPABILITY.md` has an **Interview** section
+4. **Follow-ups.** Each capability's `CAPABILITY.md` has an **Interview** section
    listing what only the user can decide. Ask only questions whose answers you
    could not get from the survey. Batch them, up to 4 per call.
-4. **Placeholders.** Fill every placeholder you can from the survey. Ask only
+5. **Placeholders.** Fill every placeholder you can from the survey. Ask only
    about the ones you could not determine, and offer your best guess as the
    first option.
 
@@ -157,7 +162,8 @@ They can override anything below.
 relative path in the target. `files/.claude/agents/x.md` goes to
 `.claude/agents/x.md`. Pruned members are not copied. For variants, copy the
 chosen `capabilities/<id>/variants/<variant>/` tree on top of `files/` using
-the same mapping.
+the same mapping. For an exclusive capability, `files/` may be absent: copy it
+if present, plus the one chosen variant, and nothing from the others.
 
 **Strategies.** Pick the strategy by destination:
 
@@ -264,13 +270,23 @@ name the owned part by what is yours alone:
 |---|---|
 | Permission entries | `.claude/settings.json#permissions` (the allow/ask/deny entries this capability added) |
 | A hook | `.claude/settings.json#hooks.<Event>:<script path>`, e.g. `#hooks.PreToolUse:.claude/hooks/guard-secrets.sh` |
-| Any other key | `.claude/settings.json#<key>`, e.g. `#enabledPlugins` |
+| An entry in a map-valued key (`enabledPlugins`, `env`, …) | `.claude/settings.json#<key>:<entry>`, e.g. `#enabledPlugins:modern-web-guidance@claude-plugins-official` (the value is `true`) |
+| Any other key | `.claude/settings.json#<key>` |
 | A section inserted into a Markdown file | The file actually written: `AGENTS.md`, not the `CLAUDE.md` the catalog names |
 | Entries merged into YAML | `.github/dependabot.yml#updates` (the entries this capability added) |
 
-A lock key coarser than this table (an older lock's bare `#hooks`, say)
+`variant` records the chosen variants: `null` for none, a name for one, an
+array of names when several layered variants were chosen. For an exclusive
+capability it is always a single name, since updates install that variant
+again.
+
+A lock key coarser than this table (an older lock's bare `#hooks` or
+`#enabledPlugins`, say)
 means that capability's own fragment. Rebuild the precise key from the
-capability's `settings.json` and rewrite the lock in that form.
+capability's `settings.json` and rewrite the lock in that form. A coarse
+map-valued key (`#enabledPlugins`) hashed the whole object, other entries
+included, so don't trust its hash. Drift means only that our entry no
+longer has our value. Ignore the other entries, then lock the per-entry key.
 
 Files a capability **generates** rather than copies (for example the lens
 agents `roster-lenses` writes) go under that capability's `generated` map with
@@ -293,11 +309,25 @@ load"), and a suggested commit message. **Do not commit or push unless asked.**
 When `.claude/seed.lock.json` exists:
 
 1. Pull the source. Run `git -C <source> diff --stat <lock.commit> HEAD --
-   capabilities catalog.json` to see what changed upstream. Rewrite any lock
-   key coarser than the §6 table first, checking drift against its old hash
-   **before** merging anything new into that file, or another capability's
-   addition reads as the user's edit. Read `CHANGELOG.md`
+   capabilities catalog.json` to see what changed upstream. Read `CHANGELOG.md`
    entries since the locked commit.
+
+   Apply every **Breaking** entry since the locked commit to the lock first,
+   before anything below, or renamed files read as orphans and step 3 offers
+   a new name as if the user had never chosen it. Then check what is left:
+   - A locked capability, member or variant the catalog no longer has, with no
+     entry explaining it: leave the lock entry and its files alone and tell
+     the user. The absence alone is never a reason to delete anything.
+   - A locked exclusive capability whose `variant` is `null` or not in its
+     `variants` predates the split. If no entry applies, infer the variant
+     from the locked files and confirm it with the user. Never re-ask the
+     choice as if it were a fresh seed.
+   - A renamed id carries its `skipped` entry along, and a skip for a
+     capability that is now installed is dropped.
+
+   Then rewrite any lock key coarser than the §6 table, checking drift
+   against its old hash **before** merging anything new into that file, or
+   another capability's addition reads as the user's edit.
 2. For every locked file, compare three hashes:
    - **Target equals lock** (the user has not touched it). Safe to update. Show
      it in the plan as `update`, then re-apply that capability's recorded
@@ -315,8 +345,15 @@ When `.claude/seed.lock.json` exists:
 
 A user can also ask to **remove** a capability. Delete the files whose hashes
 still match the lock. List the ones that do not match and ask about each. Remove
-our marked sections and our `settings.json` contributions. Then drop the entry
-from the lock.
+our marked sections and our `settings.json` contributions on the same terms:
+what still matches its lock hash goes, anything else (a plugin the user set to
+`false`, say) is asked about. Then drop the entry from the lock.
+
+**Switching an exclusive variant** is a removal of the old variant followed by
+an install of the new one, under the rules above. It deletes files, so it
+needs its own yes in the plan. Unmarked prose an older seed wrote for the old
+variant (a "vendored from…" line in `.claude/README.md`) has no lock hash:
+show it and ask, never delete it by guesswork.
 
 ## Rules of thumb
 
