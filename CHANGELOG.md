@@ -16,6 +16,12 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
   the Claude GitHub App does the writing, and bots are refused unless listed.
   Where a repo has the tag-pinned files `/install-github-app` writes, offer
   **replace** and carry over their customizations.
+- **New: `security-scanning`.** CodeQL, dependency review, a gitleaks history
+  scan, and npm or NuGet audits (members `npm-audit`, `nuget-audit`). CodeQL
+  and dependency review skip themselves on private repos without GitHub Code
+  Security. Offer it as a **replace** to any repo that runs CodeQL with
+  `upload: never` while private, which CodeQL's terms don't allow. Gitleaks runs as the MIT-licensed binary, so
+  organization repos need no `GITLEAKS_LICENSE`.
 - **New: `guard-secrets`.** A PreToolUse hook on the Bash and PowerShell tools.
   It refuses shell commands naming a secret file (`cat .env`, `grep KEY
   api.env`, `git show HEAD:.env`, keys, certificates, credentials files),
