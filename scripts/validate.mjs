@@ -150,7 +150,7 @@ for (const cap of catalog.capabilities) {
       try { json = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { fail(`${where}/${r}`, `invalid JSON: ${e.message}`); }
       // A blanket script runner lets any project script skip the prompts its commands would get.
       for (const rule of json?.permissions?.allow ?? []) {
-        if (/^Bash\((npm|pnpm|yarn|bun)(:\*| run:\*| run-script:\*| run \*)\)$|^Bash\(make(:\*)?\)$/.test(rule)) fail(`${where}/${r}`, `blanket script runner "${rule}" in allow; allow scripts by name`);
+        if (/^(Bash|PowerShell)\((npm|pnpm|yarn|bun)(:\*| run:\*| run-script:\*| run \*)\)$|^(Bash|PowerShell)\(make(:\*| \*)?\)$|^(Bash|PowerShell)\((pwsh|powershell)(\.exe)?( -[\w-]+)*(:\*| \*)?\)$/i.test(rule)) fail(`${where}/${r}`, `blanket script runner "${rule}" in allow; allow scripts by name`);
       }
     }
     // Shipped workflows run in repos that never reviewed them: pin every action to a

@@ -34,6 +34,14 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
   `modern-web-guidance`, which is now recommended only for offline-first
   repos. When updating a repo with the vendored copy, offer the switch and
   don't force it.
+- **permissions-baseline (update):** new `powershell` variant. It allows
+  `Invoke-Pester` and `Invoke-ScriptAnalyzer` and asks for `Remove-Item`,
+  `Invoke-WebRequest`, `Invoke-RestMethod`, `Start-Process`,
+  `Invoke-Expression`, module install/publish and `pwsh -Command`/`-c`, as
+  `PowerShell(...)` rules (and `Bash(...)` for the interpreter forms). Offer it
+  to repos with `.ps1`/Pester files, and add each script the checks run by
+  name. The README's interpreter rule now names `pwsh -Command` and notes that
+  `Bash` rules don't bind the PowerShell tool.
 - **permissions-baseline (update):** `deny` adds `Read(/**/*.env)`, so
   `api.env`-style files are covered too.
 - **design-record (update):** new `gated` variant adding a "Design comes

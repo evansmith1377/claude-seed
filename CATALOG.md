@@ -39,7 +39,7 @@ The tables below are generated from `catalog.json` by
 
 | Capability | What it does | Members |
 |---|---|---|
-| [`permissions-baseline`](capabilities/permissions-baseline/CAPABILITY.md) | A considered settings.json allow/ask list: inspecting, building, testing and local git run unprompted; publishing, history rewrites, deletes, network and general-purpose interpreters always ask. Stack packs for Node, .NET and Python. *(variants: node, dotnet, python)* | — |
+| [`permissions-baseline`](capabilities/permissions-baseline/CAPABILITY.md) | A considered settings.json allow/ask list: inspecting, building, testing and local git run unprompted; publishing, history rewrites, deletes, network and general-purpose interpreters always ask. Stack packs for Node, .NET, Python and PowerShell. *(variants: node, dotnet, python, powershell)* | — |
 | [`guard-secrets`](capabilities/guard-secrets/CAPABILITY.md) | Refuses shell commands that name a secret file (.env, *.env, keys, certificates), which the Read denies can't stop, and tells Claude to ask the user to run them. Bash-only, tested, no jq. | — |
 | [`session-start-node`](capabilities/session-start-node/CAPABILITY.md) | Puts Claude Code on the web sessions on the Node major .nvmrc names and installs dependencies, asserting the result instead of trusting exit codes. No-op on a developer machine. | — |
 | [`session-start-dotnet`](capabilities/session-start-dotnet/CAPABILITY.md) | Installs the project's .NET SDK major in Claude Code on the web sessions (through apt, since the dotnet-install CDN is blocked), restores the solution and asserts the SDK, with optional HTTPS dev-cert trust. No-op on a developer machine. | — |
