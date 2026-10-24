@@ -140,9 +140,9 @@
       "group": "Guardrails",
       "kind": "settings",
       "title": "Permission baseline",
-      "summary": "A considered settings.json allow/ask list: inspecting, building, testing and local git run unprompted; publishing, history rewrites, deletes, network and general-purpose interpreters always ask. Stack packs for Node, .NET and Python.",
+      "summary": "A considered settings.json allow/ask list: inspecting, building, testing and local git run unprompted; publishing, history rewrites, deletes, network and general-purpose interpreters always ask. Stack packs for Node, .NET, Python and PowerShell.",
       "recommendWhen": "Any repo without a deliberate permission list already. If .claude/settings.json already has one, offer it as a merge and show the delta.",
-      "variants": ["node", "dotnet", "python"]
+      "variants": ["node", "dotnet", "python", "powershell"]
     },
     {
       "id": "guard-secrets",

@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Invoke-Pester:*)",
+      "PowerShell(Invoke-ScriptAnalyzer:*)"
+    ],
+    "ask": [
+      "PowerShell(New-PesterContainer:*)",
+      "PowerShell(New-PesterConfiguration:*)",
+      "PowerShell(Remove-Item:*)",
+      "PowerShell(Move-Item:*)",
+      "PowerShell(Copy-Item:*)",
+      "PowerShell(Invoke-WebRequest:*)",
+      "PowerShell(Invoke-RestMethod:*)",
+      "PowerShell(Start-Process:*)",
+      "PowerShell(Invoke-Expression:*)",
+      "PowerShell(Invoke-Command:*)",
+      "PowerShell(Install-Module:*)",
+      "PowerShell(Install-PSResource:*)",
+      "PowerShell(Publish-Module:*)",
+      "PowerShell(Publish-PSResource:*)",
+      "PowerShell(pwsh -Command:*)",
+      "PowerShell(pwsh -c:*)",
+      "PowerShell(pwsh -EncodedCommand:*)",
+      "PowerShell(powershell -Command:*)",
+      "PowerShell(powershell -c:*)",
+      "PowerShell(powershell -EncodedCommand:*)",
+      "Bash(pwsh -Command:*)",
+      "Bash(pwsh -c:*)",
+      "Bash(pwsh -EncodedCommand:*)",
+      "Bash(powershell -Command:*)",
+      "Bash(powershell -c:*)",
+      "Bash(powershell -EncodedCommand:*)"
+    ]
+  }
+}

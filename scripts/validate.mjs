@@ -21,6 +21,15 @@ const posix = (p) => p.split(sep).join('/');
 const KINDS = ['agents', 'skill', 'prompts', 'settings', 'hook', 'claude-md', 'docs', 'github'];
 const SECTIONS = ['Purpose', 'What gets installed', 'Install notes', 'Interview', 'After install'];
 const PLACEHOLDER = /\{\{([A-Z0-9_]+)\}\}/g;
+// Blanket script runners, matched against the command inside Bash(...) / PowerShell(...).
+// pwsh with only flags and a wildcard runs any script (an exact `pwsh --version` is
+// harmless), and so does a wildcard in a script path (`./*:*`, `pwsh -File ./scripts/*`).
+const BLANKET_RUNNERS = [
+  /^(npm|pnpm|yarn|bun)(:\*| run:\*| run-script:\*| run \*)$/,
+  /^make(:\*| \*)?$/,
+  /^(\S*[\\/])?(pwsh|powershell)(\.exe)?( -ExecutionPolicy \w+| -[\w-]+)*( [^\s:]*\*[^\s:]*(:\*)?|:\*| \*)$/i,
+  /^(& |\. )?\S*[\\/][^\s:]*\*/,
+];
 const TEXT = /\.(md|json|sh|ps1|txt|ya?ml|js|mjs|ts|toml)$/i;
 
 function walk(dir) {
@@ -150,7 +159,8 @@ for (const cap of catalog.capabilities) {
       try { json = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { fail(`${where}/${r}`, `invalid JSON: ${e.message}`); }
       // A blanket script runner lets any project script skip the prompts its commands would get.
       for (const rule of json?.permissions?.allow ?? []) {
-        if (/^Bash\((npm|pnpm|yarn|bun)(:\*| run:\*| run-script:\*| run \*)\)$|^Bash\(make(:\*)?\)$/.test(rule)) fail(`${where}/${r}`, `blanket script runner "${rule}" in allow; allow scripts by name`);
+        const cmd = /^(?:Bash|PowerShell)\((.*)\)$/.exec(rule)?.[1];
+        if (cmd && BLANKET_RUNNERS.some((re) => re.test(cmd))) fail(`${where}/${r}`, `blanket script runner "${rule}" in allow; allow scripts by name`);
       }
     }
     // Shipped workflows run in repos that never reviewed them: pin every action to a

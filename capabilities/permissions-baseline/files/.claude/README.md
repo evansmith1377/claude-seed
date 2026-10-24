@@ -16,8 +16,10 @@ files** (`rm`, `mv`, `cp`), **adds a dependency**, or **reaches the network**
 Three rules keep that line honest:
 
 - **A boundary is only as strong as its most general member.** `node -e`,
-  `python -c`, and `npx -y` are general-purpose interpreters. They can fetch,
-  delete, and run `git push` themselves. They belong in `ask`, never `allow`.
+  `python -c`, `npx -y`, `pwsh -Command` and `Invoke-Expression` are
+  general-purpose interpreters. They can fetch, delete, and run `git push`
+  themselves. They belong in `ask`, never `allow`. `Bash(...)` rules don't
+  bind the PowerShell tool, which has its own `PowerShell(...)` rules.
 - **Some writes look like searches.** `find -delete` and `-exec`, `sed -i`,
   `awk 'print >'`, and `xargs` can all modify files, so they prompt too.
 - **Secrets are denied, not just unlisted.** `.env`, `.env.*`, `*.env` and key files, at any
