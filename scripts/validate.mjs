@@ -83,6 +83,7 @@ for (const cap of catalog.capabilities) {
     if (cap.variantMode !== 'one') fail(where, `unknown variantMode "${cap.variantMode}" (only "one")`);
     if ((cap.variants?.length ?? 0) < 2) fail(where, 'variantMode "one" needs at least two variants');
     if (cap.members) fail(where, 'variantMode "one" cannot be combined with members');
+    if (cap.upstream && !cap.upstream.variant) fail(where, 'variantMode "one" with upstream needs upstream.variant');
   }
   if (cap.upstream?.variant && !cap.variants?.includes(cap.upstream.variant)) fail(where, `upstream.variant "${cap.upstream.variant}" is not in variants`);
   if (!dirs.includes(cap.id)) fail(where, `no directory capabilities/${cap.id}/`);
@@ -135,8 +136,11 @@ for (const cap of catalog.capabilities) {
 
   // variants, each keyed by destination path. An exclusive variant may not shadow
   // files/: a target gets their union, and a silent override hides which copy wins.
-  // variantFiles also holds undeclared variant dirs, so the placeholder scan sees them.
   const variantFiles = walk(join(dir, 'variants'));
+  // An undeclared variant would never be installed, nor offered.
+  for (const d of existsSync(join(dir, 'variants')) ? readdirSync(join(dir, 'variants')) : []) {
+    if (!cap.variants?.includes(d)) fail(where, `variants/${d}/ is not declared in variants`);
+  }
   const trees = new Map();
   for (const f of variantFiles) {
     const [v, ...rest] = posix(relative(join(dir, 'variants'), f)).split('/');

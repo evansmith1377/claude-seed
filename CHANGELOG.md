@@ -10,19 +10,28 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
   `modern-web-guidance` now has two exclusive variants (`"variantMode":
   "one"`): `plugin` and `vendored`. Every destination path and file is
   byte-identical to before, so locked hashes stay valid and no file moves in
-  the target. Only the lock changes. Rewrite it **before** comparing hashes or
-  offering new capabilities (SEEDING.md § Updating, step 1):
+  the target. The lock changes, and so may the vendored README note (below).
+  Apply this entry **before** comparing hashes or offering new capabilities
+  (SEEDING.md § Updating, step 1):
   - `capabilities["modern-web-guidance-plugin"]` → rename the key to
     `modern-web-guidance` and set `"variant": "plugin"`. Keep `files`,
-    `placeholders` and `adaptations` as they are, with `"members": null`. Then,
-    after the step-1 drift check against its old hash, rewrite its
-    `#enabledPlugins` key as
-    `#enabledPlugins:modern-web-guidance@claude-plugins-official`, with the
-    hash of `true` (SEEDING.md §6), and compare it in step 2 like any other
-    key, so a user who set it to `false` keeps that. Don't offer the vendored
+    `placeholders` and `adaptations` as they are, with `"members": null`.
+    Then replace its coarse `#enabledPlugins` key. Its old hash covered the
+    whole object, other plugins included, so don't compare against it. Drift
+    means only that `enabledPlugins["modern-web-guidance@claude-plugins-official"]`
+    is no longer `true`, and other entries are ignored. If it is still
+    `true`, lock
+    `#enabledPlugins:modern-web-guidance@claude-plugins-official` with the
+    hash of `true` (SEEDING.md §6). If not, the user changed it: keep their
+    value, lock the per-entry key with the hash of `true`, and step 2 shows
+    it as their edit. Never touch the other entries. Don't offer the vendored
     variant.
   - `capabilities["modern-web-guidance"]` (the old vendored install) → set
-    `"variant": "vendored"` and leave everything else. You may offer the
+    `"variant": "vendored"` and leave everything else. The README note in
+    `.claude/README.md` ("vendored from … at …") is now written as a
+    `<!-- seed:modern-web-guidance -->` … `<!-- /seed:modern-web-guidance -->`
+    section. If the old unmarked note exists, offer to wrap it in those
+    markers and lock it as an inserted section. Never add a second note. You may offer the
     `plugin` variant during this migration, as a variant switch (SEEDING.md
     § Updating), and say it deletes the vendored copy. If the user declines,
     keep `vendored`. Once the lock's commit is past this entry it no longer

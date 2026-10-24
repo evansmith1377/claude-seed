@@ -283,7 +283,10 @@ again.
 A lock key coarser than this table (an older lock's bare `#hooks` or
 `#enabledPlugins`, say)
 means that capability's own fragment. Rebuild the precise key from the
-capability's `settings.json` and rewrite the lock in that form.
+capability's `settings.json` and rewrite the lock in that form. A coarse
+map-valued key (`#enabledPlugins`) hashed the whole object, other entries
+included, so don't trust its hash. Drift means only that our entry no
+longer has our value. Ignore the other entries, then lock the per-entry key.
 
 Files a capability **generates** rather than copies (for example the lens
 agents `roster-lenses` writes) go under that capability's `generated` map with
@@ -309,14 +312,18 @@ When `.claude/seed.lock.json` exists:
    capabilities catalog.json` to see what changed upstream. Read `CHANGELOG.md`
    entries since the locked commit.
 
-   If the lock names a capability, member or variant the catalog no longer
-   has, it was renamed or merged. Apply the **Breaking** entry that names it
-   to the lock first, before anything below, or its files read as orphans and
-   step 3 offers the new name as if the user had never chosen it. The absence
-   alone is never a reason to delete anything. If no entry explains it, leave
-   the lock entry and its files alone and tell the user. A renamed id carries
-   its `skipped` entry along, and a skip for a capability that is now installed
-   is dropped.
+   Apply every **Breaking** entry since the locked commit to the lock first,
+   before anything below, or renamed files read as orphans and step 3 offers
+   a new name as if the user had never chosen it. Then check what is left:
+   - A locked capability, member or variant the catalog no longer has, with no
+     entry explaining it: leave the lock entry and its files alone and tell
+     the user. The absence alone is never a reason to delete anything.
+   - A locked exclusive capability whose `variant` is `null` or not in its
+     `variants` predates the split. If no entry applies, infer the variant
+     from the locked files and confirm it with the user. Never re-ask the
+     choice as if it were a fresh seed.
+   - A renamed id carries its `skipped` entry along, and a skip for a
+     capability that is now installed is dropped.
 
    Then rewrite any lock key coarser than the §6 table, checking drift
    against its old hash **before** merging anything new into that file, or
