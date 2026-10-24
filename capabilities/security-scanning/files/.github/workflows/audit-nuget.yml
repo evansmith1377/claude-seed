@@ -1,0 +1,43 @@
+# Fails on a known-vulnerable NuGet package, direct or transitive, moderate
+# severity or worse. Seeded from claude-seed (security-scanning).
+#
+# PRs run it only when they touch dependencies, so an advisory published
+# overnight doesn't fail unrelated work. The weekly run catches those.
+name: NuGet audit
+on:
+  pull_request:
+    paths: ['**/*.sln', '**/*.slnx', '**/*.csproj', '**/*.props', '**/*.targets', '**/packages.lock.json', '**/[Nn]u[Gg]et.[Cc]onfig', 'global.json']
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      EnableWindowsTargeting: true # MSBuild reads it as a property: a -windows target framework restores on Linux
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: '{{DOTNET_MAJOR}}.x'
+      - run: dotnet restore "{{SOLUTION_PATH}}"
+      # `dotnet list package --vulnerable` exits 0 whatever it finds, so count the
+      # findings. pipefail (from shell: bash) and jq -e make unreadable output
+      # fail rather than pass.
+      - name: Fail on vulnerable packages
+        shell: bash
+        run: |
+          dotnet list "{{SOLUTION_PATH}}" package --vulnerable --include-transitive --format json > "$RUNNER_TEMP/vulnerable.json"
+          jq -e '.projects | type == "array"' "$RUNNER_TEMP/vulnerable.json" > /dev/null
+          jq -r '.projects[].frameworks[]? | (.topLevelPackages // []) + (.transitivePackages // []) | .[]
+            | select(any((.vulnerabilities // [])[]; .severity != "Low"))
+            | "\(.id) \(.resolvedVersion): \([.vulnerabilities[] | "\(.severity) \(.advisoryurl)"] | join(", "))"' \
+            "$RUNNER_TEMP/vulnerable.json" | sort -u | tee "$RUNNER_TEMP/found.txt"
+          test ! -s "$RUNNER_TEMP/found.txt"

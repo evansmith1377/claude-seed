@@ -228,6 +228,22 @@
         { "id": "mentions", "paths": [".github/workflows/claude.yml"] },
         { "id": "auto-review", "paths": [".github/workflows/claude-code-review.yml"] }
       ]
+    },
+    {
+      "id": "security-scanning",
+      "group": "GitHub",
+      "kind": "github",
+      "title": "Security scanning",
+      "summary": "CodeQL and dependency review that skip themselves where their terms or the repo's plan don't allow them (such as user-owned private repos), plus a gitleaks history scan and an npm or NuGet audit that run everywhere.",
+      "recommendWhen": "Any GitHub repo with Actions and no security scanning yet. Keep the audit member matching each stack, and the secret scan especially for repos with .env files or deploy credentials.",
+      "members": [
+        { "id": "codeql", "paths": [".github/workflows/codeql.yml"] },
+        { "id": "dependency-review", "paths": [".github/workflows/dependency-review.yml"] },
+        { "id": "secret-scan", "paths": [".github/workflows/secret-scan.yml"] },
+        { "id": "npm-audit", "paths": [".github/workflows/audit-npm.yml"] },
+        { "id": "nuget-audit", "paths": [".github/workflows/audit-nuget.yml"] }
+      ],
+      "placeholders": ["DOTNET_MAJOR", "SOLUTION_PATH"]
     }
   ]
 }

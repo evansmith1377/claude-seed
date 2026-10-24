@@ -1,0 +1,26 @@
+# Fails on a known-vulnerable production dependency, moderate severity or
+# worse. Seeded from claude-seed (security-scanning).
+#
+# PRs run it only when they touch dependencies, so an advisory published
+# overnight doesn't fail unrelated work. The weekly run catches those.
+name: npm audit
+on:
+  pull_request:
+    paths: ['**/package.json', '**/package-lock.json']
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # --omit=dev: a dev-only advisory rarely reaches users, and would keep this red.
+      - run: npm audit --omit=dev --audit-level=moderate
