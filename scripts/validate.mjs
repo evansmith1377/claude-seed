@@ -79,6 +79,12 @@ for (const cap of catalog.capabilities) {
       else if (k === 'conflicts' && !other.conflicts?.includes(cap.id)) fail(where, `conflicts with "${r}", which doesn't list it back`);
     }
   }
+  if (cap.variantMode !== undefined) {
+    if (cap.variantMode !== 'one') fail(where, `unknown variantMode "${cap.variantMode}" (only "one")`);
+    if ((cap.variants?.length ?? 0) < 2) fail(where, 'variantMode "one" needs at least two variants');
+    if (cap.members) fail(where, 'variantMode "one" cannot be combined with members');
+  }
+  if (cap.upstream?.variant && !cap.variants?.includes(cap.upstream.variant)) fail(where, `upstream.variant "${cap.upstream.variant}" is not in variants`);
   if (!dirs.includes(cap.id)) fail(where, `no directory capabilities/${cap.id}/`);
 }
 for (const d of dirs) if (!ids.has(d)) fail(`capabilities/${d}`, 'directory has no catalog.json entry');
@@ -103,7 +109,10 @@ for (const cap of catalog.capabilities) {
     else if (SECTIONS.some((s, i) => heads.filter((h) => SECTIONS.includes(h))[i] !== s)) fail(`${where}/CAPABILITY.md`, `sections out of order (want ${SECTIONS.join(' → ')})`);
   }
 
-  if (files.length === 0) fail(where, 'files/ is empty or missing');
+  // Exclusive variants (variantMode "one") may carry everything themselves, so
+  // files/ is optional there. Layered variants only add, so files/ must exist.
+  const exclusive = cap.variantMode === 'one';
+  if (files.length === 0 && !exclusive) fail(where, 'files/ is empty or missing');
 
   // members: paths exist, and every file belongs to exactly one member, so pruning
   // a member can't leave its workflow or fragment behind
@@ -124,13 +133,26 @@ for (const cap of catalog.capabilities) {
     for (const f of files) if (!owned.has(f)) fail(where, `${rel(f)} belongs to no member`);
   }
 
-  // variants
-  for (const v of cap.variants ?? []) if (!existsSync(join(dir, 'variants', v))) fail(where, `variant "${v}" has no variants/${v}/`);
+  // variants, each keyed by destination path. An exclusive variant may not shadow
+  // files/: a target gets their union, and a silent override hides which copy wins.
+  // variantFiles also holds undeclared variant dirs, so the placeholder scan sees them.
   const variantFiles = walk(join(dir, 'variants'));
+  const trees = new Map();
+  for (const f of variantFiles) {
+    const [v, ...rest] = posix(relative(join(dir, 'variants'), f)).split('/');
+    if (!trees.has(v)) trees.set(v, new Map());
+    trees.get(v).set(rest.join('/'), f);
+  }
+  for (const v of cap.variants ?? []) {
+    if (!existsSync(join(dir, 'variants', v))) { fail(where, `variant "${v}" has no variants/${v}/`); continue; }
+    const tree = trees.get(v);
+    if (exclusive && !tree) fail(where, `variant "${v}" is empty`);
+    if (exclusive && tree) for (const f of files) if (tree.has(rel(f))) fail(where, `variants/${v}/${rel(f)} shadows files/${rel(f)}`);
+  }
 
-  // frontmatter on agents and skills
-  for (const f of files) {
-    const r = rel(f);
+  // frontmatter on agents and skills, in files/ and every variant
+  const destinations = [...files.map((f) => [rel(f), f]), ...[...trees.values()].flatMap((t) => [...t])];
+  for (const [r, f] of destinations) {
     if (/^\.claude\/agents\/[^/]+\.md$/.test(r)) {
       const fm = frontmatter(f);
       const stem = basename(r, '.md');
@@ -182,18 +204,24 @@ for (const cap of catalog.capabilities) {
 
   // placeholders: used ⊆ declared, declared ⊆ used. Vendored content is exempt
   // from the scan: it is copied verbatim and may hold unrelated {{ }} syntax.
-  if (!cap.upstream) {
-    const used = new Set();
-    for (const f of [...files, ...variantFiles]) {
-      if (!TEXT.test(f)) continue;
-      for (const m of readFileSync(f, 'utf8').matchAll(PLACEHOLDER)) used.add(m[1]);
-    }
-    const declared = new Set(cap.placeholders ?? []);
-    for (const u of used) if (!declared.has(u)) fail(where, `uses {{${u}}} but does not declare it in placeholders`);
-    for (const d of declared) if (!used.has(d)) fail(where, `declares placeholder ${d} but never uses it`);
-  } else {
+  // upstream.variant narrows "vendored" to that one variant.
+  const vendored = new Set(
+    !cap.upstream ? [] :
+    cap.upstream.variant ? trees.get(cap.upstream.variant)?.values() ?? [] :
+    [...files, ...variantFiles]);
+  const used = new Set();
+  for (const f of [...files, ...variantFiles]) {
+    if (vendored.has(f) || !TEXT.test(f)) continue;
+    for (const m of readFileSync(f, 'utf8').matchAll(PLACEHOLDER)) used.add(m[1]);
+  }
+  const declared = new Set(cap.placeholders ?? []);
+  for (const u of used) if (!declared.has(u)) fail(where, `uses {{${u}}} but does not declare it in placeholders`);
+  for (const d of declared) if (!used.has(d)) fail(where, `declares placeholder ${d} but never uses it`);
+  if (cap.upstream) {
     for (const k of ['repo', 'path', 'commit', 'license']) if (!cap.upstream[k]) fail(where, `upstream.${k} missing`);
-    if (!files.some((f) => basename(f) === 'LICENSE')) fail(where, 'vendored content must ship the upstream LICENSE');
+    // The license travels with the work: each vendored SKILL.md keeps LICENSE beside it.
+    if (![...vendored].some((f) => basename(f) === 'LICENSE')) fail(where, 'vendored content must ship the upstream LICENSE');
+    for (const sk of vendored) if (basename(sk) === 'SKILL.md' && !vendored.has(join(dirname(sk), 'LICENSE'))) fail(where, `${posix(relative(dir, sk))} needs the upstream LICENSE beside it`);
   }
 }
 
@@ -231,7 +259,7 @@ function catalogTables() {
       if (!caps.length) return '';
       const rows = caps.map((c) => {
         const members = c.members ? c.members.map((m) => `\`${m.id}\``).join(', ') : '—';
-        const extra = [c.variants && `variants: ${c.variants.join(', ')}`, c.upstream && `vendored: ${c.upstream.repo}`].filter(Boolean).join('; ');
+        const extra = [c.variants && `${c.variantMode === 'one' ? 'one of' : 'variants'}: ${c.variants.join(', ')}`, c.upstream && `vendored: ${c.upstream.repo}`].filter(Boolean).join('; ');
         return `| [\`${c.id}\`](capabilities/${c.id}/CAPABILITY.md) | ${c.summary}${extra ? ` *(${extra})*` : ''} | ${members} |`;
       });
       return `### ${g}\n\n| Capability | What it does | Members |\n|---|---|---|\n${rows.join('\n')}\n`;

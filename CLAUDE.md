@@ -21,8 +21,7 @@ catalog.json              the index: one entry per capability (source of truth f
 capabilities/<id>/
   CAPABILITY.md           prose: purpose, install notes, interview questions, after-install
   files/                  mirrored into the target root (files/.claude/x → .claude/x)
-  variants/<name>/        optional; layered on top of files/ when that variant is chosen
-  tests/*.sh              optional; hook tests, run by validate.mjs (never copied to targets)
+  variants/<name>/        optional; layered on top of files/ when that variant is chosen  tests/*.sh              optional; hook tests, run by validate.mjs (never copied to targets)
 SEEDING.md                the install/update/remove procedure, written for the target-side agent
 CATALOG.md                human-readable catalog (generated from catalog.json; do not hand-edit tables)
 CONTRIBUTING.md           how to author a capability, and the catalog schema
@@ -58,11 +57,14 @@ red CI run:
    Otherwise pruning a member would still install its workflow or fragment.
 4. Agent files have frontmatter with `name` (equal to the filename stem) and
    `description`. Skill `SKILL.md` files have `name` (equal to the directory)
-   and `description`.
+   and `description`. This holds in `files/` and in every variant.
 5. Every `{{PLACEHOLDER}}` used under `files/` or `variants/` is declared in that
    capability's `placeholders`, and every declared placeholder is used.
    Placeholders are `UPPER_SNAKE`.
-6. Every `variants` name has a `variants/<name>/` directory.
+6. Every `variants` name has a `variants/<name>/` directory. With
+   `"variantMode": "one"` (exclusive: exactly one is installed) there are at
+   least two variants, each non-empty, no members, and no variant path also in
+   `files/`, which may then be empty.
 7. Settings fragments are valid JSON. CLAUDE.md fragments are wrapped in
    `<!-- seed:<id> -->` … `<!-- /seed:<id> -->`.
 8. No settings fragment `allow`s a blanket script runner (`npm run:*`,
@@ -100,9 +102,10 @@ See `CONTRIBUTING.md` for the step-by-step, or run `/add-capability`.
 
 `modern-web-guidance` and `chrome-extensions` are vendored from
 `GoogleChrome/modern-web-guidance` (Apache-2.0) at the commit in their
-`catalog.json` `upstream` field. Do not edit vendored files. To update them,
-re-vendor at a new commit. `CAPABILITY.md` in each has the exact steps. Keep
-the upstream `LICENSE` beside the `SKILL.md`.
+`catalog.json` `upstream` field. `modern-web-guidance` keeps its copy in
+`variants/vendored/`. Do not edit vendored files. To update them, re-vendor at a new
+commit by CONTRIBUTING.md § *Re-vendoring upstream content*. Keep the upstream
+`LICENSE` beside the `SKILL.md`; `validate.mjs` checks it.
 
 ## Changing things safely
 
