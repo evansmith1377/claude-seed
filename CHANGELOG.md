@@ -160,8 +160,9 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
     the plan. Tell the user that a commit message mentioning `--output` or
     `--upl` now prompts.
   - **`deny` adds** `*.p12`, `*.pfx` and the SSH private keys `id_rsa`,
-    `id_ecdsa`, `id_ed25519` and `id_dsa`, by exact name, matching what
-    `guard-secrets` refuses. `Read(/**/*.env)` was listed twice. If the
+    `id_ecdsa`, `id_ed25519` and `id_dsa`, by exact name. These are the key
+    files `guard-secrets` also refuses. Its other names (`.netrc`,
+    `.git-credentials`, `*.tfvars`…) are not in `deny`. `Read(/**/*.env)` was listed twice. If the
     target has both copies from us, drop one.
   - **README section:** it now says the sandbox enforces the `Read(...)`
     denies.

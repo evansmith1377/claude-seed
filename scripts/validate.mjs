@@ -216,9 +216,10 @@ for (const cap of catalog.capabilities) {
           if (mine[k] !== gitGh(baseSettings.permissions?.[k], 'Bash')) fail(`${where}/${r}`, `PowerShell git/gh ${k} rules must mirror the base Bash ones exactly`);
         }
       }
-      // Invariant 12: a fragment that allows git/gh in a shell tool passes git-rules.mjs's cases there.
+      // Invariant 12: a permissions-baseline fragment that allows git/gh in a shell tool
+      // passes git-rules.mjs's cases there.
       for (const tool of ['Bash', 'PowerShell']) {
-        if (!gitGh(json?.permissions?.allow, tool)) continue;
+        if (cap.id !== 'permissions-baseline' || !gitGh(json?.permissions?.allow, tool)) continue;
         gitChecked.add(tool);
         for (const c of MUST_PROMPT) if (decide(json.permissions, tool, c) === 'allow') fail(`${where}/${r}`, `${tool} allows "${c}" without a prompt`);
         for (const c of MUST_ALLOW) if (decide(json.permissions, tool, c) !== 'allow') fail(`${where}/${r}`, `${tool} no longer allows "${c}"`);

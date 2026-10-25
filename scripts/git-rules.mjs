@@ -8,12 +8,13 @@
 // matches the bare command; deny beats ask beats allow; PowerShell rules ignore case.
 // It matches text only, as Bash rules do. Claude Code also parses PowerShell, so
 // `--%`, splatting (`git @a`) and `$env:` assignments prompt there whatever the rules
-// say; it has no Bash equivalent, so `--out''put` still gets past a Bash ask.
+// say; it has no Bash equivalent, so `--out''put` still gets past a Bash ask. It
+// doesn't split compound commands (`&&`, `|`), so keep each case one command.
 
 const toRegex = (pattern, ignoreCase) => {
-  // Claude Code 2.1.310 matched nothing with `git fetch *:*`, so any `:*` after another
-  // `*` counts as dead. That is conservative: it can only fail a case, never pass one.
-  // A literal colon is written `*:**`.
+  // Claude Code 2.1.310 matched nothing with `git fetch *:*`, so a `:*` after another
+  // `*` is dead here too, and the cases see what users get. If Claude Code starts
+  // honouring that shape, this line is what to change. A literal colon is `*:**`.
   if (/\*.*:\*$/s.test(pattern)) return /(?!)/;
   const p = pattern.replace(/:\*$/, ' *');
   const bare = p.endsWith(' *') && p.indexOf('*') === p.length - 1;
