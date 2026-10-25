@@ -25,8 +25,8 @@ const toRegex = (pattern, ignoreCase) => {
 export function decide(permissions, tool, command) {
   for (const kind of ['deny', 'ask', 'allow']) {
     for (const rule of permissions?.[kind] ?? []) {
-      const m = /^(\w+)\((.*)\)$/s.exec(rule);
-      if (m?.[1] === tool && toRegex(m[2], tool === 'PowerShell').test(command)) return kind;
+      const m = /^(\w+)(?:\((.*)\))?$/s.exec(rule); // a bare `Bash` matches every command
+      if (m?.[1] === tool && toRegex(m[2] ?? '*', tool === 'PowerShell').test(command)) return kind;
     }
   }
   return 'prompt';

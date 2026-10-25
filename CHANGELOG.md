@@ -150,8 +150,8 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
     `git log --output=<file>` (a file write) and
     `git fetch --upload-pack=<cmd>` (a command) under the `git log`/`git fetch`
     allows. `git fetch *:**` asks when a fetch names a URL or a refspec,
-    which can send data to any host or move a branch. Copy it as written,
-    because `*:*` matches nothing. `git fetch origin` stays allowed.
+    which can send data to any host or move a branch. Copy it as written.
+    `git fetch origin` stays allowed.
     `git branch * -D*`, `git branch *--forc*`, `git checkout * -f*`,
     `git switch *--f*` and the rest make a force form prompt after the
     branch name too (`git branch old -D`).
@@ -163,9 +163,8 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
     `id_ecdsa`, `id_ed25519` and `id_dsa`, by exact name, matching what
     `guard-secrets` refuses. `Read(/**/*.env)` was listed twice. If the
     target has both copies from us, drop one.
-  - **README section:** the sandbox sentence now says sandboxed Bash merges
-    the `Read(...)` denies into its filesystem rules, which is what the
-    current docs say. Replace the section as usual.
+  - **README section:** it now says the sandbox enforces the `Read(...)`
+    denies.
 - **design-record (update):** new `gated` variant adding a "Design comes
   first" paragraph. Offer it on update; the default section is unchanged.
 - **SEEDING.md (update):**

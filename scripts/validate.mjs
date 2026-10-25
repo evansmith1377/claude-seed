@@ -32,14 +32,7 @@ const gitGh = (list, tool) => (list ?? []).map((x) => GIT_GH_RULE.exec(x)).filte
 // Invariant 8: the matcher and its spec cases live in blanket-runner.mjs.
 for (const c of MUST_FLAG) if (!blanketRunner(c)) fail('scripts/blanket-runner.mjs', `misses "${c}"`);
 for (const c of MUST_PASS) if (blanketRunner(c)) fail('scripts/blanket-runner.mjs', `flags the exact rule "${c}"`);
-// Invariant 12: the git cases in git-rules.mjs, against each shell tool's shipped rules.
-for (const [tool, file] of [['Bash', 'files'], ['PowerShell', 'variants/powershell-tool']]) {
-  const at = `capabilities/permissions-baseline/${file}/.claude/settings.json`;
-  let perms;
-  try { perms = JSON.parse(readFileSync(join(root, at), 'utf8')).permissions; } catch (e) { fail(at, `can't check git rules: ${e.message}`); continue; }
-  for (const c of MUST_PROMPT) if (decide(perms, tool, c) === 'allow') fail(at, `${tool} allows "${c}" without a prompt`);
-  for (const c of MUST_ALLOW) if (decide(perms, tool, c) !== 'allow') fail(at, `${tool} no longer allows "${c}"`);
-}
+const gitChecked = new Set(); // shell tools whose shipped git rules met invariant 12's cases
 const TEXT = /\.(md|json|sh|ps1|txt|ya?ml|js|mjs|ts|toml)$/i;
 // A plugin delivers files/.claude as-is, so it may hold only what a plugin loads
 // the same way a copy does: agents and skills.
@@ -223,6 +216,13 @@ for (const cap of catalog.capabilities) {
           if (mine[k] !== gitGh(baseSettings.permissions?.[k], 'Bash')) fail(`${where}/${r}`, `PowerShell git/gh ${k} rules must mirror the base Bash ones exactly`);
         }
       }
+      // Invariant 12: a fragment that allows git/gh in a shell tool passes git-rules.mjs's cases there.
+      for (const tool of ['Bash', 'PowerShell']) {
+        if (!gitGh(json?.permissions?.allow, tool)) continue;
+        gitChecked.add(tool);
+        for (const c of MUST_PROMPT) if (decide(json.permissions, tool, c) === 'allow') fail(`${where}/${r}`, `${tool} allows "${c}" without a prompt`);
+        for (const c of MUST_ALLOW) if (decide(json.permissions, tool, c) !== 'allow') fail(`${where}/${r}`, `${tool} no longer allows "${c}"`);
+      }
     }
     // Shipped workflows run in repos that never reviewed them: pin every action to a
     // full SHA (the trailing comment is the only place the version is written) and
@@ -263,6 +263,8 @@ for (const cap of catalog.capabilities) {
     for (const sk of vendored) if (basename(sk) === 'SKILL.md' && !vendored.has(join(dirname(sk), 'LICENSE'))) fail(where, `${posix(relative(dir, sk))} needs the upstream LICENSE beside it`);
   }
 }
+// A lost git allow list would otherwise skip invariant 12 silently.
+for (const tool of ['Bash', 'PowerShell']) if (!gitChecked.has(tool)) fail('scripts/git-rules.mjs', `no shipped ${tool} git rules to check`);
 
 // ---- hook tests ------------------------------------------------------------
 
