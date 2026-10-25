@@ -31,6 +31,7 @@ CONTRIBUTING.md           how to author a capability, and the catalog schema
 bootstrap/                the user-level /seed launcher skill and its installers
 scripts/validate.mjs      consistency checks and hook tests; CI runs it
 scripts/blanket-runner.mjs invariant 8's matcher and its must-flag/must-pass cases
+scripts/git-rules.mjs     invariant 12's matcher and its must-prompt/must-allow git cases
 .claude/skills/           skills for maintaining *this* repo (not seeded anywhere):
                           /add-capability, /harvest to find patterns in other repos,
                           and /drift-sweep to report drift in seeded repos
@@ -89,6 +90,11 @@ red CI run:
     the catalog, and `claude plugin validate --strict` passes on it and on
     each plugin (skipped with a warning when `claude` is missing or too old,
     as in CI, so the catalog checks are the gate there).
+12. permissions-baseline's git rules, in `Bash(...)` and in the
+    `powershell-tool` mirror, prompt on every `MUST_PROMPT` case in
+    `scripts/git-rules.mjs` (`git log --output`, `git branch old -D`) and
+    allow every `MUST_ALLOW` case, so a new allow or a lost ask can't open
+    a gap.
 
 ## Writing capabilities
 

@@ -39,14 +39,22 @@ always asks. Secrets are denied. The reasoning ships with it, in
 - **Merging into an existing list:** never weaken the target's choices. If the
   target `allow`s something we put in `ask`, keep the target's entry and list
   the difference in the plan so the user can decide.
-- `deny` blocks reading `.env*` and key files at any depth (monorepos keep
-  per-app `.env` files). The patterns start with `/`, which resolves from the
-  settings file's directory; `./` would resolve from wherever the session
-  started, so a session opened in a subfolder would miss the root `.env`. **Deny beats allow**, so an
-  `allow` entry can't re-open a non-secret `.env.example`. If the target needs
-  it readable, replace `Read(/**/.env.*)` with denies for the secret variants it
-  actually has (`.env.local`, `.env.*.local`, `.env.production`…) and say so
-  in the plan. Otherwise leave it denied.
+- `deny` blocks reading `.env*`, `*.env`, key and certificate bundles
+  (`.pem`, `.key`, `.p12`, `.pfx`) and SSH private keys (`id_rsa` and
+  friends, by exact name, so `id_rsa.pub` and `id_utils.py` stay readable)
+  at any depth (monorepos keep per-app `.env` files). The patterns start
+  with `/`, which resolves from the settings file's directory. `./` would
+  resolve from wherever the session started, so a session opened in a
+  subfolder would miss the root `.env`.
+- **The `.env` denies are broader than `guard-secrets`.** They also block
+  the templates that hook lets through (`.env.example`, `.env.sample`,
+  `.env.template`, `.env.dist`, `.env.defaults`), and `*.env` blocks
+  committed non-secret config such as `ci.env`. **Deny beats allow**, so an
+  `allow` entry can't re-open one. If the target needs one readable, replace
+  the broad pattern (`Read(/**/.env.*)` or `Read(/**/*.env)`) with denies
+  for the secret files it actually has (`.env.local`, `.env.*.local`,
+  `.env.production`, `api.env`…) and say so in the plan. Otherwise leave
+  them denied.
 - **Windows targets, whatever the variant.** The PowerShell tool (on by
   default on Windows) matches only `PowerShell(...)` rules, which also match
   cmdlet aliases (`rm`, `iwr`, `iex`) and ignore case. `Bash(...)` rules never
@@ -56,10 +64,14 @@ always asks. Secrets are denied. The reasoning ships with it, in
   force-form asks lets `git branch -D` through). The rest of the base doesn't
   carry over: `ls`, `cat`, `rm` and friends are aliases for different cmdlets
   there. When you adapt a base git/gh entry, adapt its mirror the same way.
+  Before you allow another git command, check its options for any that write
+  a file or run a program (`git ls-remote --exec`, `git archive --exec`) and
+  add an `ask` for each in both tools, in the `git *--output*` shape. A
+  wildcard before the option catches it wherever it sits.
   Because PowerShell rules ignore case, the force-form asks also catch
-  `git switch -c`, `git checkout -b` and `git branch -d`/`-m`/`-c`, which
-  then prompt. Say so in the plan. The long forms (`git switch --create`,
-  `git branch --delete`) don't prompt.
+  `git switch -c`, `git checkout -b` and `git branch -d`/`-m`/`-c`, before
+  or after the branch name, which then prompt. Say so in the plan. The long
+  forms (`git switch --create`, `git branch --delete`) don't prompt.
 - **A Bash deny turns the PowerShell tool off.** On Windows with Git Bash, any
   `Bash(...)` deny silently disables it unless a settings file also has a
   scoped `PowerShell(...)` rule or sets `env.CLAUDE_CODE_USE_POWERSHELL_TOOL`
@@ -88,7 +100,7 @@ always asks. Secrets are denied. The reasoning ships with it, in
   exact command, path included, never the general form.
 
 ## Interview
-None usually. Show the delta in the plan, counted from the merged result (for example "adds 48 allow, 51 ask, 5 deny" for base plus node).
+None usually. Show the delta in the plan, counted from the merged result (for example "adds 48 allow, 66 ask, 11 deny" for base plus node).
 
 ## After install
 Permissions apply to the next session. Personal overrides go in
