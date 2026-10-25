@@ -25,11 +25,12 @@ capabilities/<id>/
                           (exactly one is added to files/, which may be empty, when variantMode is "one")
   tests/*.sh              optional; hook tests, run by validate.mjs (never copied to targets)
 SEEDING.md                the install/update/remove procedure, written for the target-side agent
+CHANGELOG.md              what changed, written for the agent updating seeded repos
 CATALOG.md                human-readable catalog (generated from catalog.json; do not hand-edit tables)
 .claude-plugin/           marketplace.json: "plugin": true capabilities as plugins (generated; do not hand-edit)
 CONTRIBUTING.md           how to author a capability, and the catalog schema
 bootstrap/                the user-level /seed launcher skill and its installers
-scripts/validate.mjs      consistency checks and hook tests; CI runs it
+scripts/validate.mjs      consistency checks and hook tests; CI runs it (.github/workflows/validate.yml)
 scripts/blanket-runner.mjs invariant 8's matcher and its must-flag/must-pass cases
 scripts/git-rules.mjs     invariant 12's matcher and its must-prompt/must-allow git cases
 .claude/skills/           skills for maintaining *this* repo (not seeded anywhere):
@@ -53,7 +54,10 @@ These are what `validate.mjs` enforces. Know them, so you don't learn them from 
 red CI run:
 
 1. Every directory in `capabilities/` has exactly one `catalog.json` entry with
-   the same `id`, and the reverse is also true.
+   the same `id`, and the reverse is also true. Each entry has `id`
+   (kebab-case, unique), `group` (one of `groups`), `kind` (one of the eight in
+   CONTRIBUTING.md §1), `title`, `summary` and `recommendWhen`, and a non-empty
+   `files/` unless `variantMode` is `"one"`.
 2. Every capability has a `CAPABILITY.md` with the sections **Purpose**,
    **What gets installed**, **Install notes**, **Interview** and **After
    install**, in that order.
@@ -65,12 +69,17 @@ red CI run:
    and `description`. This holds in `files/` and in every variant.
 5. Every `{{PLACEHOLDER}}` used under `files/` or `variants/` is declared in that
    capability's `placeholders`, and every declared placeholder is used.
-   Placeholders are `UPPER_SNAKE`.
-6. Every `variants` name has a `variants/<name>/` directory. With
-   `"variantMode": "one"` (exclusive: exactly one is installed) there are at
-   least two variants, each non-empty, no members, and no variant path also in
+   Placeholders are `{{UPPER_SNAKE}}`. A near miss (`{{testCommand}}`,
+   `{{ TEST_COMMAND }}`, also a capitalised Handlebars `{{Title}}`) fails,
+   since it would reach targets unfilled; `{{.Names}}`, `{{end}}` and
+   `${{ }}` pass. Vendored content is exempt from this invariant.
+6. Every `variants` name has a `variants/<name>/` directory, and every
+   directory under `variants/` is declared. `variantMode` accepts only
+   `"one"` (exclusive: exactly one is installed), which needs at least two
+   variants, each non-empty, no members, and no variant path also in
    `files/`, which may then be empty.
-7. Settings fragments are valid JSON. CLAUDE.md fragments are wrapped in
+7. JSON files under `files/` and `variants/` are valid. Fragments in
+   `CLAUDE.md`, `AGENTS.md` and `.claude/README.md` are wrapped in
    `<!-- seed:<id> -->` … `<!-- /seed:<id> -->`.
 8. No settings fragment `allow`s a blanket script runner in `Bash(...)` or
    `PowerShell(...)`: a runner that reaches a wildcard before naming what it
@@ -86,15 +95,26 @@ red CI run:
     listed on both sides. Every `capabilities/*/tests/*.sh` passes (skipped
     with a warning when bash is missing locally; CI always runs them).
 11. A `"plugin": true` capability is plain agents and skills (CONTRIBUTING.md
-    §4), because a plugin can't be adapted per repo. `marketplace.json` matches
-    the catalog, and `claude plugin validate --strict` passes on it and on
-    each plugin (skipped with a warning when `claude` is missing or too old,
-    as in CI, so the catalog checks are the gate there).
+    §4), because a plugin can't be adapted per repo: kind `agents` or
+    `skill`, no placeholders, variants or upstream, and no `permissionMode`,
+    `hooks`, `mcpServers` or `initialPrompt` in agent frontmatter, which
+    plugin agents ignore. Plugins need the catalog's `marketplace.name` and
+    `owner.name`, and a `marketplace.json` left behind when no capability is
+    a plugin fails. `claude plugin validate --strict` passes on the
+    marketplace and each plugin (skipped with a warning when `claude` is
+    missing or too old, as in CI, so the catalog checks are the gate there).
 12. permissions-baseline's git rules, in `Bash(...)` and in the
     `powershell-tool` mirror, prompt on every `MUST_PROMPT` case in
     `scripts/git-rules.mjs` (`git log --output`, `git branch old -D`) and
     allow every `MUST_ALLOW` case, so a new allow or a lost ask can't open
     a gap.
+13. `CATALOG.md`'s tables and `.claude-plugin/marketplace.json` match
+    `catalog.json` (regenerate with `--catalog-md`; a stale copy fails CI).
+    Vendored `upstream` entries have `repo`, `path`, `commit` and `license`,
+    and the upstream `LICENSE` beside each vendored `SKILL.md`.
+    `upstream.variant` must name a declared variant, and is required when
+    `variantMode` and `upstream` are both set. `bootstrap/seed/SKILL.md` has
+    `name: seed` and a `description`.
 
 ## Writing capabilities
 
@@ -132,9 +152,11 @@ commit by CONTRIBUTING.md § *Re-vendoring upstream content*. Keep the upstream
 Seeded repos lock the hash of every file they received (see SEEDING.md §6). That
 means:
 
-- **Edits here are updates there.** Any change under `files/` will be offered
-  to every seeded repo on its next update. Batch related wording changes instead
-  of trickling them.
+- **Edits here are updates there.** Any change under `files/` or `variants/`
+  will be offered to every seeded repo on its next update. Batch related
+  wording changes instead of trickling them. For a `"plugin": true` capability,
+  merging to `main` *is* the release: plugin users get it on their next
+  `/plugin marketplace update`, with no lock diff in between.
 - **Renames are breaking.** Renaming a capability `id`, a member `id`, or a
   destination path strands the old files in seeded repos. If a rename is worth
   it, add a `CHANGELOG.md` entry under **Breaking** that says what an updating

@@ -11,8 +11,6 @@ seeded repos don't each have to harden their own copy.
 - `.github/workflows/claude.yml`: runs Claude on `@claude` in a new issue, a PR comment or a review. It can push branches and comment through the Claude GitHub App, and it can read CI results. Member `mentions`.
 - `.github/workflows/claude-code-review.yml`: runs Anthropic's `code-review` plugin with `--comment` on each non-draft, same-repo PR when it is opened or marked ready. Runs triggered by unlisted bots are skipped. Member `auto-review`.
 
-Members: `mentions`, `auto-review`.
-
 ## Install notes
 - **Prerequisite: the Claude GitHub App.** Both workflows write through the
   App's token, so keep `GITHUB_TOKEN` read-only. Only if the user won't

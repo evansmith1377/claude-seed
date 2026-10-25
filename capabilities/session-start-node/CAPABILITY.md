@@ -29,8 +29,9 @@ comments explain each trap. Keep them.
   lockfile then fails the hook loudly, as it would fail CI, rather than
   installing something CI won't. pnpm 10 and later skip dependency install scripts by
   default, so drop the `.npmrc` advice for them; keep it for older pnpm.
-- If the target already has a SessionStart hook, don't replace it. Show both
-  and ask whether to merge the Node setup into theirs.
+- **Existing equivalent:** a SessionStart hook that already sets up Node
+  (nvm, `npm install`). Offer replace, merge or skip. A SessionStart hook
+  doing something else is not one; ours is added beside it.
 
 ## Interview
 None.

@@ -12,9 +12,9 @@ Both report. Neither edits.
 Members: `product-manager`, `software-architect`.
 
 ## Install notes
-None beyond the defaults. If the target has a design record or an ADR folder
-somewhere other than `docs/PLAN.md` and `docs/adr/`, change the architect's
-mention of those paths to the real ones.
+None beyond the defaults. The architect's `docs/PLAN.md` and ADR mention is an
+example; it finds the real design record itself, so leave it unchanged, which
+also keeps a copy eligible for plugin delivery.
 
 ## Interview
 None.

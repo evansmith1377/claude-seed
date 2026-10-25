@@ -1,6 +1,8 @@
 # Changelog
 
-Written for the agent updating seeded repos (SEEDING.md § Updating).
+Written for the agent updating seeded repos (SEEDING.md § Updating). Entries
+are grouped by capability. Within a group, lines that ask for something on
+update come first.
 
 ## Unreleased
 
@@ -33,9 +35,9 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
     section. If the old unmarked note exists, offer to wrap it in those
     markers and lock it as an inserted section. Never add a second note. You may offer the
     `plugin` variant during this migration, as a variant switch (SEEDING.md
-    § Updating), and say it deletes the vendored copy. If the user declines,
-    keep `vendored`. Once the lock's commit is past this entry it no longer
-    applies, so the offer doesn't recur.
+    § Switching an exclusive variant), and say it deletes the vendored copy.
+    If the user declines, keep `vendored`. Once the lock's commit is past
+    this entry it no longer applies, so the offer doesn't recur.
   - **Both entries are present** (hand-edited around the old conflict): ask
     which variant to keep, and treat the other as a variant-switch removal.
   - `skipped`: an entry for either old name becomes one entry under
@@ -43,108 +45,74 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
     `skipped` entry instead, since it only recorded the alternative the user
     didn't pick.
 
-### Changes
+### SEEDING.md
 
-- **New: plugin delivery.** `roster-planning`, `roster-design`,
-  `roster-implementation`, `roster-review`, `roster-lenses` and `panel` can be
-  enabled from this repo's `evansmith-seed` marketplace instead of copied
-  (SEEDING.md § 4 Plugin delivery). Locks gain `"delivery"`; a missing one
-  means `"copy"`. On update, offer the switch only for copies that are
-  pristine, unadapted, complete, and in a repo not used from web sessions,
-  where repo-enabled plugins don't load. Never switch without a yes.
-- **`panel`, `prompts-workflow` (`plan-feature`), `roster-lenses` (`add-lens`)
-  (update):** agents are found by name whether copied or from a plugin
-  (`roster-review:code-reviewer`). Safe to take for every repo.
-- **SEEDING.md (update): exclusive variants.** A capability with
-  `"variantMode": "one"` gets a single-select variant question, installs
-  `files/` (if any) plus that one variant, and always locks `variant` as a
-  name. Switching variants on update is a removal plus an install, and needs
-  its own yes. A locked capability missing from the catalog is resolved
-  through **Breaking**, never by deleting. Enabled plugins lock per plugin
-  (`#enabledPlugins:<id>`), so plugins the user adds later don't read as drift.
-- **Maintainer: `/drift-sweep`** (claude-seed's own `.claude/skills/`, never
-  seeded). Per seeded repo it reports a lock behind main, locally edited
-  seeded files, tag-pinned actions, workflows without top-level
-  `permissions:` and stale Claude model IDs. It can run as a weekly scheduled
-  task. Nothing changes in seeded repos, and nothing needs doing on update.
-- **New: `claude-github-action`.** Two workflows: `claude.yml` (`@claude`
-  mentions) and `claude-code-review.yml` (one code-review-plugin pass per
-  ready PR). Every action is SHA-pinned (the review plugin itself tracks
-  anthropics/claude-code, which the input can't pin), the `GITHUB_TOKEN` is read-only since
-  the Claude GitHub App does the writing, and bots are refused unless listed.
-  Where a repo has the tag-pinned files `/install-github-app` writes, offer
-  **replace** and carry over their customizations.
-- **New: `security-scanning`.** CodeQL, dependency review, a gitleaks history
-  scan, and npm or NuGet audits (members `npm-audit`, `nuget-audit`). CodeQL
-  and dependency review skip themselves on private repos without GitHub Code
-  Security. CodeQL also skips on public repos with no OSI licence that GitHub
-  can detect. Offer this as a **replace** to any repo that runs CodeQL with
-  `upload: never` while private, which CodeQL's terms don't allow. Gitleaks
-  runs as the MIT-licensed binary, so organization repos need no
-  `GITLEAKS_LICENSE`.
-- **New: `guard-secrets`.** A PreToolUse hook on the Bash and PowerShell tools.
-  It refuses shell commands naming a secret file (`cat .env`, `grep KEY
-  api.env`, `git show HEAD:.env`, keys, certificates, credentials files),
-  which `permissions.deny` on Read can't stop. Offer it to every
-  repo with `permissions-baseline`.
-- **New: `session-start-dotnet`.** The .NET counterpart of `session-start-node`
-  for web sessions. It installs the SDK major through apt, since the
-  dotnet-install CDN is blocked, then restores the solution and asserts the SDK.
-  Optional dev-cert trust is included. It is named `session-start-dotnet.sh`,
-  so it sits beside the Node hook. Offer it to .NET repos that build on Linux
-  (not WPF or WinForms).
-- **New: `docs-sync`.** A "docs move with the code" rule with a where-to-update
-  table built from the repo, plus an optional PR reminder workflow that warns
-  and never fails. Offer it to repos with docs beyond a README and no docs
-  rule of their own.
-- **New: `github-hygiene`.** Four parts: an artifact purge (7-day TTL,
-  SHA-pinned, `actions: write` only on its job) that replaces any `0days`
-  purge, grouped Dependabot, a PR template, and CLAUDE.md rules for editing
-  workflows. Those rules cover SHA pins, least-privilege tokens, and releasing
-  by dispatch rather than tag push. Offer it to every GitHub repo, and
-  recommend it wherever a `0days` purge exists.
-- **New: `roster-lenses`.** `/add-lens` writes read-only domain-expert and
-  persona reviewers that return approve / approve-with-changes / block.
-  Generated agents are recorded under `generated` in the lock. Offer it to
-  repos whose docs name personas, domain experts or hard invariants.
-- **`modern-web-guidance-plugin`** was added and then merged in this release.
-  See **Breaking**.
-- **permissions-baseline (update):** new `powershell` variant. It allows
-  Pester and ScriptAnalyzer in exact forms only (`Invoke-Pester`,
-  `Invoke-Pester -CI`, `Invoke-Pester -Output Detailed`,
-  `Invoke-ScriptAnalyzer -Path . -Recurse`), since their parameters take
-  inline code or load any module. It asks for deletes, web cmdlets,
-  `Start-Process`, module install/publish and interpreters (`pwsh -Command`,
-  `Invoke-Expression`). Offer it to repos with Pester tests or
-  ScriptAnalyzer settings, and allow each `.ps1` and the CI's own Pester
-  call by exact name. The README's interpreter rule now names
-  `pwsh -Command` and notes that `Bash` rules don't bind the PowerShell tool.
-- **permissions-baseline (update):** new `powershell-tool` variant: the base
-  git/gh `allow` and `ask` rules as `PowerShell(...)`, since `Bash(...)` rules
-  don't bind the PowerShell tool. Offer it with `powershell` and to targets
-  worked on from Windows. Under it, `git switch -c` and `git checkout -b`
-  prompt, because PowerShell rules ignore case; say so in the plan.
-- **permissions-baseline (update), node:** removed `Bash(node scripts/:*)`,
-  which ran any file under `scripts/`, including one written a moment ago.
-  When updating, add one exact entry per script the target's checks run
+- **Exclusive variants.** A capability with `"variantMode": "one"` gets a
+  single-select variant question, installs `files/` (if any) plus that one
+  variant, and always locks `variant` as a name. Switching variants on update
+  is a removal plus an install, and needs its own yes. A locked capability
+  missing from the catalog is resolved through **Breaking**, never by
+  deleting. Enabled plugins lock per plugin
+  (`#enabledPlugins:<plugin>@<marketplace>`), so plugins the user adds later
+  don't read as drift.
+- **Adaptations.** The lock records each capability's `adaptations`, and
+  updates re-apply them, so seed-time adaptations aren't silently
+  overwritten. When updating a repo whose lock has no `adaptations`,
+  reconstruct them from the diff between upstream and the target before
+  overwriting.
+- **Lock keys.** Settings ownership is per entry (`#hooks.<Event>:<script>`),
+  so two hooks no longer collide. Rewrite a bare `#hooks` lock key from
+  `session-start-node` as `#hooks.SessionStart:.claude/hooks/session-start.sh`.
+  The exact lock-hash recipe for inserted sections and settings keys is
+  spelled out.
+- **Verify** names the blanket-runner forms (`npm run:*`, `npx:*`, `npm.cmd`,
+  `node:*`, `node scripts/:*`, `Invoke-Pester:*` and the like). Check the
+  merged `allow` against them on update too. It also checks for line-ending
+  churn and runs each PreToolUse hook once.
+- **Survey.** It runs `git check-ignore` on every destination, since a repo
+  that ignores `/.claude/*` would otherwise silently lose the lock and
+  agents. It reports tag-pinned actions and `0days` purges, and flags scripts
+  whose names collide with package-manager commands (`pnpm up`).
+- **Existing equivalents** get an explicit replace / merge / skip, and skips
+  are recorded in the lock's `skipped` map.
+- **Fragments.** A prose CLAUDE.md pointer to AGENTS.md can become
+  `@AGENTS.md`. Blocks managed by other tools are left alone. Existing files
+  keep their line endings.
+- **Placeholders** have a real § Placeholders heading.
+- **Procedure details.** A chosen capability's `requires` join the plan. A
+  seed from another ref switches the cache back to `main` afterwards, and a
+  maintainer can seed a scratch target from a local checkout (its lock
+  can't be updated). Updates read the changelog with
+  `git diff <lock.commit> HEAD -- CHANGELOG.md`. Removal has its own
+  § Removing and asks about every `generated` file even when its hash
+  matches. The plugin-switch check also covers `ship-check`.
+
+### Plugin delivery
+
+- **New.** `roster-planning`, `roster-design`, `roster-implementation`,
+  `roster-review`, `roster-lenses` and `panel` can be enabled from this repo's
+  `evansmith-seed` marketplace instead of copied (SEEDING.md § 4 Plugin
+  delivery). Locks gain `"delivery"`; a missing one means `"copy"`. On
+  update, offer the switch only for copies that are pristine, unadapted,
+  complete, and in a repo not used from web sessions, where repo-enabled
+  plugins don't load. Never switch without a yes. Plugin users get every
+  later change to these six on `/plugin marketplace update`, not through
+  this changelog.
+
+### permissions-baseline
+
+- **node: removed `Bash(node scripts/:*)`**, which ran any file under
+  `scripts/`, including one written a moment ago. When updating, add one
+  exact entry per script the target's checks run
   (`Bash(node scripts/check-links.mjs:*)`) and record them under
   `adaptations`.
-- **Repos seeded from an earlier commit of this release** (the lock's commit
-  falls between the `powershell` variant and the `powershell-tool` one):
-  - Replace `PowerShell(Invoke-Pester:*)` and
-    `PowerShell(Invoke-ScriptAnalyzer:*)` with the exact forms above. If the
-    user added or kept a prefix rule, it is their choice: list it and leave it.
-  - If `adaptations` shows a hand-made `PowerShell(...)` mirror of the git
-    rules, switch to `powershell-tool` and drop that adaptation line, keeping
-    any extra entries the user added.
-  - If `env.CLAUDE_CODE_USE_POWERSHELL_TOOL` is set, the lock has no key for
-    it, and `adaptations` says the seed set it, lock
-    `#env:CLAUDE_CODE_USE_POWERSHELL_TOOL` with the hash of `"1"` so removal
-    takes it out. Otherwise it is the user's: leave it unlocked.
-- **permissions-baseline (update):** `deny` adds `Read(/**/*.env)`, so
-  `api.env`-style files are covered too.
-- **permissions-baseline (update), base and `powershell-tool`:** git gaps
-  closed, and the secret denies widened. No allow is removed.
+- **node: removed the blanket `npm run:*`.** It let any script, including
+  ones that start Docker or deploy, skip the prompts its commands get. When
+  updating, add a per-script entry (`Bash(pnpm run typecheck:*)`) for each
+  script the target's checks use. `validate.mjs` rejects blanket runners in
+  shipped packs.
+- **Base and `powershell-tool`: git gaps closed, and the secret denies
+  widened.** No allow is removed.
   - **15 new git `ask` rules**, mirrored as `PowerShell(...)` when
     `powershell-tool` is installed. `git *--output*` and `git *--upl*` stop
     `git log --output=<file>` (a file write) and
@@ -162,60 +130,202 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
   - **`deny` adds** `*.p12`, `*.pfx` and the SSH private keys `id_rsa`,
     `id_ecdsa`, `id_ed25519` and `id_dsa`, by exact name. These are the key
     files `guard-secrets` also refuses. Its other names (`.netrc`,
-    `.git-credentials`, `*.tfvars`…) are not in `deny`. `Read(/**/*.env)` was listed twice. If the
-    target has both copies from us, drop one.
-  - **README section:** it now says the sandbox enforces the `Read(...)`
-    denies.
-- **design-record (update):** new `gated` variant adding a "Design comes
-  first" paragraph. Offer it on update; the default section is unchanged.
-- **SEEDING.md (update):**
-  - The survey checks `git check-ignore` on every destination. A repo that
-    ignores `/.claude/*` would otherwise silently lose the lock and agents.
-  - Existing equivalents get an explicit replace / merge / skip. Skips are
-    recorded in the lock's `skipped` map.
-  - Exact lock-hash recipe for inserted sections and settings keys.
-  - Settings ownership in the lock is now per entry
-    (`#hooks.<Event>:<script>`), so two hooks no longer collide. Rewrite a
-    bare `#hooks` lock key from `session-start-node` as
-    `#hooks.SessionStart:.claude/hooks/session-start.sh`.
-  - A prose CLAUDE.md pointer to AGENTS.md can become `@AGENTS.md`.
-  - Blocks managed by other tools are left alone.
-  - There is now a real § Placeholders heading.
-  - The survey reports tag-pinned actions and `0days` purges.
-  - Verify runs each PreToolUse hook once.
-  - Verify names more blanket-runner forms (`npx:*`, `npm.cmd`, `node:*`,
-    `node scripts/:*`, `Invoke-Pester:*`). Check the merged `allow` against
-    them on update too.
-- **session-start-node (update):** skips the install when `package.json`, the
-  lockfile and the Node version are unchanged (a stamp in `node_modules`), and
-  retries a failed install once. Re-apply the pnpm/yarn/bun adaptation to both
-  install calls.
-- **claude-md-house-style (update):**
-  - New "Raise risks before the PR, not in it" section.
-  - Never loosen a security control to make something work.
-  - Name tests for behavior, and look for the existing test file first.
-- **panel (update):** new `lenses` stage, which seats every `lens-*` agent and
-  keeps every verdict.
-- **prompts-workflow / ship-check (update):** uses the built-in `/code-review`
-  (and `/security-review` where relevant) when the session has them.
-- **permissions-baseline README (update):** corrected. The `Read(...)` denies
-  aren't documented to bind sandboxed Bash. The README now points at
-  `guard-secrets` and `sandbox.filesystem.denyRead`.
-- **github-hygiene (update):** new `ruleset` member,
-  `.github/rulesets/default-branch.json`. It allows squash only, requires resolved
-  threads and a required check, and blocks force pushes and deletion. The
-  user applies it with `gh api`. On update, offer it but don't install it
-  by default, and run the Install notes checks first. `workflow-conventions`
-  gains a bullet about the required job. Drop it when `ruleset` isn't
-  installed.
+    `.git-credentials`, `*.tfvars`…) are not in `deny`. `Read(/**/*.env)`
+    was listed twice. If the target has both copies from us, drop one.
+- **Root-relative deny patterns at any depth.** `deny` covers `.env` and
+  `.env.*` at any depth as `/**/.env`, so per-app env files in monorepos are
+  covered and the rules hold when a session starts in a subfolder. When
+  updating, replace any `./**/` forms. `Read(/**/*.env)` covers
+  `api.env`-style files too.
+- **Repos seeded from an earlier commit of this release** (the lock's commit
+  falls between the `powershell` variant and the `powershell-tool` one):
+  - Replace `PowerShell(Invoke-Pester:*)` and
+    `PowerShell(Invoke-ScriptAnalyzer:*)` with the exact forms below. If the
+    user added or kept a prefix rule, it is their choice: list it and leave it.
+  - If `adaptations` shows a hand-made `PowerShell(...)` mirror of the git
+    rules, switch to `powershell-tool` and drop that adaptation line, keeping
+    any extra entries the user added.
+  - If `env.CLAUDE_CODE_USE_POWERSHELL_TOOL` is set, the lock has no key for
+    it, and `adaptations` says the seed set it, lock
+    `#env:CLAUDE_CODE_USE_POWERSHELL_TOOL` with the hash of `"1"` so removal
+    takes it out. Otherwise it is the user's: leave it unlocked.
+- **New `powershell` variant.** It allows Pester and ScriptAnalyzer in exact
+  forms only (`Invoke-Pester`, `Invoke-Pester -CI`, `Invoke-Pester -Output
+  Detailed`, `Invoke-ScriptAnalyzer -Path . -Recurse`), since their
+  parameters take inline code or load any module. It asks for deletes, web
+  cmdlets, `Start-Process`, module install/publish and interpreters
+  (`pwsh -Command`, `Invoke-Expression`). Offer it to repos with Pester tests
+  or ScriptAnalyzer settings, and allow each `.ps1` and the CI's own Pester
+  call by exact name. The README's interpreter rule names `pwsh -Command`
+  and notes that `Bash` rules don't bind the PowerShell tool.
+- **New `powershell-tool` variant:** the base git/gh `allow` and `ask` rules
+  as `PowerShell(...)`, since `Bash(...)` rules don't bind the PowerShell
+  tool. Offer it with `powershell` and to targets worked on from Windows.
+  Under it, `git switch -c` and `git checkout -b` prompt, because PowerShell
+  rules ignore case; say so in the plan.
+- **More git force forms ask:** `git branch -D`/`-f`/`--force`/`-M`/`-C`/
+  `--delete --force`/`--move --force`/`--copy --force`, `git checkout
+  -B`/`-f`/`--force`, `git switch -C`/`--force-create`/`-f`/`--force`/
+  `--discard-changes`, `git stash drop` and `clear`. Prefix rules can't catch
+  every flag spelling; the README says so, grouping the forms by what they
+  risk (orphaned commits vs. discarded work).
+- **README corrections.** It no longer claims the `.env*` deny keeps secrets
+  out of context: it binds the file tools, not the shell. It says the sandbox
+  enforces the `Read(...)` denies, and points at `guard-secrets` and
+  `sandbox.filesystem.denyRead`. The `.env.example` note
+  says deny beats allow, so re-open it by narrowing the deny.
 
-- **permissions-baseline:** deny patterns are now root-relative (`/**/.env`), so they hold when a session starts in a subfolder. When updating, replace the `./**/` forms.
-- **SEEDING.md:** the lock records each capability's `adaptations`, and updates re-apply them, so seed-time adaptations aren't silently overwritten. When updating a repo whose lock has no `adaptations`, reconstruct them from the diff between upstream and the target before overwriting.
-- **permissions-baseline:** `deny` now covers `.env` and `.env.*` at any depth (`./**/.env`), not just the repo root, so per-app env files in monorepos are covered. More force forms ask: `git branch -C`, `--move --force`, `--copy --force`, `git switch -f`, `--force`, `--discard-changes`. The README now groups them by what they risk (orphaned commits vs. discarded work).
-- **permissions-baseline:** common forms that can lose unpushed commits now ask (`git branch -D`/`-f`/`--force`/`-M`/`--delete --force`, `git checkout -B`/`-f`/`--force`, `git switch -C`/`--force-create`), as do `git stash drop` and `clear`. Prefix rules can't catch every flag spelling; the README says so.
-- **permissions-baseline (node):** removed the blanket `npm run:*`. It let any script, including ones that start Docker or deploy, skip the prompts its commands get. When updating, add a per-script entry (`Bash(pnpm run typecheck:*)`) for each script the target's checks use. `validate.mjs` now rejects blanket runners in shipped packs.
-- **permissions-baseline:** the README no longer claims the `.env*` deny keeps secrets out of context. It binds the file tools, not the shell; sandboxed Bash is the way to enforce it there. The `.env.example` note now says deny beats allow, so re-open it by narrowing the deny.
-- **session-start-node:** the hook command path is quoted (repos under paths with spaces), and re-runs no longer append duplicate lines to `CLAUDE_ENV_FILE`. Install notes give the lockfile-strict install for pnpm, yarn and bun.
-- **prompts-workflow, claude-md-house-style:** `{{CHECK_COMMAND}}` is defined once in SEEDING.md § Placeholders: one aggregate command, proposing a `check` script if there is none. `/ship-check` names CI gating steps it didn't run.
-- **SEEDING.md:** flag scripts whose names collide with package-manager commands (`pnpm up`); keep existing files' line endings; Verify checks for blanket script runners and line-ending churn.
-- Initial catalog: 13 capabilities (5 rosters + /panel, modern-web-guidance and chrome-extensions vendored at a972868, workflow prompts, permission baseline, session-start-node, CLAUDE.md house style, design record).
+### guard-secrets
+
+- **New.** A PreToolUse hook on the Bash and PowerShell tools. It refuses
+  shell commands naming a secret file (`cat .env`, `grep KEY api.env`,
+  `git show HEAD:.env`, keys, certificates, credentials files), which
+  `permissions.deny` on Read can't stop. Offer it to every repo with
+  `permissions-baseline`.
+
+### session-start-node
+
+- **Re-apply the pnpm/yarn/bun adaptation to both install calls.** The hook
+  skips the install when `package.json`, the lockfile and the Node version
+  are unchanged (a stamp in `node_modules`), and retries a failed install
+  once.
+- The hook command path is quoted (repos under paths with spaces), and
+  re-runs no longer append duplicate lines to `CLAUDE_ENV_FILE`. Install
+  notes give the lockfile-strict install for pnpm, yarn and bun. Only a
+  SessionStart hook that already sets up Node counts as an existing
+  equivalent; others sit beside it.
+
+### session-start-dotnet
+
+- **New.** The .NET counterpart of `session-start-node` for web sessions. It
+  installs the SDK major through apt, since the dotnet-install CDN is
+  blocked, then restores the solution and asserts the SDK. Optional dev-cert
+  trust is included. It is named `session-start-dotnet.sh`, so it sits beside
+  the Node hook. Offer it to .NET repos that build on Linux (not WPF or
+  WinForms).
+
+### github-hygiene
+
+- **New**, five members: an artifact purge (7-day TTL, SHA-pinned,
+  `actions: write` only on its job) that replaces any `0days` purge, grouped
+  Dependabot, a PR template, CLAUDE.md rules for editing workflows (SHA pins,
+  least-privilege tokens, releasing by dispatch rather than tag push), and
+  `ruleset`, `.github/rulesets/default-branch.json`. The ruleset allows squash
+  only, requires resolved threads and a required check, and blocks force
+  pushes and deletion; the user applies it with `gh api`. Offer the
+  capability to every GitHub repo, and recommend it wherever a `0days` purge
+  exists. On update, offer `ruleset` but don't install it by default, and run
+  its Install notes checks first. `workflow-conventions` has a bullet about
+  the required job; drop it when `ruleset` isn't installed.
+- **workflow-conventions wording:** the release rule's reason now covers
+  both cases (a tag pushed with the user's credentials releases behind an
+  ordinary `git push` prompt that doesn't say it releases; one pushed with
+  `GITHUB_TOKEN` starts nothing) instead of claiming any token starts
+  nothing. The rule itself is unchanged; take it as an
+  ordinary update.
+
+### security-scanning
+
+- **New.** CodeQL, dependency review, a gitleaks scan of new commits on PRs
+  and the default branch (the whole history on a manual run), and npm or
+  NuGet audits (members `npm-audit`, `nuget-audit`). CodeQL and dependency
+  review skip themselves on private repos without GitHub Code Security. CodeQL also skips on public
+  repos with no OSI licence that GitHub can detect. Offer this as a
+  **replace** to any repo that runs CodeQL with `upload: never` while
+  private, which CodeQL's terms don't allow. Gitleaks runs as the
+  MIT-licensed binary, so organization repos need no `GITLEAKS_LICENSE`.
+  `secret-scan.yml`'s header comment now describes what it scans; nothing
+  else in it changed.
+
+### claude-github-action
+
+- **New.** Two workflows: `claude.yml` (`@claude` mentions) and
+  `claude-code-review.yml` (one code-review-plugin pass per ready PR). Every
+  action is SHA-pinned (the review plugin itself tracks anthropics/claude-code,
+  which the input can't pin), the `GITHUB_TOKEN` is read-only since the
+  Claude GitHub App does the writing, and bots are refused unless listed.
+  Where a repo has the tag-pinned files `/install-github-app` writes, offer
+  **replace** and carry over their customizations.
+
+### modern-web-guidance and chrome-extensions
+
+- **The plugin variant also ships `chrome-extensions`.** On update, if a
+  repo has both the `modern-web-guidance` plugin and a vendored
+  `chrome-extensions`, offer removing the vendored copy (two copies load).
+  New seeds skip `chrome-extensions` in that case, and recommend the
+  vendored variant for repos worked on from the web, where repo-enabled
+  plugins don't load.
+- **`modern-web-guidance-plugin`** was added and then merged in this
+  release. See **Breaking**.
+
+### docs-sync
+
+- **New.** A "docs move with the code" rule with a where-to-update table
+  built from the repo, plus an optional PR reminder workflow that warns and
+  never fails. Offer it to repos with docs beyond a README and no docs rule
+  of their own.
+
+### design-record
+
+- **Lock `docs/PLAN.md` and `docs/adr/README.md` under `generated`.** They
+  are the project's once written. When updating, move those two keys from
+  the lock's `files` to `generated`, and never offer upstream skeleton
+  wording over them.
+- **New `gated` variant** adding a "Design comes first" paragraph. Offer it
+  on update; the default section is unchanged.
+
+### claude-md-house-style
+
+- New "Raise risks before the PR, not in it" section.
+- Never loosen a security control to make something work.
+- Name tests for behavior, and look for the existing test file first.
+- `{{CHECK_COMMAND}}` (here and in prompts-workflow) is defined once in
+  SEEDING.md § Placeholders: one aggregate command, proposing a `check`
+  script if there is none.
+
+### prompts-workflow
+
+- **ship-check** uses the built-in `/code-review` (and `/security-review`
+  where relevant) when the session has them, and names CI gating steps it
+  didn't run.
+
+### Rosters, panel and roster-lenses
+
+- **Plugin-name lookup.** `panel`, `plan-feature`, `ship-check` and
+  `add-lens` find agents whether copied or from a plugin
+  (`roster-review:code-reviewer`). Safe to take for every repo.
+- **panel** has a new `lenses` stage, which seats every `lens-*` agent and
+  keeps every verdict.
+- **New: `roster-lenses`.** `/add-lens` writes read-only domain-expert and
+  persona reviewers that return approve / approve-with-changes / block,
+  recorded under `generated` in the lock. Offer it to repos whose docs name
+  personas, domain experts or hard invariants.
+- **Read-only reviewers say so.** `security-reviewer`,
+  `performance-reviewer`, `maintainability-reviewer` and
+  `accessibility-specialist` now say not to modify files.
+  `visual-designer`'s description no longer says it writes code "if asked"
+  (it has no write tools). `platform-engineer` pins every remote `uses:` by
+  full SHA, first-party actions included. `software-architect` also looks in
+  `docs/plans/`. Wording only; take them as ordinary updates.
+
+### Maintainers (claude-seed only; nothing to do on update)
+
+- **`/drift-sweep`** (claude-seed's own `.claude/skills/`, never seeded). Per
+  seeded repo it reports a lock behind main, locally edited seeded files,
+  tag-pinned actions, workflows without top-level `permissions:` and stale
+  Claude model IDs. It can run as a weekly scheduled task.
+- **`validate.mjs`** rejects near-miss placeholders (`{{testCommand}}`,
+  `{{ TEST_COMMAND }}`), so a misspelt one can't reach targets unfilled.
+
+### `/seed` launcher (user-level, not in seeded repos)
+
+- **Tell the user to re-run `bootstrap/install.sh` or `install.ps1`.** The
+  launcher now checks the cache for local changes, switches it back to
+  `main` before pulling (undoing a seed from another ref), and runs each
+  command on its own line, so it also works in Windows PowerShell 5.1.
+
+### Initial catalog
+
+- 13 capabilities: 5 rosters + /panel, modern-web-guidance and
+  chrome-extensions vendored at a972868, workflow prompts, permission
+  baseline, session-start-node, CLAUDE.md house style, design record.

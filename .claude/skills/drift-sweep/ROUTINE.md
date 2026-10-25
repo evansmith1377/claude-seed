@@ -8,8 +8,10 @@ since this setup depends on both.
 
 ## Setup
 
-- **Repositories:** attach claude-seed **first**. It becomes the working
-  directory, so its skills load. Then attach every repo to sweep. The GitHub
+- **Repositories:** attach claude-seed and every repo to sweep. A session
+  with several repos starts in the directory above the clones, so claude-seed's
+  skills don't load as `/drift-sweep`; the prompt below points at the skill
+  file instead. The GitHub
   proxy refuses repos that aren't attached, public ones included, so a repo
   you seed later must be added to the task too.
 - **Environment:** it must allow `platform.claude.com`, where step 1 reads
@@ -40,9 +42,12 @@ shown there.
 Replace the repo list.
 
 ```text
-Run /drift-sweep owner/repo-a owner/repo-b owner/repo-c --issue
+Read claude-seed/.claude/skills/drift-sweep/SKILL.md and follow it for:
+owner/repo-a owner/repo-b owner/repo-c --issue
 
-The swept repos are attached to this session and already cloned. The only
+The swept repos and claude-seed are attached to this session and already
+cloned, beside each other; run the skill's "in claude-seed" commands with
+git -C on the claude-seed clone. The only
 write allowed is the "Drift sweep" issue in evansmith1377/claude-seed. Success is a report that covers every listed repo,
 names any that were unreachable, and cites the model-family source.
 ```

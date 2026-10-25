@@ -11,7 +11,8 @@ everything everyone else can.
 
 ## Audit method
 
-Work through the UI code (and run it if a dev server or tooling is available):
+Work through the UI code (and run it if a dev server or tooling is available).
+Report what you find; don't modify files.
 
 1. **Semantics.** Use native elements before ARIA. Landmarks, one `h1`, and a
    heading order that outlines the page. Lists are lists. Buttons are buttons,

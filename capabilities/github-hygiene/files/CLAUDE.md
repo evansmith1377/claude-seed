@@ -11,9 +11,10 @@
 - **Every `upload-artifact` sets `retention-days`**, short for hand-offs
   between jobs. The scheduled purge is a backstop, not the cleanup.
 - **From an agent session, release by dispatching the release workflow**
-  (`gh workflow run`, which asks first), never by pushing a tag. A tag pushed
-  with a token triggers no workflows, so the release silently doesn't happen
-  and looks exactly like success.
+  (`gh workflow run`, which asks first), never by pushing a tag. Pushed with
+  your credentials, a tag starts the release behind an ordinary `git push`
+  prompt that doesn't say it releases; pushed with a workflow's
+  `GITHUB_TOKEN`, it silently starts nothing.
 - **Renaming or removing the `{{REQUIRED_CHECK}}` job blocks every PR.**
   Update `.github/rulesets/default-branch.json` in the same PR, and tell the
   user to re-apply it after merge. GitHub doesn't read the file, and

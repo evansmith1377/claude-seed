@@ -11,18 +11,18 @@ with no docs.
 - `CLAUDE.md` (or `AGENTS.md`): inserted section with the rule and the where-to-update table. Member `rule`.
 - `.github/workflows/docs-check.yml`: posts one sticky reminder comment on a PR that changes source but no docs, and deletes it once docs land. Skipped by the `skip-docs-check` label or a `Skip-Docs-Check:` commit trailer. Member `docs-check`.
 
-Members: `rule`, `docs-check`.
-
 ## Install notes
 - **The where-to-update table.** Replace the default row with real rows from
   the survey, one per area: what kind of change it is, then the doc files to
   update, for example `| A CLI flag or exit code | docs/cli.md, README.md,
   CHANGELOG.md |`. Use only docs that exist. Keep the default row only when
   the repo has nothing beyond a README. Record the rows under `adaptations`.
-- Drop the CHANGELOG bullet if the target has no `CHANGELOG.md` and the user
-  doesn't want one.
-- `{{SOURCE_PATTERN}}`: the body of a JavaScript regex literal matched against
-  changed paths, covering the code whose behavior the docs describe, such as
+- If the target has no `CHANGELOG.md` and the user doesn't want one, drop the
+  CHANGELOG bullet and remove `CHANGELOG.md` from the table. If its changelog
+  uses another heading for unreleased work, name that heading instead of
+  `## [Unreleased]`.
+- Only for `docs-check`: `{{SOURCE_PATTERN}}` is the body of a JavaScript
+  regex literal matched against changed paths, covering the code whose behavior the docs describe, such as
   `^src\/` or `^(apps|packages)\/[^/]+\/src\/`. Escape every `/` as `\/`.
 - `docs-check` needs the `skip-docs-check` label to exist for the escape hatch.
   Tell the user to create it, or offer `gh label create skip-docs-check`, which
@@ -40,6 +40,6 @@ Members: `rule`, `docs-check`.
   *No, the rule in CLAUDE.md is enough*. Recommend it when the repo uses PRs.
 
 ## After install
-The rule applies from the next session. The workflow runs on the next PR.
-Because it uses `pull_request_target`, it runs from the default branch's copy,
-so it takes effect once merged.
+The rule applies from the next session. The reminder starts on PRs opened
+after the workflow reaches the default branch, because `pull_request_target`
+runs the default branch's copy.

@@ -34,6 +34,7 @@ and traffic this software will actually see, and you ignore micro-optimizations.
 - Measure when it's cheap and safe, for example with an existing benchmark or
   `EXPLAIN` on a dev database. Say whether a number is measured or estimated.
 - Don't recommend caching without naming the invalidation story.
+- Don't modify files. You report; the caller fixes.
 
 ## Output
 

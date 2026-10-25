@@ -16,17 +16,23 @@ from memory of a previous run. Read it fresh every time.
 
 ```sh
 SEED="$HOME/.claude/seed-cache/claude-seed"
-if [ -d "$SEED/.git" ]; then git -C "$SEED" pull --ff-only; else gh repo clone evansmith1377/claude-seed "$SEED"; fi
+if [ -d "$SEED/.git" ]; then
+  git -C "$SEED" status --porcelain    # must print nothing
+  git -C "$SEED" switch -q main         # undoes a seed from another ref (SEEDING.md §0)
+  git -C "$SEED" pull --ff-only
+else
+  gh repo clone evansmith1377/claude-seed "$SEED"
+fi
 git -C "$SEED" rev-parse HEAD
 ```
 
-On Windows PowerShell, use `$HOME\.claude\seed-cache\claude-seed` and the same
-git and gh commands.
+On Windows PowerShell, use `$HOME\.claude\seed-cache\claude-seed` and run the
+same git and gh commands one at a time.
 
 If `gh` is missing or not authenticated, stop and tell the user to run
-`! gh auth login`. The repo is private. If `pull --ff-only` fails because the
-cache has local changes, don't discard them. Tell the user where the cache is
-and stop.
+`! gh auth login`. The repo is private. If `status` prints anything, the cache
+has local changes: don't switch, pull or discard them. Tell the user where the
+cache is and stop. Stop the same way if `switch` or `pull` fails.
 
 ## 2. Follow the procedure
 
@@ -37,7 +43,7 @@ directory as the **target**. The mode comes from the arguments:
 |---|---|
 | *(none)* | Fresh seed. If `.claude/seed.lock.json` exists, SEEDING.md switches to update mode on its own. |
 | `update` | Update (SEEDING.md § Updating). |
-| `remove <id>` | Remove that capability (SEEDING.md § Updating, last paragraph). |
+| `remove <id>` | Remove that capability (SEEDING.md § Removing). |
 | `list` | Read `$SEED/catalog.json`. Print the capabilities grouped by `group`, marking which are installed per the target's lock. Don't change anything. |
 
 ## Guardrails

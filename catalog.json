@@ -108,7 +108,7 @@
       "kind": "skill",
       "title": "Google modern web guidance",
       "summary": "GoogleChrome's searchable, versioned best-practice guides for HTML, CSS and client-side JS (Baseline features, forms, a11y, performance, View Transitions…). Enabled as a plugin that updates upstream, or vendored so it works offline.",
-      "recommendWhen": "The repo contains HTML, CSS, or browser JavaScript/TypeScript. Recommend the plugin variant unless the project's premise is working offline.",
+      "recommendWhen": "The repo contains HTML, CSS, or browser JavaScript/TypeScript. Recommend the plugin variant unless the project's premise is working offline or the repo is worked on from Claude Code on the web, where repo-enabled plugins don't load. The plugin also brings the chrome-extensions skill.",
       "variants": ["plugin", "vendored"],
       "variantMode": "one",
       "upstream": { "repo": "GoogleChrome/modern-web-guidance", "path": "skills/modern-web-guidance", "commit": "a97286845f2baba38988f9e5fe2b2a1351021e50", "license": "Apache-2.0", "variant": "vendored" }
@@ -119,7 +119,7 @@
       "kind": "skill",
       "title": "Chrome extensions (MV3)",
       "summary": "GoogleChrome's Manifest V3 extension skill: APIs, service workers, content scripts, side panel, and Chrome Web Store publishing and review.",
-      "recommendWhen": "Only when the repo is or contains a browser extension (manifest.json with manifest_version 3), or the user says they are about to build one.",
+      "recommendWhen": "Only when the repo is or contains a browser extension (manifest.json with manifest_version 3), or the user says they are about to build one. Skip it when the modern-web-guidance plugin is enabled or chosen, since that plugin already ships this skill.",
       "upstream": { "repo": "GoogleChrome/modern-web-guidance", "path": "skills/chrome-extensions", "commit": "a97286845f2baba38988f9e5fe2b2a1351021e50", "license": "Apache-2.0" }
     },
     {
@@ -152,7 +152,7 @@
       "group": "Guardrails",
       "kind": "hook",
       "title": "Secrets guard (PreToolUse hook)",
-      "summary": "Refuses shell commands that name a secret file (.env, *.env, keys, certificates), which the Read denies can't stop, and tells Claude to ask the user to run them. Bash-only, tested, no jq.",
+      "summary": "Refuses shell commands that name a secret file (.env, *.env, keys, certificates), which the Read denies can't stop, and tells Claude to ask the user to run them. Guards the Bash and PowerShell tools; written in bash, tested, no jq.",
       "recommendWhen": "Every repo with .env files, keys, or local config holding credentials. Recommend alongside permissions-baseline."
     },
     {
@@ -237,7 +237,7 @@
       "group": "GitHub",
       "kind": "github",
       "title": "Security scanning",
-      "summary": "CodeQL and dependency review that skip themselves where their terms or the repo's plan don't allow them (such as user-owned private repos), plus a gitleaks history scan and an npm or NuGet audit that run everywhere.",
+      "summary": "CodeQL and dependency review that skip themselves where their terms or the repo's plan don't allow them (such as user-owned private repos), plus a gitleaks scan of new commits on PRs and the default branch and an npm or NuGet audit, which run on any repo.",
       "recommendWhen": "Any GitHub repo with Actions and no security scanning yet. Keep the audit member matching each stack, and the secret scan especially for repos with .env files or deploy credentials.",
       "members": [
         { "id": "codeql", "paths": [".github/workflows/codeql.yml"] },

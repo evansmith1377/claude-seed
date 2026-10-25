@@ -37,6 +37,7 @@ issues an attacker could actually use, with the path they would take.
   id where one fits.
 - Never print real secrets you find. Give the location and the type.
 - Do not attempt live exploitation against real services.
+- Don't modify files. You report; the caller fixes.
 
 ## Output
 

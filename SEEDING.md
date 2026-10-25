@@ -36,8 +36,13 @@ The repo is private, so `gh` must be authenticated as an account with access. If
 login`. Do not try to scrape the repo some other way.
 
 If the user names a branch or commit of claude-seed to seed from, check it out
-in the cache (`git -C <source> switch --detach <ref>`) and say so. Otherwise use
-`main`. Record `git -C <source> rev-parse HEAD`. It goes in the lock.
+in the cache (`git -C <source> switch --detach <ref>`) and say so, and switch
+the cache back with `git -C <source> switch main` when you're done, or the next
+pull fails. If they name a local checkout instead (a maintainer testing a
+change), use it as `<source>` as it is, and only for a scratch target: its
+lock can't be updated, because the commit it records (local, uncommitted, or
+dropped by a squash merge) won't exist where an update diffs from. Otherwise use `main`. Record
+`git -C <source> rev-parse HEAD`. It goes in the lock.
 
 From here on, `<source>` means that clone and **never** the target. Do not write
 into `<source>` during a seeding session.
@@ -89,7 +94,8 @@ Then read `<source>/catalog.json`. For each capability, decide **recommend**,
 offer a capability that is plainly irrelevant. `chrome-extensions` for a .NET
 API is noise, and noise makes the real choices harder to see. Capabilities that
 list each other in `conflicts` are alternatives: offer them as one choice, never
-install both.
+install both. A chosen capability's `requires` join the plan; say so, and if the
+user declines one, drop the capability that needs it.
 
 ## 2. Interview
 
@@ -305,8 +311,18 @@ Write `.claude/seed.lock.json`:
       "files": {
         ".claude/agents/code-reviewer.md": "sha256:<hash of the file as written>"
       }
+    },
+    "roster-lenses": {
+      "delivery": "plugin",
+      "members": ["add-lens"],
+      "variant": null,
+      "placeholders": {},
+      "adaptations": [],
+      "files": { ".claude/settings.json#enabledPlugins:roster-lenses@evansmith-seed": "sha256:…" },
+      "generated": { ".claude/agents/lens-tenant-isolation.md": "sha256:…" }
     }
   },
+  "marketplace": { ".claude/settings.json#extraKnownMarketplaces:evansmith-seed": "sha256:…" },
   "skipped": {
     "session-start-dotnet": "existing equivalent: .claude/hooks/session-start.sh also provisions Postgres"
   }
@@ -352,8 +368,9 @@ included, so don't trust its hash. Drift means only that our entry no
 longer has our value. Ignore the other entries, then lock the per-entry key.
 
 Files a capability **generates** rather than copies (for example the lens
-agents `roster-lenses` writes) go under that capability's `generated` map with
-their hashes. On update they are the user's files. Never overwrite them with
+agents `roster-lenses` writes), and copied skeletons its Install notes say
+become the project's (`design-record`'s `docs/PLAN.md`), go under that
+capability's `generated` map with their hashes. On update they are the user's files. Never overwrite them with
 upstream content, since there is none. Files generated later, after the seed,
 aren't in the lock at all. Removal finds them by the capability's naming
 pattern and asks about each.
@@ -373,8 +390,9 @@ message. **Do not commit or push unless asked.**
 When `.claude/seed.lock.json` exists:
 
 1. Pull the source. Run `git -C <source> diff --stat <lock.commit> HEAD --
-   capabilities catalog.json` to see what changed upstream. Read `CHANGELOG.md`
-   entries since the locked commit.
+   capabilities catalog.json` to see what changed upstream, and
+   `git -C <source> diff <lock.commit> HEAD -- CHANGELOG.md` for what the
+   changelog gained since then.
 
    Apply every **Breaking** entry since the locked commit to the lock first,
    before anything below, or renamed files read as orphans and step 3 offers
@@ -414,23 +432,31 @@ When `.claude/seed.lock.json` exists:
    capability that is now `"plugin": true`, offer the switch only when every
    locked file still matches its hash, `adaptations` is empty, all members
    are installed, the repo isn't used from web sessions, and any copied
-   `panel`, `plan-feature` or `add-lens` already finds plugin agents (or is
-   updated in the same plan); otherwise keep the copy and say why. The switch
+   `panel`, `plan-feature`, `ship-check` or `add-lens` already finds plugin
+   agents (or is updated in the same plan); otherwise keep the copy and say
+   why. The switch
    deletes the copies, so it needs its own yes. Switching back is a removal
    of the `enabledPlugins` entry plus a fresh copy.
 4. Plan, confirm, install, verify, and rewrite the lock exactly as for a fresh
    seed.
 
+### Removing
+
 A user can also ask to **remove** a capability. Delete the files whose hashes
-still match the lock. List the ones that do not match and ask about each. Remove
-our marked sections and our `settings.json` contributions on the same terms:
+still match the lock. List the ones that do not match and ask about each. Files
+under `generated` are the user's, so ask about each of those too, even when
+the hash matches. Also ask about files matching the capability's naming
+pattern that the lock doesn't list (§6), such as lenses written after the
+seed. Remove our marked sections and our `settings.json` contributions on the same terms:
 what still matches its lock hash goes, anything else (a plugin the user set to
 `false`, say) is asked about. Then drop the entry from the lock. When no remaining
 capability has `"delivery": "plugin"`, remove the marketplace settings key if
 it still matches the lock's `marketplace` hash (ask otherwise), then drop that
 lock entry.
 
-**Switching an exclusive variant** is a removal of the old variant followed by
+### Switching an exclusive variant
+
+Switching is a removal of the old variant followed by
 an install of the new one, under the rules above. It deletes files, so it
 needs its own yes in the plan. Unmarked prose an older seed wrote for the old
 variant (a "vendored from…" line in `.claude/README.md`) has no lock hash:
