@@ -33,6 +33,7 @@
       "PowerShell(git merge:*)",
       "PowerShell(git *--output*)",
       "PowerShell(git *--upl*)",
+      "PowerShell(git fetch *:**)",
       "PowerShell(git branch -D:*)",
       "PowerShell(git branch --delete --force:*)",
       "PowerShell(git branch -f:*)",

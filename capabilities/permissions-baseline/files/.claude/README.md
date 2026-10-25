@@ -26,6 +26,10 @@ Three rules keep that line honest:
   likes, a hook script included) and `git fetch --upload-pack` (`--upl` for
   short), which runs a command. Git's global options (`git -c`, `-C`,
   `--exec-path`) come before the subcommand, where no allow matches them.
+  `git fetch` from a named remote is allowed. With a URL or a refspec (any
+  `:`) it asks, because it can send data to any host or move a branch the
+  way `git branch -f` does. The rule is `git fetch *:**`, since a rule that
+  ends in `:*` means "followed by anything".
 - **Secrets are denied, not just unlisted.** `.env`, `.env.*`, `*.env` and key files, at any
   depth, are in `deny`, which stops Claude's file tools (Read, Grep, Glob) from loading them
   by accident. It does **not** bind the shell: allowed commands such as `cat`,
@@ -58,7 +62,7 @@ Some commands are allowed on purpose:
   `git stash drop`/`clear`). They prompt before or after the branch name
   (`git branch old -D`), and in the shortest abbreviation git accepts
   (`--forc`). Rules match text, so a combined flag (`git branch -Df`) or, in
-  Bash, a quote inside an option (`--out''put`) still gets through. The
+  Bash, a quote or backslash inside an option (`--out''put`) still gets through. The
   PowerShell tool parses the command first, and `--%`, splatting
   (`git @args`) or a `$env:` assignment make it prompt. Sandboxed Bash or a
   PreToolUse hook is the way to make this airtight.

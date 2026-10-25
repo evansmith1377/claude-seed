@@ -61,8 +61,8 @@ always asks. Secrets are denied. The reasoning ships with it, in
   add an `ask` for each in both tools, in the `git *--output*` shape. A
   wildcard before the option catches it wherever it sits.
   Because PowerShell rules ignore case, the force-form asks also catch
-  `git switch -c`, `git checkout -b` and `git branch -d`/`-m`/`-c`, which
-  then prompt. Say so in the plan. The long forms (`git switch --create`,
+  `git switch -c`, `git checkout -b` and `git branch -d`/`-m`/`-c`, before
+  or after the branch name, which then prompt. Say so in the plan. The long forms (`git switch --create`,
   `git branch --delete`) don't prompt.
 - **A Bash deny turns the PowerShell tool off.** On Windows with Git Bash, any
   `Bash(...)` deny silently disables it unless a settings file also has a
@@ -92,7 +92,7 @@ always asks. Secrets are denied. The reasoning ships with it, in
   exact command, path included, never the general form.
 
 ## Interview
-None usually. Show the delta in the plan, counted from the merged result (for example "adds 48 allow, 65 ask, 5 deny" for base plus node).
+None usually. Show the delta in the plan, counted from the merged result (for example "adds 48 allow, 66 ask, 5 deny" for base plus node).
 
 ## After install
 Permissions apply to the next session. Personal overrides go in

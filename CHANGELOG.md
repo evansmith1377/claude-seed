@@ -143,16 +143,19 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
     takes it out. Otherwise it is the user's: leave it unlocked.
 - **permissions-baseline (update):** `deny` adds `Read(/**/*.env)`, so
   `api.env`-style files are covered too.
-- **permissions-baseline (update), base and `powershell-tool`:** 14 new git
+- **permissions-baseline (update), base and `powershell-tool`:** 15 new git
   `ask` rules, mirrored as `PowerShell(...)` when that variant is installed.
   `git *--output*` and `git *--upl*` stop `git log --output=<file>` (a file
   write) and `git fetch --upload-pack=<cmd>` (a command) from running under
-  the `git log`/`git fetch` allows. `git branch * -D*`, `git branch *--forc*`,
+  the `git log`/`git fetch` allows. `git fetch *:**` asks when the fetch
+  names a URL or a refspec, since either can send data to any host or move
+  a branch. Copy it as written: `*:*` would match nothing.
+  `git fetch origin` stays allowed. `git branch * -D*`, `git branch *--forc*`,
   `git checkout * -f*`, `git switch *--f*` and the like make a force form
   prompt after the branch name too (`git branch old -D`). No allow is removed.
   Merge them as new `ask` entries. If the target allows one of these forms on
   purpose, keep its choice and list it. A commit message that mentions
-  `--output` now prompts too. `deny` listed `Read(/**/*.env)` twice. If
+  `--output` or `--upl` now prompts too. `deny` listed `Read(/**/*.env)` twice. If
   the target has the duplicate from us, drop one copy.
 - **design-record (update):** new `gated` variant adding a "Design comes
   first" paragraph. Offer it on update; the default section is unchanged.

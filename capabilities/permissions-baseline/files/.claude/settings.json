@@ -47,6 +47,7 @@
       "Bash(git merge:*)",
       "Bash(git *--output*)",
       "Bash(git *--upl*)",
+      "Bash(git fetch *:**)",
       "Bash(git branch -D:*)",
       "Bash(git branch --delete --force:*)",
       "Bash(git branch -f:*)",
