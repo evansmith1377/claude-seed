@@ -81,7 +81,8 @@ update come first.
 - **Placeholders** have a real § Placeholders heading.
 - **Procedure details.** A chosen capability's `requires` join the plan. A
   seed from another ref switches the cache back to `main` afterwards, and a
-  maintainer can seed from a local checkout. Updates read the changelog with
+  maintainer can seed a scratch target from a local checkout (its lock
+  can't be updated). Updates read the changelog with
   `git diff <lock.commit> HEAD -- CHANGELOG.md`. Removal has its own
   § Removing and asks about every `generated` file even when its hash
   matches. The plugin-switch check also covers `ship-check`.
@@ -217,18 +218,18 @@ update come first.
   its Install notes checks first. `workflow-conventions` has a bullet about
   the required job; drop it when `ruleset` isn't installed.
 - **workflow-conventions wording:** the release rule's reason now covers
-  both cases (a tag pushed with the user's credentials releases with no
-  prompt; one pushed with `GITHUB_TOKEN` starts nothing) instead of claiming
-  any token starts nothing. The rule itself is unchanged; take it as an
+  both cases (a tag pushed with the user's credentials releases behind an
+  ordinary `git push` prompt that doesn't say it releases; one pushed with
+  `GITHUB_TOKEN` starts nothing) instead of claiming any token starts
+  nothing. The rule itself is unchanged; take it as an
   ordinary update.
 
 ### security-scanning
 
 - **New.** CodeQL, dependency review, a gitleaks scan of new commits on PRs
   and the default branch (the whole history on a manual run), and npm or
-  NuGet audits (members
-  `npm-audit`, `nuget-audit`). CodeQL and dependency review skip themselves
-  on private repos without GitHub Code Security. CodeQL also skips on public
+  NuGet audits (members `npm-audit`, `nuget-audit`). CodeQL and dependency
+  review skip themselves on private repos without GitHub Code Security. CodeQL also skips on public
   repos with no OSI licence that GitHub can detect. Offer this as a
   **replace** to any repo that runs CodeQL with `upload: never` while
   private, which CodeQL's terms don't allow. Gitleaks runs as the
@@ -248,14 +249,14 @@ update come first.
 
 ### modern-web-guidance and chrome-extensions
 
-- **`modern-web-guidance-plugin`** was added and then merged in this
-  release. See **Breaking**.
 - **The plugin variant also ships `chrome-extensions`.** On update, if a
   repo has both the `modern-web-guidance` plugin and a vendored
   `chrome-extensions`, offer removing the vendored copy (two copies load).
   New seeds skip `chrome-extensions` in that case, and recommend the
   vendored variant for repos worked on from the web, where repo-enabled
   plugins don't load.
+- **`modern-web-guidance-plugin`** was added and then merged in this
+  release. See **Breaking**.
 
 ### docs-sync
 
@@ -278,29 +279,27 @@ update come first.
 - New "Raise risks before the PR, not in it" section.
 - Never loosen a security control to make something work.
 - Name tests for behavior, and look for the existing test file first.
-- `{{CHECK_COMMAND}}` is defined once in SEEDING.md § Placeholders: one
-  aggregate command, proposing a `check` script if there is none.
+- `{{CHECK_COMMAND}}` (here and in prompts-workflow) is defined once in
+  SEEDING.md § Placeholders: one aggregate command, proposing a `check`
+  script if there is none.
 
 ### prompts-workflow
 
 - **ship-check** uses the built-in `/code-review` (and `/security-review`
-  where relevant) when the session has them, names CI gating steps it
-  didn't run, and finds `code-reviewer` under its plugin name
-  (`roster-review:code-reviewer`) too. Safe to take for every repo.
-- **plan-feature** finds agents by name whether copied or from a plugin.
-- `{{CHECK_COMMAND}}`: see claude-md-house-style.
+  where relevant) when the session has them, and names CI gating steps it
+  didn't run.
 
 ### Rosters, panel and roster-lenses
 
-- **panel** finds agents whether copied or from a plugin, and has a new
-  `lenses` stage, which seats every `lens-*` agent and keeps every verdict.
-  The plugin-name lookup in panel, plan-feature and add-lens is safe to take
-  for every repo.
+- **Plugin-name lookup.** `panel`, `plan-feature`, `ship-check` and
+  `add-lens` find agents whether copied or from a plugin
+  (`roster-review:code-reviewer`). Safe to take for every repo.
+- **panel** has a new `lenses` stage, which seats every `lens-*` agent and
+  keeps every verdict.
 - **New: `roster-lenses`.** `/add-lens` writes read-only domain-expert and
   persona reviewers that return approve / approve-with-changes / block,
-  recorded under `generated` in the lock. `add-lens` finds agents under
-  plugin names too. Offer it to repos whose docs name personas, domain
-  experts or hard invariants.
+  recorded under `generated` in the lock. Offer it to repos whose docs name
+  personas, domain experts or hard invariants.
 - **Read-only reviewers say so.** `security-reviewer`,
   `performance-reviewer`, `maintainability-reviewer` and
   `accessibility-specialist` now say not to modify files.
@@ -317,8 +316,16 @@ update come first.
   Claude model IDs. It can run as a weekly scheduled task.
 - **`validate.mjs`** rejects near-miss placeholders (`{{testCommand}}`,
   `{{ TEST_COMMAND }}`), so a misspelt one can't reach targets unfilled.
-- **`/seed` launcher** switches the cache back to `main` before pulling.
-  Re-run `bootstrap/install.sh` or `install.ps1` to pick it up.
-- Initial catalog: 13 capabilities (5 rosters + /panel, modern-web-guidance
-  and chrome-extensions vendored at a972868, workflow prompts, permission
-  baseline, session-start-node, CLAUDE.md house style, design record).
+
+### `/seed` launcher (user-level, not in seeded repos)
+
+- **Tell the user to re-run `bootstrap/install.sh` or `install.ps1`.** The
+  launcher now checks the cache for local changes, switches it back to
+  `main` before pulling (undoing a seed from another ref), and runs each
+  command on its own line, so it also works in Windows PowerShell 5.1.
+
+### Initial catalog
+
+- 13 capabilities: 5 rosters + /panel, modern-web-guidance and
+  chrome-extensions vendored at a972868, workflow prompts, permission
+  baseline, session-start-node, CLAUDE.md house style, design record.

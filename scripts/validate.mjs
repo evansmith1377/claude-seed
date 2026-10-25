@@ -27,8 +27,9 @@ const KINDS = ['agents', 'skill', 'prompts', 'settings', 'hook', 'claude-md', 'd
 const SECTIONS = ['Purpose', 'What gets installed', 'Install notes', 'Interview', 'After install'];
 const PLACEHOLDER = /\{\{([A-Z0-9_]+)\}\}/g;
 // A near-miss placeholder (`{{testCommand}}`, `{{ TEST_COMMAND }}`) would survive into
-// targets unfilled. Only bare words with a capital count, so Go and Handlebars templates
-// (`{{.Names}}`, `{{end}}`) and `${{ }}` workflow syntax pass.
+// targets unfilled. Only bare words with a capital count, so Go templates (`{{.Names}}`),
+// lowercase Handlebars helpers (`{{end}}`) and `${{ }}` pass. A capitalised Handlebars
+// variable (`{{Title}}`) fails too, so a capability shipping one must be vendored.
 const NOT_PLACEHOLDER = /(?<!\$)\{\{(?![A-Z0-9_]+\}\})[ \t]*(?=\w*[A-Z])[A-Za-z]\w*[ \t]*\}\}/g;
 // The git/gh commands in one tool's rules, lowercased (PowerShell rules ignore case), as one comparable string.
 const GIT_GH_RULE = /^(Bash|PowerShell)\(((?:git|gh) .*)\)$/i;

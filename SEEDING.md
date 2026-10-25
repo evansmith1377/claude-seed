@@ -39,9 +39,9 @@ If the user names a branch or commit of claude-seed to seed from, check it out
 in the cache (`git -C <source> switch --detach <ref>`) and say so, and switch
 the cache back with `git -C <source> switch main` when you're done, or the next
 pull fails. If they name a local checkout instead (a maintainer testing a
-change), use it as `<source>` as it is. Say that a later update diffs from the
-lock's commit in the cache, so it works only once that commit is pushed, and
-uncommitted changes match no commit at all. Otherwise use `main`. Record
+change), use it as `<source>` as it is, and only for a scratch target: its
+lock can't be updated, because the commit it records (local, uncommitted, or
+dropped by a squash merge) won't exist where an update diffs from. Otherwise use `main`. Record
 `git -C <source> rev-parse HEAD`. It goes in the lock.
 
 From here on, `<source>` means that clone and **never** the target. Do not write
@@ -445,8 +445,9 @@ When `.claude/seed.lock.json` exists:
 A user can also ask to **remove** a capability. Delete the files whose hashes
 still match the lock. List the ones that do not match and ask about each. Files
 under `generated` are the user's, so ask about each of those too, even when
-the hash matches. Remove
-our marked sections and our `settings.json` contributions on the same terms:
+the hash matches. Also ask about files matching the capability's naming
+pattern that the lock doesn't list (§6), such as lenses written after the
+seed. Remove our marked sections and our `settings.json` contributions on the same terms:
 what still matches its lock hash goes, anything else (a plugin the user set to
 `false`, say) is asked about. Then drop the entry from the lock. When no remaining
 capability has `"delivery": "plugin"`, remove the marketplace settings key if
