@@ -31,6 +31,7 @@ CONTRIBUTING.md           how to author a capability, and the catalog schema
 bootstrap/                the user-level /seed launcher skill and its installers
 scripts/validate.mjs      consistency checks and hook tests; CI runs it
 scripts/blanket-runner.mjs invariant 8's matcher and its must-flag/must-pass cases
+scripts/git-rules.mjs     invariant 8's git cases, checked against the base and powershell-tool rules
 .claude/skills/           skills for maintaining *this* repo (not seeded anywhere):
                           /add-capability, /harvest to find patterns in other repos,
                           and /drift-sweep to report drift in seeded repos
@@ -78,7 +79,9 @@ red CI run:
    (`npm.cmd`). Each runs any script unprompted. The cases in
    `scripts/blanket-runner.mjs` are the spec. A variant that mirrors the
    base's git/gh rules as `PowerShell(...)` mirrors all of them, `ask`
-   included.
+   included. In both tools, the dangerous git forms in
+   `scripts/git-rules.mjs` (`git log --output`, `git branch old -D`) must
+   not be allowed, and the everyday forms there must be.
 9. Shipped workflows pin every `uses:` to a full SHA with a `# vX.Y.Z` comment
    and have a top-level `permissions:` block.
 10. `requires` and `conflicts` name real capabilities, and a conflict is

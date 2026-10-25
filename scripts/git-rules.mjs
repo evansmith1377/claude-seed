@@ -1,0 +1,46 @@
+// Invariant 8's git half: the base git/gh rules, in both shell tools, must make the
+// dangerous git forms prompt and leave everyday ones allowed. validate.mjs runs the
+// cases at the bottom against permissions-baseline's shipped rules, so a new allow or
+// a lost ask can't bring a gap back.
+//
+// decide() follows Claude Code's documented matching: `*` matches any text, spaces
+// included; `:*` at the end means ` *`; a trailing ` *` that is the only wildcard also
+// matches the bare command; deny beats ask beats allow; PowerShell rules ignore case.
+// It matches text only, as Bash rules do. Claude Code also parses PowerShell, so
+// `--%`, splatting (`git @a`) and `$env:` assignments prompt there whatever the rules
+// say; it has no Bash equivalent, so `--out''put` still gets past a Bash ask.
+
+const toRegex = (pattern, ignoreCase) => {
+  const p = pattern.replace(/:\*$/, ' *');
+  const bare = p.endsWith(' *') && p.indexOf('*') === p.length - 1;
+  const esc = (s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+  return new RegExp(`^${bare ? `${esc(p.slice(0, -2))}( .*)?` : esc(p)}$`, ignoreCase ? 'is' : 's');
+};
+
+// 'deny' | 'ask' | 'allow' | 'prompt' (no rule matched) for one command in one tool.
+export function decide(permissions, tool, command) {
+  for (const kind of ['deny', 'ask', 'allow']) {
+    for (const rule of permissions?.[kind] ?? []) {
+      const m = /^(\w+)\((.*)\)$/s.exec(rule);
+      if (m?.[1] === tool && toRegex(m[2], tool === 'PowerShell').test(command)) return kind;
+    }
+  }
+  return 'prompt';
+}
+
+// Each of these writes a file, runs a command, or throws work away. They must not be 'allow'.
+export const MUST_PROMPT = [
+  'git log --output=out.txt', 'git log -p --output out.txt', "git log '--output=out.txt'", 'git show HEAD --output=x', 'git diff --output=x', 'git stash show -p --output=x',
+  'git fetch --upload-pack=evil origin', 'git fetch origin --upl=evil', 'git -c core.sshCommand=evil fetch', 'git -C .. log', 'git --exec-path=/tmp log',
+  'git branch old -D', 'git branch -r -D origin/x', 'git branch old --force', 'git branch --forc old main', 'git branch -d --force old', 'git branch -d -f old', 'git branch old -M new', 'git branch old -C new',
+  'git checkout main -f', 'git checkout --f main', 'git checkout main --force', 'git checkout x -B y',
+  'git switch main -f', 'git switch --forc main', 'git switch x --force-create y', 'git switch x -C y', 'git switch main --discard-changes', 'git switch --disc main',
+  'git push origin main --force', 'git stash drop', 'gh api /user',
+];
+// Everyday forms that must stay prompt-free in both tools.
+export const MUST_ALLOW = [
+  'git status', 'git log --oneline -5', "git log --format='%h %s'", 'git diff --stat', 'git show HEAD:README.md', 'git blame -L 1,9 a.md',
+  'git branch', 'git branch feature-docs', 'git branch --format=%(refname:short)', 'git switch main', 'git switch --create feature-x',
+  'git checkout -- src/app.ts', 'git checkout feature-fix', 'git fetch origin', 'git fetch --prune', 'git commit -m "fix: tidy"',
+  'git stash list', 'git restore --staged .', 'gh pr view 12',
+];

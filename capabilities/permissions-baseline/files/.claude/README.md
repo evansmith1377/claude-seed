@@ -21,7 +21,11 @@ Three rules keep that line honest:
   themselves. They belong in `ask`, never `allow`. `Bash(...)` rules don't
   bind the PowerShell tool, which has its own `PowerShell(...)` rules.
 - **Some writes look like searches.** `find -delete` and `-exec`, `sed -i`,
-  `awk 'print >'`, and `xargs` can all modify files, so they prompt too.
+  `awk 'print >'`, and `xargs` can all modify files, so they prompt too. So
+  do `--output` on any git command (`git log --output=<file>` writes where it
+  likes, a hook script included) and `git fetch --upload-pack` (`--upl` for
+  short), which runs a command. Git's global options (`git -c`, `-C`,
+  `--exec-path`) come before the subcommand, where no allow matches them.
 - **Secrets are denied, not just unlisted.** `.env`, `.env.*`, `*.env` and key files, at any
   depth, are in `deny`, which stops Claude's file tools (Read, Grep, Glob) from loading them
   by accident. It does **not** bind the shell: allowed commands such as `cat`,
@@ -51,9 +55,13 @@ Some commands are allowed on purpose:
   unpushed commits (`git branch -D`/`-f`/`-M`/`-C`, `git checkout -B`,
   `git switch -C`) and those that throw work away without the usual safety
   check (`git checkout -f`, `git switch -f`/`--discard-changes`,
-  `git stash drop`/`clear`). Rules match command prefixes, so an unusual flag spelling
-  (`git branch -Df`) still gets through; sandboxed Bash or a PreToolUse hook is
-  the way to make that airtight.
+  `git stash drop`/`clear`). They prompt before or after the branch name
+  (`git branch old -D`), and in the shortest abbreviation git accepts
+  (`--forc`). Rules match text, so a combined flag (`git branch -Df`) or, in
+  Bash, a quote inside an option (`--out''put`) still gets through. The
+  PowerShell tool parses the command first, and `--%`, splatting
+  (`git @args`) or a `$env:` assignment make it prompt. Sandboxed Bash or a
+  PreToolUse hook is the way to make this airtight.
 
 When you add an entry, put it on the right side of that line and say why here
 if it isn't obvious.

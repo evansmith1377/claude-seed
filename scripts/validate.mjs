@@ -15,6 +15,7 @@ import { promisify } from 'node:util';
 import { join, relative, sep, basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { blanketRunner, MUST_FLAG, MUST_PASS } from './blanket-runner.mjs';
+import { decide, MUST_PROMPT, MUST_ALLOW } from './git-rules.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const capsDir = join(root, 'capabilities');
@@ -31,6 +32,14 @@ const gitGh = (list, tool) => (list ?? []).map((x) => GIT_GH_RULE.exec(x)).filte
 // Invariant 8: the matcher and its spec cases live in blanket-runner.mjs.
 for (const c of MUST_FLAG) if (!blanketRunner(c)) fail('scripts/blanket-runner.mjs', `misses "${c}"`);
 for (const c of MUST_PASS) if (blanketRunner(c)) fail('scripts/blanket-runner.mjs', `flags the exact rule "${c}"`);
+// The git cases in git-rules.mjs, against each shell tool's shipped rules.
+for (const [tool, file] of [['Bash', 'files'], ['PowerShell', 'variants/powershell-tool']]) {
+  const at = `capabilities/permissions-baseline/${file}/.claude/settings.json`;
+  let perms;
+  try { perms = JSON.parse(readFileSync(join(root, at), 'utf8')).permissions; } catch (e) { fail(at, `can't check git rules: ${e.message}`); continue; }
+  for (const c of MUST_PROMPT) if (decide(perms, tool, c) === 'allow') fail(at, `${tool} allows "${c}" without a prompt`);
+  for (const c of MUST_ALLOW) if (decide(perms, tool, c) !== 'allow') fail(at, `${tool} no longer allows "${c}"`);
+}
 const TEXT = /\.(md|json|sh|ps1|txt|ya?ml|js|mjs|ts|toml)$/i;
 // A plugin delivers files/.claude as-is, so it may hold only what a plugin loads
 // the same way a copy does: agents and skills.

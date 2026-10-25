@@ -56,6 +56,10 @@ always asks. Secrets are denied. The reasoning ships with it, in
   force-form asks lets `git branch -D` through). The rest of the base doesn't
   carry over: `ls`, `cat`, `rm` and friends are aliases for different cmdlets
   there. When you adapt a base git/gh entry, adapt its mirror the same way.
+  Before you allow another git command, check its options for any that write
+  a file or run a program (`git ls-remote --exec`, `git archive --exec`) and
+  add an `ask` for each in both tools, in the `git *--output*` shape. A
+  wildcard before the option catches it wherever it sits.
   Because PowerShell rules ignore case, the force-form asks also catch
   `git switch -c`, `git checkout -b` and `git branch -d`/`-m`/`-c`, which
   then prompt. Say so in the plan. The long forms (`git switch --create`,
@@ -88,7 +92,7 @@ always asks. Secrets are denied. The reasoning ships with it, in
   exact command, path included, never the general form.
 
 ## Interview
-None usually. Show the delta in the plan, counted from the merged result (for example "adds 48 allow, 51 ask, 5 deny" for base plus node).
+None usually. Show the delta in the plan, counted from the merged result (for example "adds 48 allow, 65 ask, 5 deny" for base plus node).
 
 ## After install
 Permissions apply to the next session. Personal overrides go in
