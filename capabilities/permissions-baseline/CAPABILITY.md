@@ -20,8 +20,8 @@ always asks. Secrets are denied. The reasoning ships with it, in
   means `python`, and Pester `*.Tests.ps1` or a `PSScriptAnalyzerSettings.psd1`
   means `powershell`. A lone `build.ps1` doesn't: allow that script by name
   instead. `powershell-tool` goes with `powershell`, and with any target
-  worked on from Windows (the seeding session runs there, or CI has a Windows
-  job). Choose several for polyglot repos. Merge each variant's
+  someone works on from Windows (the seeding session runs there, or the user
+  says so). Choose several for polyglot repos. Merge each variant's
   `settings.json` onto the base with the same JSON-merge rules used for the
   target.
 - **Adapt the pack to the real toolchain.** If the target uses `pnpm`, `yarn`,
@@ -56,6 +56,10 @@ always asks. Secrets are denied. The reasoning ships with it, in
   force-form asks lets `git branch -D` through). The rest of the base doesn't
   carry over: `ls`, `cat`, `rm` and friends are aliases for different cmdlets
   there. When you adapt a base git/gh entry, adapt its mirror the same way.
+  Because PowerShell rules ignore case, the force-form asks also catch
+  `git switch -c`, `git checkout -b` and `git branch -d`/`-m`/`-c`, which
+  then prompt. Say so in the plan. The long forms (`git switch --create`,
+  `git branch --delete`) don't prompt.
 - **A Bash deny turns the PowerShell tool off.** On Windows with Git Bash, any
   `Bash(...)` deny silently disables it unless a settings file also has a
   scoped `PowerShell(...)` rule or sets `env.CLAUDE_CODE_USE_POWERSHELL_TOOL`
@@ -64,7 +68,10 @@ always asks. Secrets are denied. The reasoning ships with it, in
   them, set the env var, say so in the plan, and lock it as
   `.claude/settings.json#env:CLAUDE_CODE_USE_POWERSHELL_TOOL` (the hash of
   `"1"`), so removal takes it out with the deny. If the target already set
-  it, it is theirs, so don't lock it.
+  it, it is theirs, so don't lock it. Either way, the tool that comes back on
+  isn't bound by `Bash(...)` denies: add a `PowerShell(...)` deny for each
+  (cmdlet name, which covers its aliases), or list the ones that won't apply
+  in the plan.
 - **The `powershell` pack's interpreter asks are best-effort.** `pwsh` accepts
   abbreviated flags (`-enc`, `-nop`) in any order, so no prefix list is
   complete. The boundary is that nothing allows `pwsh` broadly, so unlisted
@@ -75,7 +82,9 @@ always asks. Secrets are denied. The reasoning ships with it, in
   (`-Container (New-PesterContainer -ScriptBlock {…})`, or a `-Configuration`
   hashtable), and ScriptAnalyzer's `-CustomRulePath` imports any module and
   `-SaveDscDependency` downloads from the Gallery. A prefix rule would make
-  either one an interpreter. Add the target's CI invocation as an exact rule,
+  either one an interpreter. The exact forms still run repo code (tests, and
+  any rule modules the repo's analyzer settings name), the same trust as
+  `pytest`. Add the target's CI invocation as an exact rule,
   such as `PowerShell(Invoke-Pester -Path ./tests -CI)`, unless it takes
   inline code or a path outside the repo. From the Bash tool, `pwsh -Command`
   always asks, so if CI wraps the call in a script, allow that script by name.
@@ -84,7 +93,7 @@ always asks. Secrets are denied. The reasoning ships with it, in
   exact command, path included, never the general form.
 
 ## Interview
-None usually. Show the delta in the plan, counted from the merged result (for example "adds 49 allow, 51 ask, 4 deny" for base plus node).
+None usually. Show the delta in the plan, counted from the merged result (for example "adds 48 allow, 51 ask, 5 deny" for base plus node).
 
 ## After install
 Permissions apply to the next session. Personal overrides go in

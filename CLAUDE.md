@@ -30,6 +30,7 @@ CATALOG.md                human-readable catalog (generated from catalog.json; d
 CONTRIBUTING.md           how to author a capability, and the catalog schema
 bootstrap/                the user-level /seed launcher skill and its installers
 scripts/validate.mjs      consistency checks and hook tests; CI runs it
+scripts/blanket-runner.mjs invariant 8's matcher and its must-flag/must-pass cases
 .claude/skills/           skills for maintaining *this* repo (not seeded anywhere):
                           /add-capability, /harvest to find patterns in other repos,
                           and /drift-sweep to report drift in seeded repos
@@ -70,17 +71,17 @@ red CI run:
    `files/`, which may then be empty.
 7. Settings fragments are valid JSON. CLAUDE.md fragments are wrapped in
    `<!-- seed:<id> -->` … `<!-- /seed:<id> -->`.
-8. No settings fragment `allow`s a blanket script runner, because each runs
-   any script unprompted. In `Bash(...)` or `PowerShell(...)`, in any case,
-   with or without a path or a `.cmd`/`.exe` shim, that means: a package
-   manager or exec wrapper followed by a wildcard (`npm run:*`,
-   `npm run-script *`, `pnpm:*`, `npx:*`, `uv run:*`, `make:*`); an
-   interpreter (`bash`, `sh`, `node`, `python`, `pwsh`, `cmd`, `Invoke-Pester`…) whose first
-   argument after its flags is a wildcard (`node:*`, `python -c:*`,
-   `bash ./scripts/*`, `pwsh -File:*`); or a wildcard in the command itself
-   (`./scripts/*`, bare `Bash`). Exact rules (`pwsh --version`), named
-   scripts and `node --test:*` pass. A variant that mirrors the base's git/gh
-   rules as `PowerShell(...)` mirrors all of them, `ask` included.
+8. No settings fragment `allow`s a blanket script runner in `Bash(...)` or
+   `PowerShell(...)`, because each runs any script unprompted. That is a
+   runner (package manager, exec wrapper, interpreter, `Invoke-Pester`…)
+   that reaches a wildcard before naming what it runs (`npm run:*`,
+   `pnpm --filter web run:*`, `npx:*`, `node:*`, `node scripts/:*`,
+   `pwsh -File:*`), or a wildcard command (`./scripts/*`, bare `Bash`). Case,
+   paths and `.cmd`/`.exe` shims don't change the verdict. Exact rules
+   (`pwsh --version`) and named scripts pass. The cases in
+   `scripts/blanket-runner.mjs` are the spec. A variant that mirrors the
+   base's git/gh rules as `PowerShell(...)` mirrors all of them, `ask`
+   included.
 9. Shipped workflows pin every `uses:` to a full SHA with a `# vX.Y.Z` comment
    and have a top-level `permissions:` block.
 10. `requires` and `conflicts` name real capabilities, and a conflict is
