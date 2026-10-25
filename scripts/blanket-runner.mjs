@@ -9,8 +9,11 @@
 const DIRECT = new Set([
   'bash', 'sh', 'zsh', 'node', 'python', 'python3', 'py', 'ruby', 'perl', 'tsx', 'ts-node',
   'pwsh', 'powershell', 'cmd', 'make', 'just', 'task', 'rake', 'gradle', 'gradlew',
-  'npx', 'pnpx', 'bunx', 'uvx', 'corepack', 'env', 'sudo', 'xargs', 'start',
+  'php', 'java', 'source', 'wsl', 'npx', 'pnpx', 'bunx', 'uvx', 'corepack', 'cross-env',
+  'env', 'sudo', 'xargs', 'nohup', 'timeout', 'start', 'start-job',
 ]);
+// Wrappers whose first positional words are arguments, not the command (`timeout 60 cmd`).
+const LEADING_ARGS = { timeout: 1 };
 // PowerShell cmdlets that take code or load modules through their parameters, so any `*` is blanket.
 const STRICT = new Set([
   'invoke-expression', 'iex', 'invoke-command', 'icm', 'start-process', 'saps',
@@ -33,39 +36,48 @@ NO_VALUE.powershell = NO_VALUE.pwsh;
 const NAMES_NEXT = { python: ['-m'], python3: ['-m'], py: ['-m'], pwsh: ['-file', '-f'], powershell: ['-file', '-f'] };
 // Flags whose value is code: after one, any `*` is blanket.
 const CODE_FLAGS = ['-c', '-e', '--eval', '-p', '--print', '-command', '-encodedcommand', '-ec', '/c', '/k'];
-// Trusted like `pytest:*`: the stack's own test runner.
+// Trusted like `pytest:*` and `dotnet test:*`: the stack's own test runner. Like them it
+// runs any test file it is given; the packs accept that so tests run without prompts.
 const TRUSTED = ['node --test'];
+
+const POWERSHELLISH = new Set(['pwsh', 'powershell', 'cmd']); // flags ignore case here only
 
 export function blanketRunner(command) {
   const words = command.replace(/:\*/g, ' *').trim().split(/\s+/);
   while (words[0] === '&' || words[0] === '.' || /^\w+=/.test(words[0] ?? '')) words.shift();
-  if (!words.length || words[0].includes('*')) return true;
-  const name = words[0].split(/[\\/]/).pop().toLowerCase().replace(/\.(cmd|exe|bat|ps1)$/, '');
+  if (words.length) words[0] = words[0].replace(/^["']|["']$/g, '');
+  const wildAfter = (i) => words.slice(i + 1).some((x) => x.includes('*'));
+  if (!words.length || words[0].includes('*') || (/[\\/]$/.test(words[0]) && wildAfter(0))) return true;
+  const name = words[0].split(/[\\/]/).pop().toLowerCase().replace(/\.(cmd|exe|bat|ps1)$/, '').replace(/^python\d[\d.]*$/, 'python');
   if (STRICT.has(name)) return words.some((w) => w.includes('*'));
   if (TRUSTED.some((t) => `${name} ${words.slice(1).join(' ')} `.toLowerCase().startsWith(`${t} `))) return false;
   const subs = SUBCOMMANDS[name];
   if (!DIRECT.has(name) && !subs) return false;
-  const isFlag = (w) => /^--?[a-z]/i.test(w ?? '') || /^\/[a-z]$/i.test(w ?? '');
+  const isFlag = (w) => /^(--?|\+)[\w.]/.test(w ?? '') || /^\/[a-z]$/i.test(w ?? '');
   // The index of the word that names what runs, or -1 if a `*` comes first.
   const skipFlags = (i) => {
     for (; i < words.length; i++) {
-      const w = words[i].toLowerCase();
+      const w = POWERSHELLISH.has(name) ? words[i].toLowerCase() : words[i];
       if (w.includes('*')) return -1;
-      if (CODE_FLAGS.includes(w) && words.slice(i + 1).some((x) => x.includes('*'))) return -1;
-      if (NAMES_NEXT[name]?.includes(w)) return i + 1;
-      if (w === '--' || NO_VALUE[name]?.includes(w)) continue;
+      if (CODE_FLAGS.includes(w) && wildAfter(i)) return -1;
+      if (NAMES_NEXT[name]?.includes(w.toLowerCase())) return i + 1;
+      if (w === '--' || NO_VALUE[name]?.includes(w.toLowerCase())) continue;
       if (!isFlag(w)) return i;
-      if (words[i + 1] !== undefined && !isFlag(words[i + 1]) && words[i + 1] !== '--') i++; // its value
-      if (words[i].includes('*')) return -1;
+      const next = words[i + 1];
+      if (next === undefined || isFlag(next) || next === '--') continue;
+      // Fail closed: the next word may be this flag's value or the command it wraps.
+      if (blanketRunner(words.slice(i + 1).join(' '))) return -1;
+      i++;
     }
     return words.length;
   };
   let i = skipFlags(1);
   while (i >= 0 && subs?.includes(words[i]?.toLowerCase())) i = skipFlags(i + 1);
+  if (i >= 0 && LEADING_ARGS[name]) i = skipFlags(i + LEADING_ARGS[name]);
   if (name === 'yarn' && /^workspaces?$/i.test(words[i] ?? '')) return blanketRunner(['yarn', ...words.slice(i + 2)].join(' '));
   if (i < 0) return true;
   if (i >= words.length) return false;
-  if (/[\\/]$/.test(words[i]) && words.slice(i + 1).some((x) => x.includes('*'))) return true;
+  if (/[\\/]$/.test(words[i]) && wildAfter(i)) return true;
   return blanketRunner(words.slice(i).join(' '));
 }
 
@@ -88,13 +100,16 @@ export const MUST_FLAG = [
   'PWSH.EXE -NoProfile -ExecutionPolicy Bypass -File:*', 'pwsh -NoProfile -ep Bypass -File:*', 'pwsh -OutputFormat Text -File:*',
   'powershell -ExecutionPolicy:Bypass -File:*', 'pwsh -nop -ep bypass -f:*',
   'Invoke-Pester:*', 'Invoke-Pester -Path ./tests:*', 'invoke-scriptanalyzer *', 'Invoke-ScriptAnalyzer -Path . -CustomRulePath:*',
-  'iex:*', 'Invoke-Command:*', 'icm:*', 'Start-Process:*',
+  'iex:*', 'Invoke-Command:*', 'icm:*', 'Start-Process:*', 'Start-Job:*',
+  'env -i npm run:*', 'xargs -0 npm run:*', 'py -3:*', 'bash +x:*', './scripts/:*', '"npm" run:*', '& "npx":*',
+  'source:*', 'wsl:*', 'cross-env:*', 'nohup:*', 'timeout 60:*', 'timeout 60 npm run:*', 'python3.12:*', 'php:*', 'java -jar:*',
 ];
 export const MUST_PASS = [
   'git:*', 'git diff:*', 'ls ./src/*', 'cat:*', 'shellcheck:*',
   'npm test:*', 'npm run typecheck:*', 'npm run lint:*', 'npm run', 'npm ci', 'pnpm install --frozen-lockfile',
   'pnpm -w run lint:*', 'npx tsc:*', 'npx -y tsc:*', 'pnpm exec tsc:*', 'uv run pytest:*', 'uv sync',
-  'dotnet test:*', 'dotnet --version', 'make', 'make test:*', 'make -C docs html', 'just test:*',
+  'dotnet test:*', 'dotnet --version', 'make', 'make test:*', 'make -C docs html', 'make -C docs html:*', 'just test:*',
+  'timeout 60 npm test:*', 'python3.12 -m pytest:*',
   'python -m pytest:*', 'node --version', 'node --test:*', 'pwsh --version',
   'pwsh -NoProfile -File ./build/Test.ps1:*', './build/Test.ps1:*', 'bash scripts/check.sh',
   'Invoke-Pester', 'Invoke-Pester -CI', 'Invoke-Pester -Path ./tests -CI', 'Invoke-ScriptAnalyzer -Path . -Recurse',
