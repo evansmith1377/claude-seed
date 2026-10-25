@@ -22,25 +22,23 @@ Three rules keep that line honest:
   bind the PowerShell tool, which has its own `PowerShell(...)` rules.
 - **Some writes look like searches.** `find -delete` and `-exec`, `sed -i`,
   `awk 'print >'`, and `xargs` can all modify files, so they prompt too. So
-  do `--output` on any git command (`git log --output=<file>` writes where it
-  likes, a hook script included) and `git fetch --upload-pack` (`--upl` for
-  short), which runs a command. Git's global options (`git -c`, `-C`,
-  `--exec-path`) come before the subcommand, where no allow matches them.
-  `git fetch` from a named remote is allowed. With a URL or a refspec (any
-  `:`) it asks, because it can send data to any host or move a branch the
-  way `git branch -f` does. The rule is `git fetch *:**`, since a rule that
-  ends in `:*` means "followed by anything".
-- **Secrets are denied, not just unlisted.** `.env`, `.env.*`, `*.env` and key files, at any
-  depth, are in `deny`, which stops Claude's file tools (Read, Grep, Glob) from loading them
-  by accident. It does **not** bind the shell: allowed commands such as `cat`,
+  does `--output` on any git command (`git log --output=<file>` writes where
+  it likes, a hook script included), and so does
+  `git fetch --upload-pack=<cmd>`, which runs a command. Git accepts any
+  unambiguous prefix of a long option, so the rules match the shortest one
+  (`--upl`, `--forc`).
+- **Secrets are denied, not just unlisted.** `.env`, `.env.*`, `*.env`, key
+  and certificate files (`.pem`, `.key`, `.p12`, `.pfx`) and SSH private keys
+  (`id_rsa` and friends), at any depth, are in `deny`. That stops Claude's
+  file tools (Read, Grep, Glob) from loading them by accident. It does **not** bind the shell: allowed commands such as `cat`,
   `sort` or `git show` can still print them. Taking a few readers off `allow`
   wouldn't close that (there are always others) and would make every
   `git log | head` prompt. claude-seed's `guard-secrets` hook, where
   installed, refuses shell commands that name a secret file, which covers the
-  accidental case. Where secrets
-  must be unreadable, use sandboxed Bash with `sandbox.filesystem.denyRead`
-  (macOS, Linux and WSL2). The `Read(...)` denies here are not documented to
-  bind the sandbox.
+  accidental case. Where secrets must be unreadable, turn on sandboxed Bash
+  (macOS, Linux and WSL2, not native Windows). The sandbox merges these
+  `Read(...)` denies into its filesystem rules, so the shell can't read the
+  files either.
 
 Some commands are allowed on purpose:
 
@@ -60,12 +58,15 @@ Some commands are allowed on purpose:
   `git switch -C`) and those that throw work away without the usual safety
   check (`git checkout -f`, `git switch -f`/`--discard-changes`,
   `git stash drop`/`clear`). They prompt before or after the branch name
-  (`git branch old -D`), and in the shortest abbreviation git accepts
-  (`--forc`). Rules match text, so a combined flag (`git branch -Df`) or, in
-  Bash, a quote or backslash inside an option (`--out''put`) still gets through. The
-  PowerShell tool parses the command first, and `--%`, splatting
-  (`git @args`) or a `$env:` assignment make it prompt. Sandboxed Bash or a
-  PreToolUse hook is the way to make this airtight.
+  (`git branch old -D`). `git fetch` from a named remote is allowed. With a
+  URL or a refspec (any `:`) it asks, because it can send data to any host or
+  move a branch the way `git branch -f` does. That rule is written
+  `git fetch *:**` because a rule ending in `:*` means "followed by
+  anything". Rules match text, so a combined flag (`git branch -Df`) still
+  gets through, and so does a quote or backslash inside an option in Bash
+  (`--out''put`). The PowerShell tool parses the command first, and `--%`,
+  splatting (`git @args`) or a `$env:` assignment make it prompt. Sandboxed
+  Bash or a PreToolUse hook is the way to make this airtight.
 
 When you add an entry, put it on the right side of that line and say why here
 if it isn't obvious.

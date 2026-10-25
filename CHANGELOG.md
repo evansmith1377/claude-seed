@@ -143,20 +143,29 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
     takes it out. Otherwise it is the user's: leave it unlocked.
 - **permissions-baseline (update):** `deny` adds `Read(/**/*.env)`, so
   `api.env`-style files are covered too.
-- **permissions-baseline (update), base and `powershell-tool`:** 15 new git
-  `ask` rules, mirrored as `PowerShell(...)` when that variant is installed.
-  `git *--output*` and `git *--upl*` stop `git log --output=<file>` (a file
-  write) and `git fetch --upload-pack=<cmd>` (a command) from running under
-  the `git log`/`git fetch` allows. `git fetch *:**` asks when the fetch
-  names a URL or a refspec, since either can send data to any host or move
-  a branch. Copy it as written: `*:*` would match nothing.
-  `git fetch origin` stays allowed. `git branch * -D*`, `git branch *--forc*`,
-  `git checkout * -f*`, `git switch *--f*` and the like make a force form
-  prompt after the branch name too (`git branch old -D`). No allow is removed.
-  Merge them as new `ask` entries. If the target allows one of these forms on
-  purpose, keep its choice and list it. A commit message that mentions
-  `--output` or `--upl` now prompts too. `deny` listed `Read(/**/*.env)` twice. If
-  the target has the duplicate from us, drop one copy.
+- **permissions-baseline (update), base and `powershell-tool`:** git gaps
+  closed, and the secret denies widened. No allow is removed.
+  - **15 new git `ask` rules**, mirrored as `PowerShell(...)` when
+    `powershell-tool` is installed. `git *--output*` and `git *--upl*` stop
+    `git log --output=<file>` (a file write) and
+    `git fetch --upload-pack=<cmd>` (a command) under the `git log`/`git fetch`
+    allows. `git fetch *:**` asks when a fetch names a URL or a refspec,
+    which can send data to any host or move a branch. Copy it as written,
+    because `*:*` matches nothing. `git fetch origin` stays allowed.
+    `git branch * -D*`, `git branch *--forc*`, `git checkout * -f*`,
+    `git switch *--f*` and the rest make a force form prompt after the
+    branch name too (`git branch old -D`).
+  - **How to merge them:** add them as new `ask` entries. If the target
+    allows one of these forms on purpose, keep its choice and list it in
+    the plan. Tell the user that a commit message mentioning `--output` or
+    `--upl` now prompts.
+  - **`deny` adds** `*.p12`, `*.pfx` and the SSH private keys `id_rsa`,
+    `id_ecdsa`, `id_ed25519` and `id_dsa`, by exact name, matching what
+    `guard-secrets` refuses. `Read(/**/*.env)` was listed twice. If the
+    target has both copies from us, drop one.
+  - **README section:** the sandbox sentence now says sandboxed Bash merges
+    the `Read(...)` denies into its filesystem rules, which is what the
+    current docs say. Replace the section as usual.
 - **design-record (update):** new `gated` variant adding a "Design comes
   first" paragraph. Offer it on update; the default section is unchanged.
 - **SEEDING.md (update):**

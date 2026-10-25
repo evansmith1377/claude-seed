@@ -32,7 +32,7 @@ const gitGh = (list, tool) => (list ?? []).map((x) => GIT_GH_RULE.exec(x)).filte
 // Invariant 8: the matcher and its spec cases live in blanket-runner.mjs.
 for (const c of MUST_FLAG) if (!blanketRunner(c)) fail('scripts/blanket-runner.mjs', `misses "${c}"`);
 for (const c of MUST_PASS) if (blanketRunner(c)) fail('scripts/blanket-runner.mjs', `flags the exact rule "${c}"`);
-// The git cases in git-rules.mjs, against each shell tool's shipped rules.
+// Invariant 12: the git cases in git-rules.mjs, against each shell tool's shipped rules.
 for (const [tool, file] of [['Bash', 'files'], ['PowerShell', 'variants/powershell-tool']]) {
   const at = `capabilities/permissions-baseline/${file}/.claude/settings.json`;
   let perms;

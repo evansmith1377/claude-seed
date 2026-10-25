@@ -31,7 +31,7 @@ CONTRIBUTING.md           how to author a capability, and the catalog schema
 bootstrap/                the user-level /seed launcher skill and its installers
 scripts/validate.mjs      consistency checks and hook tests; CI runs it
 scripts/blanket-runner.mjs invariant 8's matcher and its must-flag/must-pass cases
-scripts/git-rules.mjs     invariant 8's git cases, checked against the base and powershell-tool rules
+scripts/git-rules.mjs     invariant 12's matcher and its must-prompt/must-allow git cases
 .claude/skills/           skills for maintaining *this* repo (not seeded anywhere):
                           /add-capability, /harvest to find patterns in other repos,
                           and /drift-sweep to report drift in seeded repos
@@ -79,9 +79,7 @@ red CI run:
    (`npm.cmd`). Each runs any script unprompted. The cases in
    `scripts/blanket-runner.mjs` are the spec. A variant that mirrors the
    base's git/gh rules as `PowerShell(...)` mirrors all of them, `ask`
-   included. In both tools, the dangerous git forms in
-   `scripts/git-rules.mjs` (`git log --output`, `git branch old -D`) must
-   not be allowed, and the everyday forms there must be.
+   included.
 9. Shipped workflows pin every `uses:` to a full SHA with a `# vX.Y.Z` comment
    and have a top-level `permissions:` block.
 10. `requires` and `conflicts` name real capabilities, and a conflict is
@@ -92,6 +90,11 @@ red CI run:
     the catalog, and `claude plugin validate --strict` passes on it and on
     each plugin (skipped with a warning when `claude` is missing or too old,
     as in CI, so the catalog checks are the gate there).
+12. permissions-baseline's git rules, in `Bash(...)` and in the
+    `powershell-tool` mirror, prompt on every `MUST_PROMPT` case in
+    `scripts/git-rules.mjs` (`git log --output`, `git branch old -D`) and
+    allow every `MUST_ALLOW` case, so a new allow or a lost ask can't open
+    a gap.
 
 ## Writing capabilities
 
