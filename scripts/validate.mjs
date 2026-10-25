@@ -26,9 +26,10 @@ const posix = (p) => p.split(sep).join('/');
 const KINDS = ['agents', 'skill', 'prompts', 'settings', 'hook', 'claude-md', 'docs', 'github'];
 const SECTIONS = ['Purpose', 'What gets installed', 'Install notes', 'Interview', 'After install'];
 const PLACEHOLDER = /\{\{([A-Z0-9_]+)\}\}/g;
-// Anything else in double braces (`{{testCommand}}`, `{{ X }}`) would survive into targets
-// unfilled. `${{ }}` is GitHub Actions syntax, not ours.
-const NOT_PLACEHOLDER = /(?<!\$)\{\{(?![A-Z0-9_]+\}\})[^{}]*\}\}/g;
+// A near-miss placeholder (`{{testCommand}}`, `{{ TEST_COMMAND }}`) would survive into
+// targets unfilled. Only bare words with a capital count, so Go and Handlebars templates
+// (`{{.Names}}`, `{{end}}`) and `${{ }}` workflow syntax pass.
+const NOT_PLACEHOLDER = /(?<!\$)\{\{(?![A-Z0-9_]+\}\})[ \t]*(?=\w*[A-Z])[A-Za-z]\w*[ \t]*\}\}/g;
 // The git/gh commands in one tool's rules, lowercased (PowerShell rules ignore case), as one comparable string.
 const GIT_GH_RULE = /^(Bash|PowerShell)\(((?:git|gh) .*)\)$/i;
 const gitGh = (list, tool) => (list ?? []).map((x) => GIT_GH_RULE.exec(x)).filter((m) => m?.[1] === tool).map((m) => m[2].toLowerCase()).sort().join('\n');

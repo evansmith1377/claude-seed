@@ -69,8 +69,9 @@ red CI run:
    and `description`. This holds in `files/` and in every variant.
 5. Every `{{PLACEHOLDER}}` used under `files/` or `variants/` is declared in that
    capability's `placeholders`, and every declared placeholder is used.
-   Placeholders are `{{UPPER_SNAKE}}`; any other `{{…}}` fails, since it would
-   reach targets unfilled (`${{ }}` workflow syntax is exempt).
+   Placeholders are `{{UPPER_SNAKE}}`. A near miss (`{{testCommand}}`,
+   `{{ TEST_COMMAND }}`) fails, since it would reach targets unfilled;
+   template syntax like `{{.Names}}`, `{{end}}` and `${{ }}` passes.
 6. Every `variants` name has a `variants/<name>/` directory, and every
    directory under `variants/` is declared. With
    `"variantMode": "one"` (exclusive: exactly one is installed) there are at

@@ -39,8 +39,9 @@ If the user names a branch or commit of claude-seed to seed from, check it out
 in the cache (`git -C <source> switch --detach <ref>`) and say so, and switch
 the cache back with `git -C <source> switch main` when you're done, or the next
 pull fails. If they name a local checkout instead (a maintainer testing a
-change), use it as `<source>` as it is, and say that uncommitted changes in it
-match no commit a later update can diff from. Otherwise use `main`. Record
+change), use it as `<source>` as it is. Say that a later update diffs from the
+lock's commit in the cache, so it works only once that commit is pushed, and
+uncommitted changes match no commit at all. Otherwise use `main`. Record
 `git -C <source> rev-parse HEAD`. It goes in the lock.
 
 From here on, `<source>` means that clone and **never** the target. Do not write

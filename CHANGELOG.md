@@ -216,14 +216,17 @@ update come first.
   exists. On update, offer `ruleset` but don't install it by default, and run
   its Install notes checks first. `workflow-conventions` has a bullet about
   the required job; drop it when `ruleset` isn't installed.
-- **workflow-conventions wording:** the release rule's reason now says a tag
-  pushed with the workflow's `GITHUB_TOKEN` starts no workflows, instead of
-  "a token". The rule itself is unchanged; take it as an ordinary update.
+- **workflow-conventions wording:** the release rule's reason now covers
+  both cases (a tag pushed with the user's credentials releases with no
+  prompt; one pushed with `GITHUB_TOKEN` starts nothing) instead of claiming
+  any token starts nothing. The rule itself is unchanged; take it as an
+  ordinary update.
 
 ### security-scanning
 
-- **New.** CodeQL, dependency review, a gitleaks scan of new commits (the
-  whole history on a manual run), and npm or NuGet audits (members
+- **New.** CodeQL, dependency review, a gitleaks scan of new commits on PRs
+  and the default branch (the whole history on a manual run), and npm or
+  NuGet audits (members
   `npm-audit`, `nuget-audit`). CodeQL and dependency review skip themselves
   on private repos without GitHub Code Security. CodeQL also skips on public
   repos with no OSI licence that GitHub can detect. Offer this as a
@@ -302,8 +305,8 @@ update come first.
   `performance-reviewer`, `maintainability-reviewer` and
   `accessibility-specialist` now say not to modify files.
   `visual-designer`'s description no longer says it writes code "if asked"
-  (it has no write tools). `platform-engineer` pins every `uses:` by full
-  SHA, first-party actions included. `software-architect` also looks in
+  (it has no write tools). `platform-engineer` pins every remote `uses:` by
+  full SHA, first-party actions included. `software-architect` also looks in
   `docs/plans/`. Wording only; take them as ordinary updates.
 
 ### Maintainers (claude-seed only; nothing to do on update)
@@ -312,8 +315,8 @@ update come first.
   seeded repo it reports a lock behind main, locally edited seeded files,
   tag-pinned actions, workflows without top-level `permissions:` and stale
   Claude model IDs. It can run as a weekly scheduled task.
-- **`validate.mjs`** rejects any `{{…}}` that isn't `{{UPPER_SNAKE}}`, so a
-  misspelt placeholder can't reach targets unfilled.
+- **`validate.mjs`** rejects near-miss placeholders (`{{testCommand}}`,
+  `{{ TEST_COMMAND }}`), so a misspelt one can't reach targets unfilled.
 - **`/seed` launcher** switches the cache back to `main` before pulling.
   Re-run `bootstrap/install.sh` or `install.ps1` to pick it up.
 - Initial catalog: 13 capabilities (5 rosters + /panel, modern-web-guidance

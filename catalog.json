@@ -237,7 +237,7 @@
       "group": "GitHub",
       "kind": "github",
       "title": "Security scanning",
-      "summary": "CodeQL and dependency review that skip themselves where their terms or the repo's plan don't allow them (such as user-owned private repos), plus a gitleaks scan of each push's new commits and an npm or NuGet audit, which run on any repo.",
+      "summary": "CodeQL and dependency review that skip themselves where their terms or the repo's plan don't allow them (such as user-owned private repos), plus a gitleaks scan of new commits on PRs and the default branch and an npm or NuGet audit, which run on any repo.",
       "recommendWhen": "Any GitHub repo with Actions and no security scanning yet. Keep the audit member matching each stack, and the secret scan especially for repos with .env files or deploy credentials.",
       "members": [
         { "id": "codeql", "paths": [".github/workflows/codeql.yml"] },

@@ -13,8 +13,9 @@ have built it.
 
 1. **Map what exists.** Find the modules, data models, and interfaces the change
    touches, and how data flows through them today. Cite files (`path:line`).
-   Read any design record (`docs/PLAN.md`, `docs/plans/`, ADRs) and respect decisions already
-   made. If you would reverse one, say so explicitly and say why.
+   Read any design record (`docs/PLAN.md`, `docs/plans/`, ADRs) and respect
+   decisions already made. If you would reverse one, say so explicitly and
+   say why.
 2. **Pin down the requirement.** Restate the functional need and the qualities
    that matter here, such as latency, consistency, offline behavior, security,
    or operability. Ignore the ones that don't.

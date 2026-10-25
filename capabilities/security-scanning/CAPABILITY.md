@@ -10,7 +10,7 @@ scan runs on any repo, and so does a package audit for Node and .NET repos
 ## What gets installed
 - `.github/workflows/codeql.yml`: CodeQL (`security-extended`) behind a licence gate job, uploading to code scanning. Member `codeql`.
 - `.github/workflows/dependency-review.yml`: fails a PR that adds a vulnerable dependency. Member `dependency-review`.
-- `.github/workflows/secret-scan.yml`: gitleaks over each PR's or push's new commits (the whole history on a manual run or a new branch), from the checksum-verified binary. Member `secret-scan`.
+- `.github/workflows/secret-scan.yml`: gitleaks over each PR's new commits and each push to the default branch (the whole history on a manual run, or when the previous tip is gone after a force-push), from the checksum-verified binary. Member `secret-scan`.
 - `.github/workflows/audit-npm.yml`: `npm audit --omit=dev`. Member `npm-audit`.
 - `.github/workflows/audit-nuget.yml`: vulnerable direct and transitive NuGet packages. Uses `{{DOTNET_MAJOR}}` and `{{SOLUTION_PATH}}`. Member `nuget-audit`.
 
