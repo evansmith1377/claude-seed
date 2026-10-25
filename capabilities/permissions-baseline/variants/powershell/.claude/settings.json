@@ -1,8 +1,10 @@
 {
   "permissions": {
     "allow": [
-      "PowerShell(Invoke-Pester:*)",
-      "PowerShell(Invoke-ScriptAnalyzer:*)"
+      "PowerShell(Invoke-Pester)",
+      "PowerShell(Invoke-Pester -CI)",
+      "PowerShell(Invoke-Pester -Output Detailed)",
+      "PowerShell(Invoke-ScriptAnalyzer -Path . -Recurse)"
     ],
     "ask": [
       "PowerShell(New-PesterContainer:*)",

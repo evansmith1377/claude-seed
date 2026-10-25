@@ -12,8 +12,7 @@
       "Bash(npx tsc:*)",
       "Bash(npx vitest:*)",
       "Bash(npx playwright test:*)",
-      "Bash(node --test:*)",
-      "Bash(node scripts/:*)"
+      "Bash(node --test:*)"
     ],
     "ask": [
       "Bash(npm publish:*)",

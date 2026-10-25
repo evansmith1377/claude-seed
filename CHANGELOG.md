@@ -110,13 +110,37 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
 - **`modern-web-guidance-plugin`** was added and then merged in this release.
   See **Breaking**.
 - **permissions-baseline (update):** new `powershell` variant. It allows
-  Pester and ScriptAnalyzer, and asks for deletes, web cmdlets,
+  Pester and ScriptAnalyzer in exact forms only (`Invoke-Pester`,
+  `Invoke-Pester -CI`, `Invoke-Pester -Output Detailed`,
+  `Invoke-ScriptAnalyzer -Path . -Recurse`), since their parameters take
+  inline code or load any module. It asks for deletes, web cmdlets,
   `Start-Process`, module install/publish and interpreters (`pwsh -Command`,
-  `Invoke-Expression`). Offer it to repos with Pester tests or `.ps1` scripts
-  in CI, and allow each such script by name. On Windows targets, offer to
-  mirror the base list as `PowerShell(...)` rules, since `Bash(...)` rules
-  don't bind the PowerShell tool. The README's interpreter rule now names `pwsh -Command` and notes that
-  `Bash` rules don't bind the PowerShell tool.
+  `Invoke-Expression`). Offer it to repos with Pester tests or
+  ScriptAnalyzer settings, and allow each `.ps1` and the CI's own Pester
+  call by exact name. The README's interpreter rule now names
+  `pwsh -Command` and notes that `Bash` rules don't bind the PowerShell tool.
+- **permissions-baseline (update):** new `powershell-tool` variant: the base
+  git/gh `allow` and `ask` rules as `PowerShell(...)`, since `Bash(...)` rules
+  don't bind the PowerShell tool. Offer it with `powershell` and to targets
+  worked on from Windows. Under it, `git switch -c` and `git checkout -b`
+  prompt, because PowerShell rules ignore case; say so in the plan.
+- **permissions-baseline (update), node:** removed `Bash(node scripts/:*)`,
+  which ran any file under `scripts/`, including one written a moment ago.
+  When updating, add one exact entry per script the target's checks run
+  (`Bash(node scripts/check-links.mjs:*)`) and record them under
+  `adaptations`.
+- **Repos seeded from an earlier commit of this release** (the lock's commit
+  falls between the `powershell` variant and the `powershell-tool` one):
+  - Replace `PowerShell(Invoke-Pester:*)` and
+    `PowerShell(Invoke-ScriptAnalyzer:*)` with the exact forms above. If the
+    user added or kept a prefix rule, it is their choice: list it and leave it.
+  - If `adaptations` shows a hand-made `PowerShell(...)` mirror of the git
+    rules, switch to `powershell-tool` and drop that adaptation line, keeping
+    any extra entries the user added.
+  - If `env.CLAUDE_CODE_USE_POWERSHELL_TOOL` is set, the lock has no key for
+    it, and `adaptations` says the seed set it, lock
+    `#env:CLAUDE_CODE_USE_POWERSHELL_TOOL` with the hash of `"1"` so removal
+    takes it out. Otherwise it is the user's: leave it unlocked.
 - **permissions-baseline (update):** `deny` adds `Read(/**/*.env)`, so
   `api.env`-style files are covered too.
 - **design-record (update):** new `gated` variant adding a "Design comes
@@ -136,6 +160,9 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
   - There is now a real § Placeholders heading.
   - The survey reports tag-pinned actions and `0days` purges.
   - Verify runs each PreToolUse hook once.
+  - Verify names more blanket-runner forms (`npx:*`, `npm.cmd`, `node:*`,
+    `node scripts/:*`, `Invoke-Pester:*`). Check the merged `allow` against
+    them on update too.
 - **session-start-node (update):** skips the install when `package.json`, the
   lockfile and the Node version are unchanged (a stamp in `node_modules`), and
   retries a failed install once. Re-apply the pnpm/yarn/bun adaptation to both

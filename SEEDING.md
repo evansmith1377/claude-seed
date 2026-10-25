@@ -275,9 +275,12 @@ Before you report done:
 - Every hook referenced in `settings.json` exists and is executable. Feed each
   PreToolUse hook one harmless payload (`{"tool_input":{"command":"git status"}}`)
   and check it exits 0. A hook that blocks everything is worse than none.
-- `allow` has no blanket script runner (`npm run:*`, `pnpm run:*`, `pnpm:*`,
-  `yarn:*`, `bun run:*`, `make:*`, `pwsh:*`, `pwsh -File:*`, a wildcard script
-  path such as `./scripts/*`) that the target didn't already have.
+- `allow` has no blanket script runner that the target didn't already have:
+  a package manager or exec wrapper with a wildcard (`npm run:*`, `pnpm:*`,
+  `npx:*`, `uv run:*`, `make:*`, also as `npm.cmd`), an interpreter with a
+  wildcard script, directory or code (`node:*`, `node scripts/:*`,
+  `bash ./scripts/*`, `pwsh -File:*`, `Invoke-Pester:*`), or a wildcard
+  script path such as `./scripts/*`.
 - `git diff --stat` and `git diff --ignore-cr-at-eol --stat` agree for files
   that existed before. If they differ, you rewrote line endings; restore them.
 - If you changed `settings.json`, re-read the merged result once from the top as

@@ -30,6 +30,7 @@ CATALOG.md                human-readable catalog (generated from catalog.json; d
 CONTRIBUTING.md           how to author a capability, and the catalog schema
 bootstrap/                the user-level /seed launcher skill and its installers
 scripts/validate.mjs      consistency checks and hook tests; CI runs it
+scripts/blanket-runner.mjs invariant 8's matcher and its must-flag/must-pass cases
 .claude/skills/           skills for maintaining *this* repo (not seeded anywhere):
                           /add-capability, /harvest to find patterns in other repos,
                           and /drift-sweep to report drift in seeded repos
@@ -70,9 +71,14 @@ red CI run:
    `files/`, which may then be empty.
 7. Settings fragments are valid JSON. CLAUDE.md fragments are wrapped in
    `<!-- seed:<id> -->` … `<!-- /seed:<id> -->`.
-8. No settings fragment `allow`s a blanket script runner (`npm run:*`,
-   `pnpm:*`, `make:*`, `pwsh -File:*` and the like, in `Bash(...)` or
-   `PowerShell(...)`), because each runs any project script unprompted.
+8. No settings fragment `allow`s a blanket script runner in `Bash(...)` or
+   `PowerShell(...)`: a runner that reaches a wildcard before naming what it
+   runs (`npm run:*`, `npx:*`, `node scripts/:*`, `pwsh -File:*`), or a
+   wildcard command (`./scripts/*`, bare `Bash`), in any case or shim
+   (`npm.cmd`). Each runs any script unprompted. The cases in
+   `scripts/blanket-runner.mjs` are the spec. A variant that mirrors the
+   base's git/gh rules as `PowerShell(...)` mirrors all of them, `ask`
+   included.
 9. Shipped workflows pin every `uses:` to a full SHA with a `# vX.Y.Z` comment
    and have a top-level `permissions:` block.
 10. `requires` and `conflicts` name real capabilities, and a conflict is

@@ -14,6 +14,7 @@ import { spawnSync, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { join, relative, sep, basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { blanketRunner, MUST_FLAG, MUST_PASS } from './blanket-runner.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const capsDir = join(root, 'capabilities');
@@ -24,15 +25,12 @@ const posix = (p) => p.split(sep).join('/');
 const KINDS = ['agents', 'skill', 'prompts', 'settings', 'hook', 'claude-md', 'docs', 'github'];
 const SECTIONS = ['Purpose', 'What gets installed', 'Install notes', 'Interview', 'After install'];
 const PLACEHOLDER = /\{\{([A-Z0-9_]+)\}\}/g;
-// Blanket script runners, matched against the command inside Bash(...) / PowerShell(...).
-// pwsh with only flags and a wildcard runs any script (an exact `pwsh --version` is
-// harmless), and so does a wildcard in a script path (`./*:*`, `pwsh -File ./scripts/*`).
-const BLANKET_RUNNERS = [
-  /^(npm|pnpm|yarn|bun)(:\*| run:\*| run-script:\*| run \*)$/,
-  /^make(:\*| \*)?$/,
-  /^(\S*[\\/])?(pwsh|powershell)(\.exe)?( -ExecutionPolicy \w+| -[\w-]+)*( [^\s:]*\*[^\s:]*(:\*)?|:\*| \*)$/i,
-  /^(& |\. )?\S*[\\/][^\s:]*\*/,
-];
+// The git/gh commands in one tool's rules, lowercased (PowerShell rules ignore case), as one comparable string.
+const GIT_GH_RULE = /^(Bash|PowerShell)\(((?:git|gh) .*)\)$/i;
+const gitGh = (list, tool) => (list ?? []).map((x) => GIT_GH_RULE.exec(x)).filter((m) => m?.[1] === tool).map((m) => m[2].toLowerCase()).sort().join('\n');
+// Invariant 8: the matcher and its spec cases live in blanket-runner.mjs.
+for (const c of MUST_FLAG) if (!blanketRunner(c)) fail('scripts/blanket-runner.mjs', `misses "${c}"`);
+for (const c of MUST_PASS) if (blanketRunner(c)) fail('scripts/blanket-runner.mjs', `flags the exact rule "${c}"`);
 const TEXT = /\.(md|json|sh|ps1|txt|ya?ml|js|mjs|ts|toml)$/i;
 // A plugin delivers files/.claude as-is, so it may hold only what a plugin loads
 // the same way a copy does: agents and skills.
@@ -113,6 +111,7 @@ for (const cap of catalog.capabilities) {
   const filesDir = join(dir, 'files');
   const files = walk(filesDir);
   const rel = (p) => posix(relative(filesDir, p));
+  let baseSettings = null; // set in the JSON loop, which walks files/ before variants/
 
   // CAPABILITY.md sections, in order
   const capMd = join(dir, 'CAPABILITY.md');
@@ -203,8 +202,17 @@ for (const cap of catalog.capabilities) {
       try { json = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { fail(`${where}/${r}`, `invalid JSON: ${e.message}`); }
       // A blanket script runner lets any project script skip the prompts its commands would get.
       for (const rule of json?.permissions?.allow ?? []) {
-        const cmd = /^(?:Bash|PowerShell)\((.*)\)$/.exec(rule)?.[1];
-        if (cmd && BLANKET_RUNNERS.some((re) => re.test(cmd))) fail(`${where}/${r}`, `blanket script runner "${rule}" in allow; allow scripts by name`);
+        const m = /^(?:Bash|PowerShell)(?:\((.*)\))?$/.exec(rule); // bare `Bash` allows everything
+        if (m && blanketRunner(m[1] ?? '*')) fail(`${where}/${r}`, `blanket script runner "${rule}" in allow; allow scripts by name`);
+      }
+      if (r === 'files/.claude/settings.json') baseSettings = json;
+      // A PowerShell(...) mirror of the base git/gh rules must be whole: one missing
+      // force-form ask lets `git branch -D` through the PowerShell tool.
+      const mine = Object.fromEntries(['allow', 'ask', 'deny'].map((k) => [k, gitGh(json?.permissions?.[k], 'PowerShell')]));
+      if (variantFiles.includes(f) && baseSettings && Object.values(mine).some(Boolean)) {
+        for (const k in mine) {
+          if (mine[k] !== gitGh(baseSettings.permissions?.[k], 'Bash')) fail(`${where}/${r}`, `PowerShell git/gh ${k} rules must mirror the base Bash ones exactly`);
+        }
       }
     }
     // Shipped workflows run in repos that never reviewed them: pin every action to a
