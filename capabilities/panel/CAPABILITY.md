@@ -9,7 +9,8 @@ verdict. This is what makes several rosters more useful than one generalist.
 - `.claude/skills/panel/SKILL.md`: user-invoked as `/panel <plan|design|review|test> [target]`.
 
 ## Install notes
-The skill discovers agents at run time from `.claude/agents/`, so it works with
+The skill discovers agents at run time, copied into `.claude/agents/` or from
+a plugin (`roster-review:code-reviewer`), so it works with
 any subset of the rosters, including agents added later. If the user chose no
 rosters, don't install it. Say why.
 

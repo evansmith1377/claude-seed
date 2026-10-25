@@ -45,6 +45,16 @@ Written for the agent updating seeded repos (SEEDING.md § Updating).
 
 ### Changes
 
+- **New: plugin delivery.** `roster-planning`, `roster-design`,
+  `roster-implementation`, `roster-review`, `roster-lenses` and `panel` can be
+  enabled from this repo's `evansmith-seed` marketplace instead of copied
+  (SEEDING.md § 4 Plugin delivery). Locks gain `"delivery"`; a missing one
+  means `"copy"`. On update, offer the switch only for copies that are
+  pristine, unadapted, complete, and in a repo not used from web sessions,
+  where repo-enabled plugins don't load. Never switch without a yes.
+- **`panel`, `prompts-workflow` (`plan-feature`), `roster-lenses` (`add-lens`)
+  (update):** agents are found by name whether copied or from a plugin
+  (`roster-review:code-reviewer`). Safe to take for every repo.
 - **SEEDING.md (update): exclusive variants.** A capability with
   `"variantMode": "one"` gets a single-select variant question, installs
   `files/` (if any) plus that one variant, and always locks `variant` as a

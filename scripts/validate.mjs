@@ -4,11 +4,14 @@
 //
 //   node scripts/validate.mjs               check everything; exit 1 on any error
 //   node scripts/validate.mjs --catalog-md  also regenerate the tables in CATALOG.md
+//                                           and .claude-plugin/marketplace.json
 //
-// It also runs capabilities/*/tests/*.sh with bash, when bash is available.
+// It also runs capabilities/*/tests/*.sh with bash, and `claude plugin validate`
+// on the marketplace, when those commands are available.
 
-import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
+import { spawnSync, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { join, relative, sep, basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +34,11 @@ const BLANKET_RUNNERS = [
   /^(& |\. )?\S*[\\/][^\s:]*\*/,
 ];
 const TEXT = /\.(md|json|sh|ps1|txt|ya?ml|js|mjs|ts|toml)$/i;
+// A plugin delivers files/.claude as-is, so it may hold only what a plugin loads
+// the same way a copy does: agents and skills.
+const PLUGIN_FILE = /^\.claude\/(agents\/[^/]+\.md|skills\/[^/]+\/.+)$/;
+// Agent frontmatter a plugin agent silently ignores.
+const PLUGIN_IGNORED = /^(permissionMode|hooks|mcpServers|initialPrompt):/m;
 
 function walk(dir) {
   if (!existsSync(dir)) return [];
@@ -45,7 +53,7 @@ function frontmatter(file) {
   const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!m) return null;
   const field = (k) => m[1].match(new RegExp(`^${k}:\\s*(.*)$`, 'm'))?.[1].trim().replace(/^["']|["']$/g, '');
-  return { name: field('name'), description: field('description') };
+  return { name: field('name'), description: field('description'), raw: m[1] };
 }
 
 // ---- catalog ---------------------------------------------------------------
@@ -86,6 +94,12 @@ for (const cap of catalog.capabilities) {
     if (cap.upstream && !cap.upstream.variant) fail(where, 'variantMode "one" with upstream needs upstream.variant');
   }
   if (cap.upstream?.variant && !cap.variants?.includes(cap.upstream.variant)) fail(where, `upstream.variant "${cap.upstream.variant}" is not in variants`);
+  // A plugin is the files/ tree verbatim and all of it: nothing to fill in, adapt or choose.
+  if (cap.plugin !== undefined) {
+    if (cap.plugin !== true) fail(where, '"plugin" is either true or absent');
+    if (!['agents', 'skill'].includes(cap.kind)) fail(where, `plugin needs kind agents or skill, not "${cap.kind}"`);
+    for (const k of ['placeholders', 'variants', 'variantMode', 'upstream']) if (cap[k]) fail(where, `plugin cannot have "${k}"`);
+  }
   if (!dirs.includes(cap.id)) fail(where, `no directory capabilities/${cap.id}/`);
 }
 for (const d of dirs) if (!ids.has(d)) fail(`capabilities/${d}`, 'directory has no catalog.json entry');
@@ -154,6 +168,8 @@ for (const cap of catalog.capabilities) {
     if (exclusive && tree) for (const f of files) if (tree.has(rel(f))) fail(where, `variants/${v}/${rel(f)} shadows files/${rel(f)}`);
   }
 
+  if (cap.plugin) for (const f of files) if (!PLUGIN_FILE.test(rel(f))) fail(where, `plugin files/ may hold only .claude/agents/*.md and .claude/skills/, not ${rel(f)}`);
+
   // frontmatter on agents and skills, in files/ and every variant
   const destinations = [...files.map((f) => [rel(f), f]), ...[...trees.values()].flatMap((t) => [...t])];
   for (const [r, f] of destinations) {
@@ -165,6 +181,7 @@ for (const cap of catalog.capabilities) {
       else {
         if (fm.name !== stem) fail(at, `name "${fm.name}" must equal "${stem}"`);
         if (!fm.description) fail(at, 'missing description');
+        if (cap.plugin && PLUGIN_IGNORED.test(fm.raw)) fail(at, 'plugin agents ignore permissionMode, hooks, mcpServers and initialPrompt');
       }
     }
     const sk = r.match(/^\.claude\/skills\/([^/]+)\/SKILL\.md$/);
@@ -264,7 +281,7 @@ function catalogTables() {
       if (!caps.length) return '';
       const rows = caps.map((c) => {
         const members = c.members ? c.members.map((m) => `\`${m.id}\``).join(', ') : '—';
-        const extra = [c.variants && `${c.variantMode === 'one' ? 'one of' : 'variants'}: ${c.variants.join(', ')}`, c.upstream && `vendored: ${c.upstream.repo}`].filter(Boolean).join('; ');
+        const extra = [c.variants && `${c.variantMode === 'one' ? 'one of' : 'variants'}: ${c.variants.join(', ')}`, c.upstream && `vendored: ${c.upstream.repo}`, c.plugin && 'also a plugin'].filter(Boolean).join('; ');
         return `| [\`${c.id}\`](capabilities/${c.id}/CAPABILITY.md) | ${c.summary}${extra ? ` *(${extra})*` : ''} | ${members} |`;
       });
       return `### ${g}\n\n| Capability | What it does | Members |\n|---|---|---|\n${rows.join('\n')}\n`;
@@ -273,17 +290,49 @@ function catalogTables() {
     .join('\n');
 }
 
+// Generated files are rewritten under --catalog-md and must already match otherwise.
+const regenerate = process.argv.includes('--catalog-md');
+function generated(file, wanted) {
+  if (existsSync(file) && readFileSync(file, 'utf8') === wanted) return;
+  if (!regenerate) return fail(posix(relative(root, file)), 'out of date with catalog.json; run node scripts/validate.mjs --catalog-md');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, wanted);
+}
+
 const catalogMd = join(root, 'CATALOG.md');
 const current = existsSync(catalogMd) ? readFileSync(catalogMd, 'utf8') : '';
 const s = current.indexOf(START), e = current.indexOf(END);
 if (s < 0 || e < s) fail('CATALOG.md', `missing ${START} … ${END} markers`);
 else {
-  const regenerated = `${current.slice(0, s + START.length)}\n\n${catalogTables()}\n${current.slice(e)}`;
-  if (process.argv.includes('--catalog-md')) {
-    if (regenerated !== current) writeFileSync(catalogMd, regenerated);
-    console.log('CATALOG.md regenerated.');
-  } else if (regenerated !== current) {
-    fail('CATALOG.md', 'out of date with catalog.json; run node scripts/validate.mjs --catalog-md');
+  generated(catalogMd, `${current.slice(0, s + START.length)}\n\n${catalogTables()}\n${current.slice(e)}`);
+  if (regenerate) console.log('CATALOG.md regenerated.');
+}
+
+// ---- marketplace -----------------------------------------------------------
+
+// Generated, like CATALOG.md: each plugin is a capability's files/.claude, so the
+// catalog is the only place a plugin is declared.
+const plugins = catalog.capabilities.filter((c) => c.plugin);
+// A marketplace left behind would keep serving plugins the catalog dropped.
+if (!plugins.length && existsSync(join(root, '.claude-plugin', 'marketplace.json'))) fail('.claude-plugin/marketplace.json', 'no capability has "plugin": true; delete it');
+if (plugins.length) {
+  if (!(catalog.marketplace?.name && catalog.marketplace.owner?.name)) fail('catalog', 'plugin capabilities need marketplace.name and marketplace.owner.name');
+  generated(join(root, '.claude-plugin', 'marketplace.json'), `${JSON.stringify({
+    ...catalog.marketplace,
+    plugins: plugins.map((c) => ({ name: c.id, source: `./capabilities/${c.id}/files/.claude`, description: c.summary, category: c.group })),
+  }, null, 2)}\n`);
+
+  // The CLI knows the manifest schema better than we do; use it when it's here.
+  // A marketplace run doesn't open plugin directories, so each plugin gets its own.
+  // A missing or too-old CLI is a warning: CI has none, so it can't be the gate.
+  const probe = spawnSync('claude', ['plugin', 'validate', '--help'], { encoding: 'utf8' });
+  if (probe.error || !probe.stdout?.includes('--strict')) {
+    console.warn('! claude missing or without `plugin validate --strict`; skipped it.');
+  } else {
+    const run = promisify(execFile);
+    const targets = ['.', ...plugins.map((c) => `capabilities/${c.id}/files/.claude`)];
+    await Promise.all(targets.map((t) => run('claude', ['plugin', 'validate', t, '--strict'], { cwd: root })
+      .catch((e) => fail(`claude plugin validate ${t}`, `${e.stdout ?? ''}${e.stderr ?? ''}`.trim() || e.message))));
   }
 }
 

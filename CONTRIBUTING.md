@@ -82,6 +82,7 @@ What the user should know or do: how to invoke it, a session restart, etc.
   ],
   "variants": ["node"],            // optional; each needs variants/<name>/
   "variantMode": "one",            // optional; exactly one variant is installed (see §1)
+  "plugin": true,                  // optional; also offered as a plugin (see below)
   "placeholders": ["TEST_COMMAND"],// optional; every {{TOKEN}} used in files/ and variants/
   "requires": ["other-id"],        // optional; installed together
   "conflicts": ["other-id"],       // optional; alternatives, never installed together (list it on both)
@@ -92,6 +93,20 @@ What the user should know or do: how to invoke it, a session restart, etc.
 `upstream.variant` names the variant that holds the vendored tree, when only
 one does. The placeholder scan and the LICENSE check then apply to that
 variant alone. Without it, the whole capability counts as vendored.
+
+`"plugin": true` publishes `files/.claude` as a plugin of the same name in
+`.claude-plugin/marketplace.json`, which `node scripts/validate.mjs
+--catalog-md` generates from the catalog's top-level `marketplace` (name,
+description, owner) and each plugin entry. Set it only when a copy would need no adapting: kind
+`agents` or `skill`, no placeholders, variants or upstream, nothing under
+`files/` except `.claude/agents/*.md` and `.claude/skills/`, and no
+`permissionMode`, `hooks`, `mcpServers` or `initialPrompt` in agent
+frontmatter, which plugin agents ignore. The plugin name is the `id`, so it is
+as permanent as the `id`: renaming it or removing `"plugin": true` is a
+**Breaking** CHANGELOG entry plus a `renames` entry in the catalog's
+`marketplace` block (`"old": "new"`, or `"old": null` when withdrawn), which
+the generated marketplace carries. Skills that list agents must also find them by their
+plugin name (`roster-review:code-reviewer`).
 
 Member `paths` are relative to `files/`. A path ending in `/` means the whole
 directory.

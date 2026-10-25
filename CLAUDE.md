@@ -26,6 +26,7 @@ capabilities/<id>/
   tests/*.sh              optional; hook tests, run by validate.mjs (never copied to targets)
 SEEDING.md                the install/update/remove procedure, written for the target-side agent
 CATALOG.md                human-readable catalog (generated from catalog.json; do not hand-edit tables)
+.claude-plugin/           marketplace.json: "plugin": true capabilities as plugins (generated; do not hand-edit)
 CONTRIBUTING.md           how to author a capability, and the catalog schema
 bootstrap/                the user-level /seed launcher skill and its installers
 scripts/validate.mjs      consistency checks and hook tests; CI runs it
@@ -38,7 +39,7 @@ scripts/validate.mjs      consistency checks and hook tests; CI runs it
 
 ```sh
 node scripts/validate.mjs          # all consistency checks and hook tests. Run before every commit.
-node scripts/validate.mjs --catalog-md   # regenerate the tables in CATALOG.md from catalog.json
+node scripts/validate.mjs --catalog-md   # regenerate CATALOG.md tables and marketplace.json from catalog.json
 ```
 
 Node 20+ and no dependencies. There is no `npm install`, and that is deliberate.
@@ -77,6 +78,11 @@ red CI run:
 10. `requires` and `conflicts` name real capabilities, and a conflict is
     listed on both sides. Every `capabilities/*/tests/*.sh` passes (skipped
     with a warning when bash is missing locally; CI always runs them).
+11. A `"plugin": true` capability is plain agents and skills (CONTRIBUTING.md
+    §4), because a plugin can't be adapted per repo. `marketplace.json` matches
+    the catalog, and `claude plugin validate --strict` passes on it and on
+    each plugin (skipped with a warning when `claude` is missing or too old,
+    as in CI, so the catalog checks are the gate there).
 
 ## Writing capabilities
 
@@ -120,7 +126,10 @@ means:
 - **Renames are breaking.** Renaming a capability `id`, a member `id`, or a
   destination path strands the old files in seeded repos. If a rename is worth
   it, add a `CHANGELOG.md` entry under **Breaking** that says what an updating
-  agent should do with the old path.
+  agent should do with the old path. A plugin capability's `id` is also its
+  plugin name in users' `enabledPlugins`, so renaming it or dropping
+  `"plugin": true` is Breaking too: add a `renames` entry (old name → new, or
+  `null`) to the catalog's `marketplace` block.
 - **Every user-visible change gets a `CHANGELOG.md` line.** The updating agent
   reads it to explain what changed, so write it for that audience.
 

@@ -31,7 +31,8 @@ From the request and the repo, settle on:
   give up or stop trusting the product.
 
 If any of these can't be found in the repo, ask the user once, with your best
-guesses as options. First list `.claude/agents/`: if a `lens-*` agent or a
+guesses as options. First list your agents (`.claude/agents/` and plugin
+agents such as `roster-review:security-reviewer`): if a `lens-*` agent or a
 generic reviewer (security, accessibility) already covers this, offer to
 extend it or narrow the new lens to the domain-specific angle.
 

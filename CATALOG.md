@@ -13,13 +13,13 @@ The tables below are generated from `catalog.json` by
 
 | Capability | What it does | Members |
 |---|---|---|
-| [`roster-planning`](capabilities/roster-planning/CAPABILITY.md) | Product manager and software architect agents that turn a vague ask into scoped requirements and a design with trade-offs before any code is written. | `product-manager`, `software-architect` |
-| [`roster-design`](capabilities/roster-design/CAPABILITY.md) | UX designer, visual designer, accessibility specialist and content designer agents for critiquing and specifying user-facing work. | `ux-designer`, `visual-designer`, `accessibility-specialist`, `content-designer` |
-| [`roster-implementation`](capabilities/roster-implementation/CAPABILITY.md) | Frontend, backend, data and platform engineer agents that implement scoped tasks in their area, following the repo's conventions. | `frontend-engineer`, `backend-engineer`, `data-engineer`, `platform-engineer` |
-| [`roster-review`](capabilities/roster-review/CAPABILITY.md) | Correctness, security, performance and maintainability reviewers. Read-only; each reports ranked, evidenced findings on a diff or a path. | `code-reviewer`, `security-reviewer`, `performance-reviewer`, `maintainability-reviewer` |
+| [`roster-planning`](capabilities/roster-planning/CAPABILITY.md) | Product manager and software architect agents that turn a vague ask into scoped requirements and a design with trade-offs before any code is written. *(also a plugin)* | `product-manager`, `software-architect` |
+| [`roster-design`](capabilities/roster-design/CAPABILITY.md) | UX designer, visual designer, accessibility specialist and content designer agents for critiquing and specifying user-facing work. *(also a plugin)* | `ux-designer`, `visual-designer`, `accessibility-specialist`, `content-designer` |
+| [`roster-implementation`](capabilities/roster-implementation/CAPABILITY.md) | Frontend, backend, data and platform engineer agents that implement scoped tasks in their area, following the repo's conventions. *(also a plugin)* | `frontend-engineer`, `backend-engineer`, `data-engineer`, `platform-engineer` |
+| [`roster-review`](capabilities/roster-review/CAPABILITY.md) | Correctness, security, performance and maintainability reviewers. Read-only; each reports ranked, evidenced findings on a diff or a path. *(also a plugin)* | `code-reviewer`, `security-reviewer`, `performance-reviewer`, `maintainability-reviewer` |
 | [`roster-testing`](capabilities/roster-testing/CAPABILITY.md) | Test engineer (unit/integration), end-to-end test engineer, and exploratory QA agent that hunts edge cases and writes reproducible bug reports. | `test-engineer`, `e2e-test-engineer`, `qa-explorer` |
-| [`roster-lenses`](capabilities/roster-lenses/CAPABILITY.md) | /add-lens writes read-only agents that review changes as this repo's domain experts, personas and invariant owners, each returning approve / approve-with-changes / block with evidence. /panel lenses convenes them. | `add-lens` |
-| [`panel`](capabilities/panel/CAPABILITY.md) | A /panel command that runs the installed roster agents for a stage (plan, design, review, test) in parallel and merges their output into one ranked, de-duplicated result. | — |
+| [`roster-lenses`](capabilities/roster-lenses/CAPABILITY.md) | /add-lens writes read-only agents that review changes as this repo's domain experts, personas and invariant owners, each returning approve / approve-with-changes / block with evidence. /panel lenses convenes them. *(also a plugin)* | `add-lens` |
+| [`panel`](capabilities/panel/CAPABILITY.md) | A /panel command that runs the installed roster agents for a stage (plan, design, review, test) in parallel and merges their output into one ranked, de-duplicated result. *(also a plugin)* | — |
 
 ### Skills
 
