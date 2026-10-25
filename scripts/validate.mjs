@@ -313,6 +313,8 @@ else {
 // Generated, like CATALOG.md: each plugin is a capability's files/.claude, so the
 // catalog is the only place a plugin is declared.
 const plugins = catalog.capabilities.filter((c) => c.plugin);
+// A marketplace left behind would keep serving plugins the catalog dropped.
+if (!plugins.length && existsSync(join(root, '.claude-plugin', 'marketplace.json'))) fail('.claude-plugin/marketplace.json', 'no capability has "plugin": true; delete it');
 if (plugins.length) {
   if (!(catalog.marketplace?.name && catalog.marketplace.owner?.name)) fail('catalog', 'plugin capabilities need marketplace.name and marketplace.owner.name');
   generated(join(root, '.claude-plugin', 'marketplace.json'), `${JSON.stringify({

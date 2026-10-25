@@ -102,7 +102,10 @@ description, owner) and each plugin entry. Set it only when a copy would need no
 `files/` except `.claude/agents/*.md` and `.claude/skills/`, and no
 `permissionMode`, `hooks`, `mcpServers` or `initialPrompt` in agent
 frontmatter, which plugin agents ignore. The plugin name is the `id`, so it is
-as permanent as the `id`. Skills that list agents must also find them by their
+as permanent as the `id`: renaming it or removing `"plugin": true` is a
+**Breaking** CHANGELOG entry plus a `renames` entry in the catalog's
+`marketplace` block (`"old": "new"`, or `"old": null` when withdrawn), which
+the generated marketplace carries. Skills that list agents must also find them by their
 plugin name (`roster-review:code-reviewer`).
 
 Member `paths` are relative to `files/`. A path ending in `/` means the whole

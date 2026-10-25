@@ -126,7 +126,10 @@ means:
 - **Renames are breaking.** Renaming a capability `id`, a member `id`, or a
   destination path strands the old files in seeded repos. If a rename is worth
   it, add a `CHANGELOG.md` entry under **Breaking** that says what an updating
-  agent should do with the old path.
+  agent should do with the old path. A plugin capability's `id` is also its
+  plugin name in users' `enabledPlugins`, so renaming it or dropping
+  `"plugin": true` is Breaking too: add a `renames` entry (old name → new, or
+  `null`) to the catalog's `marketplace` block.
 - **Every user-visible change gets a `CHANGELOG.md` line.** The updating agent
   reads it to explain what changed, so write it for that audience.
 
