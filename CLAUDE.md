@@ -72,13 +72,10 @@ red CI run:
 7. Settings fragments are valid JSON. CLAUDE.md fragments are wrapped in
    `<!-- seed:<id> -->` … `<!-- /seed:<id> -->`.
 8. No settings fragment `allow`s a blanket script runner in `Bash(...)` or
-   `PowerShell(...)`, because each runs any script unprompted. That is a
-   runner (package manager, exec wrapper, interpreter, `Invoke-Pester`…)
-   that reaches a wildcard before naming what it runs (`npm run:*`,
-   `pnpm --filter web run:*`, `npx:*`, `node:*`, `node scripts/:*`,
-   `pwsh -File:*`), or a wildcard command (`./scripts/*`, bare `Bash`). Case,
-   paths and `.cmd`/`.exe` shims don't change the verdict. Exact rules
-   (`pwsh --version`) and named scripts pass. The cases in
+   `PowerShell(...)`: a runner that reaches a wildcard before naming what it
+   runs (`npm run:*`, `npx:*`, `node scripts/:*`, `pwsh -File:*`), or a
+   wildcard command (`./scripts/*`, bare `Bash`), in any case or shim
+   (`npm.cmd`). Each runs any script unprompted. The cases in
    `scripts/blanket-runner.mjs` are the spec. A variant that mirrors the
    base's git/gh rules as `PowerShell(...)` mirrors all of them, `ask`
    included.

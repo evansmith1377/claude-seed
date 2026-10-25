@@ -25,6 +25,9 @@ const posix = (p) => p.split(sep).join('/');
 const KINDS = ['agents', 'skill', 'prompts', 'settings', 'hook', 'claude-md', 'docs', 'github'];
 const SECTIONS = ['Purpose', 'What gets installed', 'Install notes', 'Interview', 'After install'];
 const PLACEHOLDER = /\{\{([A-Z0-9_]+)\}\}/g;
+// The git/gh commands in one tool's rules, lowercased (PowerShell rules ignore case), as one comparable string.
+const GIT_GH_RULE = /^(Bash|PowerShell)\(((?:git|gh) .*)\)$/i;
+const gitGh = (list, tool) => (list ?? []).map((x) => GIT_GH_RULE.exec(x)).filter((m) => m?.[1] === tool).map((m) => m[2].toLowerCase()).sort().join('\n');
 // Invariant 8: the matcher and its spec cases live in blanket-runner.mjs.
 for (const c of MUST_FLAG) if (!blanketRunner(c)) fail('scripts/blanket-runner.mjs', `misses "${c}"`);
 for (const c of MUST_PASS) if (blanketRunner(c)) fail('scripts/blanket-runner.mjs', `flags the exact rule "${c}"`);
@@ -108,8 +111,7 @@ for (const cap of catalog.capabilities) {
   const filesDir = join(dir, 'files');
   const files = walk(filesDir);
   const rel = (p) => posix(relative(filesDir, p));
-  let baseSettings = null; // invalid JSON is reported below
-  try { baseSettings = JSON.parse(readFileSync(join(filesDir, '.claude', 'settings.json'), 'utf8')); } catch {}
+  let baseSettings = null; // set in the JSON loop, which walks files/ before variants/
 
   // CAPABILITY.md sections, in order
   const capMd = join(dir, 'CAPABILITY.md');
@@ -200,16 +202,16 @@ for (const cap of catalog.capabilities) {
       try { json = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { fail(`${where}/${r}`, `invalid JSON: ${e.message}`); }
       // A blanket script runner lets any project script skip the prompts its commands would get.
       for (const rule of json?.permissions?.allow ?? []) {
-        const cmd = /^(?:Bash|PowerShell)$/.test(rule) ? '*' : /^(?:Bash|PowerShell)\((.*)\)$/.exec(rule)?.[1];
-        if (cmd && blanketRunner(cmd)) fail(`${where}/${r}`, `blanket script runner "${rule}" in allow; allow scripts by name`);
+        const m = /^(?:Bash|PowerShell)(?:\((.*)\))?$/.exec(rule); // bare `Bash` allows everything
+        if (m && blanketRunner(m[1] ?? '*')) fail(`${where}/${r}`, `blanket script runner "${rule}" in allow; allow scripts by name`);
       }
+      if (r === 'files/.claude/settings.json') baseSettings = json;
       // A PowerShell(...) mirror of the base git/gh rules must be whole: one missing
       // force-form ask lets `git branch -D` through the PowerShell tool.
-      // PowerShell rules ignore case, so compare lowercased.
-      const gitGh = (list, tool) => (list ?? []).map((x) => new RegExp(`^${tool}\\(((?:git|gh) .*)\\)$`, 'i').exec(x)?.[1].toLowerCase()).filter(Boolean).sort().join('\n');
-      if (variantFiles.includes(f) && baseSettings && gitGh(Object.values(json?.permissions ?? {}).flat(), 'PowerShell')) {
-        for (const k of ['allow', 'ask', 'deny']) {
-          if (gitGh(json.permissions[k], 'PowerShell') !== gitGh(baseSettings.permissions?.[k], 'Bash')) fail(`${where}/${r}`, `PowerShell git/gh ${k} rules must mirror the base Bash ones exactly`);
+      const mine = Object.fromEntries(['allow', 'ask', 'deny'].map((k) => [k, gitGh(json?.permissions?.[k], 'PowerShell')]));
+      if (variantFiles.includes(f) && baseSettings && Object.values(mine).some(Boolean)) {
+        for (const k in mine) {
+          if (mine[k] !== gitGh(baseSettings.permissions?.[k], 'Bash')) fail(`${where}/${r}`, `PowerShell git/gh ${k} rules must mirror the base Bash ones exactly`);
         }
       }
     }

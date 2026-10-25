@@ -63,15 +63,12 @@ always asks. Secrets are denied. The reasoning ships with it, in
 - **A Bash deny turns the PowerShell tool off.** On Windows with Git Bash, any
   `Bash(...)` deny silently disables it unless a settings file also has a
   scoped `PowerShell(...)` rule or sets `env.CLAUDE_CODE_USE_POWERSHELL_TOOL`
-  to `"1"`. `powershell-tool` and `powershell` both ship scoped rules, so
-  with either one nothing more is needed. If you add a Bash deny without
-  them, set the env var, say so in the plan, and lock it as
-  `.claude/settings.json#env:CLAUDE_CODE_USE_POWERSHELL_TOOL` (the hash of
-  `"1"`), so removal takes it out with the deny. If the target already set
-  it, it is theirs, so don't lock it. Either way, the tool that comes back on
-  isn't bound by `Bash(...)` denies: add a `PowerShell(...)` deny for each
-  (cmdlet name, which covers its aliases), or list the ones that won't apply
-  in the plan.
+  to `"1"`. `powershell-tool` and `powershell` ship scoped rules, so either
+  one is enough. Without them, set the env var, say so in the plan, and lock
+  `#env:CLAUDE_CODE_USE_POWERSHELL_TOOL` so removal takes it out (one the
+  target set is theirs: don't lock it). Either way, `Bash(...)` denies don't
+  bind the tool that comes back on: mirror each as a `PowerShell(...)` deny on
+  the cmdlet name, or list in the plan the ones that won't apply.
 - **The `powershell` pack's interpreter asks are best-effort.** `pwsh` accepts
   abbreviated flags (`-enc`, `-nop`) in any order, so no prefix list is
   complete. The boundary is that nothing allows `pwsh` broadly, so unlisted
@@ -82,9 +79,7 @@ always asks. Secrets are denied. The reasoning ships with it, in
   (`-Container (New-PesterContainer -ScriptBlock {…})`, or a `-Configuration`
   hashtable), and ScriptAnalyzer's `-CustomRulePath` imports any module and
   `-SaveDscDependency` downloads from the Gallery. A prefix rule would make
-  either one an interpreter. The exact forms still run repo code (tests, and
-  any rule modules the repo's analyzer settings name), the same trust as
-  `pytest`. Add the target's CI invocation as an exact rule,
+  either one an interpreter. Add the target's CI invocation as an exact rule,
   such as `PowerShell(Invoke-Pester -Path ./tests -CI)`, unless it takes
   inline code or a path outside the repo. From the Bash tool, `pwsh -Command`
   always asks, so if CI wraps the call in a script, allow that script by name.
