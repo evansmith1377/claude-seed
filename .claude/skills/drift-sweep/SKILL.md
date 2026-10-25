@@ -97,12 +97,15 @@ git diff <commit> origin/main -- catalog.json     # count only hunks inside its 
 
 Report how far behind it is and which **of its own capabilities** changed,
 each with its `CHANGELOG.md` line. Suggest `/seed update` only when one did.
+A `"delivery": "plugin"` entry doesn't count toward that: list its changes,
+but they arrive with `/plugin marketplace update evansmith-seed`.
 New capabilities it might want go in an aside. An unknown or off-main commit
 is a finding of its own, since `/seed update` diffs from it.
 
 ### 3b. Locally edited seeded files
 
-Skip lock `files` keys containing `#` and keys whose destination SEEDING.md
+Skip the `generated` map (those files are the repo's by design), lock `files`
+keys containing `#`, and keys whose destination SEEDING.md
 §4 installs by **Insert section** or **Merge YAML**. Those hash only the part
 the capability owns (§6), so leave them to `/seed update`. For the rest,
 compare `sha256:` + `git show origin/HEAD:<path> | sha256sum` with the lock,

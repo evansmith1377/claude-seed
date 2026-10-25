@@ -16,7 +16,7 @@ stage that convenes them all.
 ## Install notes
 - **Generate the starting lenses during the seed.** Survey for the domain
   (spec and PRD docs, persona docs, stated invariants, PR checklists), then
-  propose three to six lenses in the interview. Run the `/add-lens` procedure
+  propose the three or four strongest lenses in the interview. Run the `/add-lens` procedure
   for each one chosen, and record them under `generated` (SEEDING.md §6).
   Their naming pattern is `.claude/agents/lens-*.md`.
 - Don't propose a lens that duplicates an installed generic reviewer (security,

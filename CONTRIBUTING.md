@@ -12,7 +12,7 @@ step-by-step. `CLAUDE.md` § *Writing capabilities* sets the quality bar.
 | `prompts` | `.claude/skills/<name>/` with `disable-model-invocation: true` | /adr, /handoff |
 | `settings` | `.claude/settings.json` (merged) | permission baseline |
 | `hook` | `.claude/hooks/*` + a `settings.json` registration | session-start-node |
-| `claude-md` | a marked section in `CLAUDE.md` / `AGENTS.md` | house style |
+| `claude-md` | a marked section in `CLAUDE.md` / `AGENTS.md` / `.claude/README.md` | house style |
 | `docs` | `docs/…` | design record |
 | `github` | `.github/…` (workflows, dependabot, templates) | github-hygiene |
 
@@ -56,7 +56,10 @@ Each destination path and one line on what it is. Note members/variants.
 ## Install notes
 Instructions for the seeding agent that SEEDING.md's defaults don't cover:
 how to fill a placeholder, what to adapt for an unusual stack, prerequisites to
-check. Write "None beyond the defaults." if there are none.
+check. If the capability writes files at seed time instead of copying them,
+say so and give their naming pattern (`.claude/agents/lens-*.md`). Do the same
+for copied skeletons the project then owns (`docs/PLAN.md`). SEEDING.md locks
+both under `generated`. Write "None beyond the defaults." if there are none.
 
 ## Interview
 Questions only the user can answer, each with the options you'd offer and
@@ -69,14 +72,17 @@ What the user should know or do: how to invoke it, a session restart, etc.
 
 ## 4. Add the catalog entry
 
+Every field is shown for reference; they don't all combine (see `variantMode`
+in §1 and `plugin` below).
+
 ```jsonc
 {
-  "id": "roster-example",          // = directory name
-  "group": "Rosters",              // one of catalog.groups
-  "kind": "agents",                // see table above
-  "title": "Example roster",       // short; shown as the option label
-  "summary": "…",                  // one or two sentences; shown as the option description
-  "recommendWhen": "…",            // heuristic the seeding agent applies to its survey
+  "id": "roster-example",          // required; = directory name
+  "group": "Rosters",              // required; one of catalog.groups
+  "kind": "agents",                // required; see table above
+  "title": "Example roster",       // required; short; shown as the option label
+  "summary": "…",                  // required; one or two sentences; shown as the option description
+  "recommendWhen": "…",            // required; heuristic the seeding agent applies to its survey
   "members": [                     // optional
     { "id": "example-agent", "paths": [".claude/agents/example-agent.md"] }
   ],
@@ -168,13 +174,15 @@ expands to what the user typed after the command.
 ## 7. Check and record
 
 ```sh
+node scripts/validate.mjs --catalog-md   # regenerate first: a stale CATALOG.md fails the check
 node scripts/validate.mjs
-node scripts/validate.mjs --catalog-md
 ```
 
 Add a `CHANGELOG.md` line. Then dry-run a seed into a scratch repo
-(`git init /tmp/x`, open a session there, `/seed`) and read what landed as if
-you were its owner.
+(`git init /tmp/x`, open a session there) and say "seed this repo from
+claude-seed at `<path to this checkout>`". Plain `/seed` uses the cache's
+`main`, which doesn't have your change. Read what landed as if you were its
+owner.
 
 ## Re-vendoring upstream content
 

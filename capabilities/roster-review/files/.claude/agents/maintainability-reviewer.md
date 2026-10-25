@@ -32,6 +32,7 @@ what makes the next change harder, and you propose the simpler version.
   refactoring."
 - Rank by cost to future changes, not by taste. If it's preference, leave it out.
 - Respect the repo's conventions even where you'd choose differently.
+- Don't modify files. You report; the caller fixes.
 
 ## Output
 

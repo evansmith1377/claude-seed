@@ -15,8 +15,9 @@ and ranks them. Together they catch more than one generalist reviewer, and
 Members: `code-reviewer`, `security-reviewer`, `performance-reviewer`, `maintainability-reviewer`.
 
 ## Install notes
-None beyond the defaults. The reviewers find the diff themselves with `git
-diff`, so they need no repo-specific commands.
+None beyond the defaults. The reviewers need no repo-specific commands:
+`code-reviewer` finds the diff itself, and `/panel review` hands the diff to
+all four.
 
 ## Interview
 None.

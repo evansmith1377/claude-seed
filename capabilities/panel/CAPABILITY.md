@@ -6,7 +6,7 @@ verifies, de-duplicates, and ranks their output into a single result with a
 verdict. This is what makes several rosters more useful than one generalist.
 
 ## What gets installed
-- `.claude/skills/panel/SKILL.md`: user-invoked as `/panel <plan|design|review|test> [target]`.
+- `.claude/skills/panel/SKILL.md`: user-invoked as `/panel <plan|design|review|test|lenses> [target]`.
 
 ## Install notes
 The skill discovers agents at run time, copied into `.claude/agents/` or from
@@ -19,4 +19,5 @@ None.
 
 ## After install
 `/panel review` before a PR, `/panel design` on UI work, `/panel plan <feature>`
-to scope something new, and `/panel test` after implementing.
+to scope something new, `/panel test` after implementing, and `/panel lenses`
+to run every `lens-*` agent from roster-lenses.

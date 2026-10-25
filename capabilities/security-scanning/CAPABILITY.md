@@ -3,17 +3,16 @@
 ## Purpose
 Security checks on every PR that stay inside each tool's licence and the
 repo's GitHub plan. CodeQL and dependency review skip themselves where they
-aren't allowed, which includes user-owned private repos. A gitleaks history
-scan runs everywhere, and so does a package audit for Node and .NET repos.
+aren't allowed, which includes user-owned private repos. A gitleaks secret
+scan runs on any repo, and so does a package audit for Node and .NET repos
+(other stacks get none).
 
 ## What gets installed
 - `.github/workflows/codeql.yml`: CodeQL (`security-extended`) behind a licence gate job, uploading to code scanning. Member `codeql`.
 - `.github/workflows/dependency-review.yml`: fails a PR that adds a vulnerable dependency. Member `dependency-review`.
-- `.github/workflows/secret-scan.yml`: gitleaks over the full history, from the checksum-verified binary. Member `secret-scan`.
+- `.github/workflows/secret-scan.yml`: gitleaks over each PR's or push's new commits (the whole history on a manual run or a new branch), from the checksum-verified binary. Member `secret-scan`.
 - `.github/workflows/audit-npm.yml`: `npm audit --omit=dev`. Member `npm-audit`.
 - `.github/workflows/audit-nuget.yml`: vulnerable direct and transitive NuGet packages. Uses `{{DOTNET_MAJOR}}` and `{{SOLUTION_PATH}}`. Member `nuget-audit`.
-
-Members: `codeql`, `dependency-review`, `secret-scan`, `npm-audit`, `nuget-audit`.
 
 ## Install notes
 - **Audits follow the survey.** Keep `npm-audit` for a `package.json` and
@@ -42,9 +41,10 @@ Members: `codeql`, `dependency-review`, `secret-scan`, `npm-audit`, `nuget-audit
 - **CodeQL matrix.** After `actions`, add one `include` entry per language
   the survey finds:
   - `build-mode: none` works for `javascript-typescript`, `python`, `ruby`,
-    `csharp` and Java-only `java-kotlin`.
-  - Use `autobuild` for `go`, for `java-kotlin` with Kotlin sources, and for
-    `c-cpp`, or use `manual` with build steps between `init` and `analyze`.
+    `rust`, `csharp`, `c-cpp` and Java-only `java-kotlin`.
+  - Use `autobuild` for `go` and for `java-kotlin` with Kotlin sources (with
+    `none`, Kotlin is skipped), or `manual` with build steps between `init`
+    and `analyze`.
   - `swift` needs `autobuild` or `manual` on a `macos-*` runner. Put it in
     its own job.
 

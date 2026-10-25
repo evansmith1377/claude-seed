@@ -39,7 +39,7 @@ The tables below are generated from `catalog.json` by
 | Capability | What it does | Members |
 |---|---|---|
 | [`permissions-baseline`](capabilities/permissions-baseline/CAPABILITY.md) | A considered settings.json allow/ask list: inspecting, building, testing and local git run unprompted; publishing, history rewrites, deletes, network and general-purpose interpreters always ask. Stack packs for Node, .NET, Python and PowerShell, and a PowerShell-tool mirror of the git/gh rules for Windows. *(variants: node, dotnet, python, powershell, powershell-tool)* | — |
-| [`guard-secrets`](capabilities/guard-secrets/CAPABILITY.md) | Refuses shell commands that name a secret file (.env, *.env, keys, certificates), which the Read denies can't stop, and tells Claude to ask the user to run them. Bash-only, tested, no jq. | — |
+| [`guard-secrets`](capabilities/guard-secrets/CAPABILITY.md) | Refuses shell commands that name a secret file (.env, *.env, keys, certificates), which the Read denies can't stop, and tells Claude to ask the user to run them. Guards the Bash and PowerShell tools; written in bash, tested, no jq. | — |
 | [`session-start-node`](capabilities/session-start-node/CAPABILITY.md) | Puts Claude Code on the web sessions on the Node major .nvmrc names and installs dependencies, asserting the result instead of trusting exit codes. No-op on a developer machine. | — |
 | [`session-start-dotnet`](capabilities/session-start-dotnet/CAPABILITY.md) | Installs the project's .NET SDK major in Claude Code on the web sessions (through apt, since the dotnet-install CDN is blocked), restores the solution and asserts the SDK, with optional HTTPS dev-cert trust. No-op on a developer machine. | — |
 
@@ -49,7 +49,7 @@ The tables below are generated from `catalog.json` by
 |---|---|---|
 | [`github-hygiene`](capabilities/github-hygiene/CAPABILITY.md) | A safe artifact purge (7-day TTL, SHA-pinned), grouped Dependabot for actions and packages, a PR template that asks how the change was verified, CLAUDE.md rules for editing workflows (SHA pins, least-privilege tokens, dispatch-based releases), and an importable default-branch ruleset (squash only, resolved threads, a required check, no force pushes or deletion). | `artifact-purge`, `dependabot`, `pr-template`, `workflow-conventions`, `ruleset` |
 | [`claude-github-action`](capabilities/claude-github-action/CAPABILITY.md) | @claude in issues and PR comments hands Claude the task, and each ready PR gets one code-review-plugin pass that posts only high-confidence findings. Actions SHA-pinned (the review plugin tracks upstream), read-only GITHUB_TOKEN (the Claude GitHub App does the writing), bots refused by default. | `mentions`, `auto-review` |
-| [`security-scanning`](capabilities/security-scanning/CAPABILITY.md) | CodeQL and dependency review that skip themselves where their terms or the repo's plan don't allow them (such as user-owned private repos), plus a gitleaks history scan and an npm or NuGet audit that run everywhere. | `codeql`, `dependency-review`, `secret-scan`, `npm-audit`, `nuget-audit` |
+| [`security-scanning`](capabilities/security-scanning/CAPABILITY.md) | CodeQL and dependency review that skip themselves where their terms or the repo's plan don't allow them (such as user-owned private repos), plus a gitleaks scan of each push's new commits and an npm or NuGet audit, which run on any repo. | `codeql`, `dependency-review`, `secret-scan`, `npm-audit`, `nuget-audit` |
 
 ### Docs
 
@@ -70,6 +70,7 @@ The tables below are generated from `catalog.json` by
 | Build | frontend, backend, data, platform | Delegating a scoped step from a plan |
 | Review | correctness, security, performance, maintainability | `/panel review` before a PR, or `/ship-check` |
 | Test | test, e2e, exploratory QA | `/panel test` after implementing |
+| Lenses | `lens-*` agents written by `/add-lens` | `/panel lenses` on a diff or plan |
 
 Advisers and reviewers are read-only. Implementers and test writers edit code.
 `/panel` runs any stage's installed members in parallel and merges their output

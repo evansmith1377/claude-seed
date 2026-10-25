@@ -14,8 +14,6 @@ dispatch-based releases) that an agent editing CI should follow.
 - `CLAUDE.md` (or `AGENTS.md`): inserted section of workflow rules. Member `workflow-conventions`.
 - `.github/rulesets/default-branch.json`: a repository ruleset for the default branch. It allows squash merges only, requires resolved review threads, requires `{{REQUIRED_CHECK}}` to pass on an up-to-date branch, and blocks force pushes and deletion. GitHub doesn't read it from the repo, so the user applies it (see After install). Member `ruleset`.
 
-Members: `artifact-purge`, `dependabot`, `pr-template`, `workflow-conventions`, `ruleset`.
-
 ## Install notes
 - **Existing purge workflows** are the equivalent to replace: anything using
   `kolpav/purge-artifacts-action` or `artifact-ttl-purge`, often named
@@ -47,8 +45,9 @@ Members: `artifact-purge`, `dependabot`, `pr-template`, `workflow-conventions`, 
     if there is one. If CI has several PR jobs, pick the one that runs
     `{{CHECK_COMMAND}}`.
   - **Plan.** Run `gh api "repos/{owner}/{repo}/rulesets?includes_parents=false"`.
-    A 403 saying "Upgrade to GitHub Pro" means a private, user-owned repo
-    whose owner has no Pro plan. Public repos get rulesets on Free. Ask the
+    A 403 asking to upgrade means a private repo whose owner's plan lacks
+    rulesets (Pro for a user, Team for an org). Public repos get rulesets on
+    Free. Ask the
     Interview question. A non-empty list is an existing equivalent. So is
     classic branch protection: check
     `gh api "repos/{owner}/{repo}/branches/<default>/protection"` when the
@@ -67,12 +66,13 @@ Members: `artifact-purge`, `dependabot`, `pr-template`, `workflow-conventions`, 
 
 ## Interview
 - **ruleset, only when the 403 above appears:** "Rulesets on a private repo
-  need GitHub Pro. Do you have it, or plan to?" Options: *Install the file
+  need a paid plan (Pro or Team). Do you have it, or plan to?" Options: *Install the file
   and apply it later* (it does nothing until applied), or *Skip ruleset*
   (default).
 - **ruleset:** "How many approving reviews should a PR need?" Options: *0,
   just the check and resolved threads*, or *1*. Default to 0 when
-  `git shortlog -sn --since=1.year` shows one committer, and to 1 otherwise.
+  `git shortlog -sn --since=1.year HEAD` shows one committer (without `HEAD`
+  it reads stdin and prints nothing), and to 1 otherwise.
 
 ## After install
 Dependabot starts on its next schedule after the file reaches the default
@@ -97,8 +97,7 @@ gh api "repos/{owner}/{repo}/rulesets?includes_parents=false" --jq '.[] | [.id, 
 gh api --method PUT "repos/{owner}/{repo}/rulesets/<id>" --input .github/rulesets/default-branch.json
 ```
 
-Replace `<id>` with the id listed beside "Protect default branch". The
-commands work as written in bash and in any PowerShell. If that name is
+Replace `<id>` with the id listed beside "Protect default branch". If that name is
 missing, the ruleset was never applied or was renamed, so POST instead. If
 it appears twice, POST was run twice, so delete the extra under Settings →
 Rules first.

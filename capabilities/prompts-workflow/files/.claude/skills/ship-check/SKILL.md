@@ -39,7 +39,8 @@ Read the full diff once, looking for:
 If the diff is non-trivial, get a second read in parallel with step 2. Prefer
 the built-in `/code-review` skill if this session has it, plus
 `/security-review` when the diff touches input handling, auth, secrets or
-workflows. Otherwise dispatch the `code-reviewer` agent, if one exists.
+workflows. Otherwise dispatch the `code-reviewer` agent
+(`roster-review:code-reviewer` from a plugin), if one exists.
 
 ## Verdict
 

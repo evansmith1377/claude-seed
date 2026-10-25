@@ -16,7 +16,10 @@ immutable, point-in-time decision records.
 - `{{PROJECT_NAME}}`: from the README title or the package name.
 - If the target already has a design doc or ADRs elsewhere, **don't install the
   skeletons.** Install only the CLAUDE.md section, rewritten to point at the
-  existing locations.
+  existing locations, and record that under `adaptations`.
+- Lock `docs/PLAN.md` and `docs/adr/README.md` under `generated`, not `files`:
+  they are the project's from the moment they're written, so an update must
+  never offer upstream wording over them.
 
 ## Interview
 - **Gate feature work on an approved design?** Options: *No, record decisions

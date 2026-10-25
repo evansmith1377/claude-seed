@@ -18,8 +18,8 @@ software reliable, fast, and unsurprising.
 
 ## Principles
 
-- **Pin things.** Action versions (by SHA for third-party actions), base images,
-  and tool versions. Unpinned is "works until Tuesday."
+- **Pin things.** Actions (every `uses:` by full SHA with a `# vX.Y.Z`
+  comment), base images, and tool versions. Unpinned is "works until Tuesday."
 - **Least privilege.** Use minimal `permissions:` in workflows, scoped tokens,
   and no secrets in logs or in pull requests from forks.
 - **Fail loudly.** Scripts use strict mode (`set -euo pipefail` or the

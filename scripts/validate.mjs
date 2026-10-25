@@ -26,6 +26,9 @@ const posix = (p) => p.split(sep).join('/');
 const KINDS = ['agents', 'skill', 'prompts', 'settings', 'hook', 'claude-md', 'docs', 'github'];
 const SECTIONS = ['Purpose', 'What gets installed', 'Install notes', 'Interview', 'After install'];
 const PLACEHOLDER = /\{\{([A-Z0-9_]+)\}\}/g;
+// Anything else in double braces (`{{testCommand}}`, `{{ X }}`) would survive into targets
+// unfilled. `${{ }}` is GitHub Actions syntax, not ours.
+const NOT_PLACEHOLDER = /(?<!\$)\{\{(?![A-Z0-9_]+\}\})[^{}]*\}\}/g;
 // The git/gh commands in one tool's rules, lowercased (PowerShell rules ignore case), as one comparable string.
 const GIT_GH_RULE = /^(Bash|PowerShell)\(((?:git|gh) .*)\)$/i;
 const gitGh = (list, tool) => (list ?? []).map((x) => GIT_GH_RULE.exec(x)).filter((m) => m?.[1] === tool).map((m) => m[2].toLowerCase()).sort().join('\n');
@@ -252,7 +255,9 @@ for (const cap of catalog.capabilities) {
   const used = new Set();
   for (const f of [...files, ...variantFiles]) {
     if (vendored.has(f) || !TEXT.test(f)) continue;
-    for (const m of readFileSync(f, 'utf8').matchAll(PLACEHOLDER)) used.add(m[1]);
+    const text = readFileSync(f, 'utf8');
+    for (const m of text.matchAll(PLACEHOLDER)) used.add(m[1]);
+    for (const [bad] of text.matchAll(NOT_PLACEHOLDER)) fail(`${where}/${posix(relative(dir, f))}`, `"${bad}" is not a placeholder; placeholders are {{UPPER_SNAKE}}`);
   }
   const declared = new Set(cap.placeholders ?? []);
   for (const u of used) if (!declared.has(u)) fail(where, `uses {{${u}}} but does not declare it in placeholders`);

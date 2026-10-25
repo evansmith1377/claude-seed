@@ -18,7 +18,7 @@ It comes in two exclusive variants, which deliver the same skill differently:
   guides can be read offline.
 
 ## What gets installed
-- `plugin`: `.claude/settings.json`, merged. Adds `modern-web-guidance@claude-plugins-official` to `enabledPlugins`.
+- `plugin`: `.claude/settings.json`, merged. Adds `modern-web-guidance@claude-plugins-official` to `enabledPlugins`. The plugin also brings GoogleChrome's `chrome-extensions` skill (as `modern-web-guidance:chrome-extensions`).
 - `vendored`:
   - `.claude/skills/modern-web-guidance/SKILL.md`: search and retrieve through `npx modern-web-guidance`.
   - `.claude/skills/modern-web-guidance/guides/`: the guides themselves, readable offline.
@@ -44,8 +44,10 @@ It comes in two exclusive variants, which deliver the same skill differently:
 
 ## Interview
 - **Delivery?** *Plugin, tracks upstream unpinned (Recommended)*;
-  *Vendored, pinned to a reviewed commit and works offline*. Recommend vendored instead when the
-  project's premise is working offline.
+  *Vendored, pinned to a reviewed commit and works offline*. Recommend vendored
+  instead when the project's premise is working offline, or when the repo is
+  worked on from Claude Code on the web (cloud sessions don't install plugins
+  that repo settings enable).
 - **Browser support policy?** Only ask if the survey found none. Options:
   *Baseline Widely available, with fallbacks per the guides (Recommended)*;
   *Baseline Newly available, feature-detected*; *A specific browser list*.

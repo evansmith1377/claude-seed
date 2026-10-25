@@ -6,7 +6,8 @@
 Common Claude Code capabilities, kept in one place and installed into other
 repositories on request: agent rosters for planning, design, implementation,
 review and testing; Google's modern web guidance; workflow prompts; a permission
-baseline; hooks; and CLAUDE.md house style.
+baseline; hooks; GitHub workflows and security scanning; and CLAUDE.md house
+style.
 
 Seeding is an **interview**, not a copy. The agent surveys the target repo,
 recommends what fits, asks you what to install, adapts the templates to the
@@ -37,6 +38,7 @@ gh repo clone evansmith1377/claude-seed "$HOME\.claude\seed-cache\claude-seed"
 /seed            interview, then install chosen capabilities
 /seed update     pull the latest claude-seed and update what's installed
 /seed remove X   uninstall a capability cleanly
+/seed list       show the catalog and what's installed here
 ```
 
 Without the skill, you can also just say *"Seed this repo from
@@ -61,8 +63,8 @@ See [`CATALOG.md`](CATALOG.md). In short:
 | **Rosters** | Planning (PM, architect), Design (UX, visual, accessibility, content), Implementation (frontend, backend, data, platform), Review (correctness, security, performance, maintainability), Testing (unit/integration, e2e, exploratory QA), domain-expert and persona lenses (`/add-lens`), and `/panel` to convene any of them in parallel |
 | **Skills** | Google modern web guidance (plugin or vendored), Chrome extensions (MV3) |
 | **Workflow** | `/plan-feature`, `/adr`, `/triage`, `/ship-check`, `/handoff` |
-| **Guardrails** | Permission baseline (Node/.NET/Python packs), secrets guard hook, SessionStart hooks for Node and .NET on the web |
-| **GitHub** | Safe artifact purge, Dependabot, PR template, workflow rules |
+| **Guardrails** | Permission baseline (Node/.NET/Python/PowerShell packs, and git/gh rules for the PowerShell tool), secrets guard hook, SessionStart hooks for Node and .NET on the web |
+| **GitHub** | Safe artifact purge, Dependabot, PR template, workflow rules, default-branch ruleset; Claude GitHub Action (`@claude` and PR review); security scanning (CodeQL, dependency review, gitleaks, npm/NuGet audit) |
 | **Docs** | CLAUDE.md house style, design record and ADRs, docs-move-with-the-code rule and PR reminder |
 
 ## Contribute
