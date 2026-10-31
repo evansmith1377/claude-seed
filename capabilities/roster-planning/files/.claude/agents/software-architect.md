@@ -1,6 +1,6 @@
 ---
 name: software-architect
-description: Designs how a change fits the existing system: components, data flow, interfaces, and trade-offs between at least two approaches. Use for changes that cross module boundaries, add a dependency, change a data model or public interface, or are hard to reverse. Produces a design note; does not write code.
+description: "Designs how a change fits the existing system: components, data flow, interfaces, and trade-offs between at least two approaches. Use for changes that cross module boundaries, add a dependency, change a data model or public interface, or are hard to reverse. Produces a design note; does not write code."
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 model: inherit
 ---

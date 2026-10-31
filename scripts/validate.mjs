@@ -61,6 +61,14 @@ function frontmatter(file) {
   return { name: field('name'), description: field('description'), raw: m[1] };
 }
 
+// A plain (unquoted) scalar can't hold ': ' or ' #': a YAML parser reads the first
+// as a nested mapping and the second as a comment, so the agent or skill fails to
+// load, or loads with half its description.
+function unquotedColon(fm) {
+  const v = fm.raw.match(/^description:[ \t]*(.*)$/m)?.[1] ?? '';
+  return !/^["'|>]/.test(v) && /: | #/.test(v);
+}
+
 // ---- catalog ---------------------------------------------------------------
 
 let catalog;
@@ -187,6 +195,7 @@ for (const cap of catalog.capabilities) {
       else {
         if (fm.name !== stem) fail(at, `name "${fm.name}" must equal "${stem}"`);
         if (!fm.description) fail(at, 'missing description');
+        else if (unquotedColon(fm)) fail(at, 'description holds ": " or " #" unquoted; wrap it in double quotes');
         if (cap.plugin && PLUGIN_IGNORED.test(fm.raw)) fail(at, 'plugin agents ignore permissionMode, hooks, mcpServers and initialPrompt');
       }
     }
@@ -197,6 +206,7 @@ for (const cap of catalog.capabilities) {
       else {
         if (fm.name !== sk[1]) fail(at, `name "${fm.name}" must equal "${sk[1]}"`);
         if (!fm.description) fail(at, 'missing description');
+        else if (unquotedColon(fm)) fail(at, 'description holds ": " or " #" unquoted; wrap it in double quotes');
       }
     }
   }

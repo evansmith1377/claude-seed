@@ -1,6 +1,6 @@
 ---
 name: triage
-description: Triage a bug from a report, error message, log or issue number — reproduce it, find the root cause, and propose (not apply) the fix with a regression test. Invoke as /triage <report, error text, or issue #>.
+description: "Triage a bug from a report, error message, log or issue number — reproduce it, find the root cause, and propose (not apply) the fix with a regression test. Invoke as /triage <report, error text, or issue #>."
 argument-hint: <bug report | error text | issue number>
 disable-model-invocation: true
 ---
