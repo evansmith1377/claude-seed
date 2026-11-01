@@ -206,6 +206,13 @@ update come first.
 
 ### github-hygiene
 
+- **`dependabot` groups everything.** On update, check the target's
+  `.github/dependabot.yml`: every entry should have a `security-updates`
+  group (`applies-to: security-updates`), package ecosystems an
+  `<ecosystem>-major` group beside the minor/patch ones, and Docker or
+  Actions entries a catch-all group. Add whatever is missing, and keep
+  existing groups and `ignore` rules. Security updates and majors used to
+  arrive as one PR per package.
 - **New**, five members: an artifact purge (7-day TTL, SHA-pinned,
   `actions: write` only on its job) that replaces any `0days` purge, grouped
   Dependabot, a PR template, CLAUDE.md rules for editing workflows (SHA pins,
