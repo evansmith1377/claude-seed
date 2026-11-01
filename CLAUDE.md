@@ -66,7 +66,9 @@ red CI run:
    Otherwise pruning a member would still install its workflow or fragment.
 4. Agent files have frontmatter with `name` (equal to the filename stem) and
    `description`. Skill `SKILL.md` files have `name` (equal to the directory)
-   and `description`. This holds in `files/` and in every variant.
+   and `description`. This holds in `files/` and in every variant. A
+   description containing `: ` or ` #` is double-quoted, or YAML reads it as
+   a nested mapping or a comment and the file fails to load.
 5. Every `{{PLACEHOLDER}}` used under `files/` or `variants/` is declared in that
    capability's `placeholders`, and every declared placeholder is used.
    Placeholders are `{{UPPER_SNAKE}}`. A near miss (`{{testCommand}}`,

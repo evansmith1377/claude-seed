@@ -285,12 +285,23 @@ update come first.
 
 ### prompts-workflow
 
+- **triage's description is quoted.** Unquoted, YAML read the ` #` in
+  `issue #>` as a comment and cut the description short at "or issue".
+  Wording unchanged; take it as an ordinary update.
 - **ship-check** uses the built-in `/code-review` (and `/security-review`
   where relevant) when the session has them, and names CI gating steps it
   didn't run.
 
 ### Rosters, panel and roster-lenses
 
+- **Quoted descriptions in `software-architect` and `add-lens`.** Both held
+  an unquoted `: `, which a YAML parser reads as a nested mapping, so the file
+  fails to parse. Wording unchanged; take them as ordinary updates.
+- **`add-lens` writes quoted descriptions.** Its template produced
+  `description: <Lens> review: …`, the same nested-mapping break. **When
+  updating,** double-quote the `description` of every `lens-*.md` the repo's
+  `generated` map lists (and any lens added since), changing nothing else, and
+  record the new hashes under `generated`.
 - **Plugin-name lookup.** `panel`, `plan-feature`, `ship-check` and
   `add-lens` find agents whether copied or from a plugin
   (`roster-review:code-reviewer`). Safe to take for every repo.
@@ -310,6 +321,8 @@ update come first.
 
 ### Maintainers (claude-seed only; nothing to do on update)
 
+- **`validate.mjs` rejects an unquoted description holding `: ` or ` #`**
+  in agents and skills (invariant 4), since YAML misreads both.
 - **`/drift-sweep`** (claude-seed's own `.claude/skills/`, never seeded). Per
   seeded repo it reports a lock behind main, locally edited seeded files,
   tag-pinned actions, workflows without top-level `permissions:` and stale
