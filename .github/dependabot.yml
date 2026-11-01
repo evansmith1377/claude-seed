@@ -1,0 +1,13 @@
+# Keeps SHA-pinned actions current. Grouped so updates arrive as one PR.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      security-updates:
+        applies-to: security-updates
+        patterns: ['*']
+      actions:
+        patterns: ['*']

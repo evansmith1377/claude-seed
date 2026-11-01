@@ -9,7 +9,7 @@ dispatch-based releases) that an agent editing CI should follow.
 
 ## What gets installed
 - `.github/workflows/artifact-ttl-purge.yml`: twice-monthly purge of artifacts older than 7 days, via `evansmith1377/artifact-ttl-purge`, SHA-pinned, with `actions: write` on its one job only. Member `artifact-purge`.
-- `.github/dependabot.yml`: monthly, grouped updates for GitHub Actions, plus one entry per package ecosystem the survey finds. Member `dependabot`.
+- `.github/dependabot.yml`: monthly, grouped updates (security, minor/patch and major each in one PR) for GitHub Actions, plus one entry per package ecosystem the survey finds. Member `dependabot`.
 - `.github/pull_request_template.md`: what, why, how it was verified, what to push back on. Uses `{{CHECK_COMMAND}}`. Member `pr-template`.
 - `CLAUDE.md` (or `AGENTS.md`): inserted section of workflow rules. Member `workflow-conventions`.
 - `.github/rulesets/default-branch.json`: a repository ruleset for the default branch. It allows squash merges only, requires resolved review threads, requires `{{REQUIRED_CHECK}}` to pass on an up-to-date branch, and blocks force pushes and deletion. GitHub doesn't read it from the repo, so the user applies it (see After install). Member `ruleset`.
@@ -21,8 +21,13 @@ dispatch-based releases) that an agent editing CI should follow.
   fix.
 - **Dependabot ecosystems.** Add one `updates:` entry per ecosystem found:
   `npm` (also covers pnpm and yarn), `nuget` (directory of the `.sln`),
-  `pip`/`uv`, `docker` for Dockerfiles. Group dev-dependency minor and patch
-  updates together. For anything whose major version is a deliberate decision
+  `pip`/`uv`, `docker` for Dockerfiles. Every entry gets groups, so nothing
+  arrives as a one-package PR: a `security-updates` group
+  (`applies-to: security-updates`, `patterns: ['*']`), since security updates
+  ignore version-update groups; dev-dependency minor and patch together,
+  production minor and patch together, and an `<ecosystem>-major` group
+  (`update-types: [major]`). Docker and Actions entries take one catch-all
+  `patterns: ['*']` group. For anything whose major version is a deliberate decision
   (a native module, a framework), add an `ignore` for semver-major with a
   comment saying why.
 - **PR template.** An existing `pull_request_template.md` or
