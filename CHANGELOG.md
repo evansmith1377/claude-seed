@@ -206,6 +206,11 @@ update come first.
 
 ### github-hygiene
 
+- **`workflow-conventions` adds a rule on Actions minutes.** It asks for job
+  `timeout-minutes`, PR-only `concurrency` cancellation, default-branch-only
+  `push` triggers, and `paths` filters on expensive jobs that aren't required
+  checks. On update, offer the new fragment. Existing workflows aren't changed
+  by it; mention any that break the rule.
 - **`dependabot` groups everything.** On update, check the target's
   `.github/dependabot.yml`: every entry should have a `security-updates`
   group (`applies-to: security-updates`), package ecosystems an
