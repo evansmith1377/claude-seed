@@ -1,0 +1,34 @@
+{
+  "source": "evansmith1377/claude-seed",
+  "commit": "a46c61095abc7448520ba0c60b7438b936a34f1c",
+  "seededAt": "2026-11-02",
+  "capabilities": {
+    "permissions-baseline": {
+      "members": null,
+      "variant": "powershell-tool",
+      "placeholders": {},
+      "adaptations": [
+        "exact allow entries for node scripts/validate.mjs and --catalog-md, in Bash(...) and PowerShell(...)",
+        "no stack variant: the repo has no package.json, solution or Python project"
+      ],
+      "files": {
+        ".claude/settings.json#permissions": "sha256:5af3f4c025420d5b605b2d5002a542d6e6e44e298369c29a32b3199b8f25dcde",
+        ".claude/README.md": "sha256:98b6764e274d55eef8676a47b2af630c2aff0476dc85874dd8e0bcfcb9470322"
+      }
+    },
+    "github-hygiene": {
+      "members": [
+        "repo-settings"
+      ],
+      "variant": null,
+      "placeholders": {},
+      "adaptations": [
+        "squash-only kept: PRs since #5 are squash-merged (#2-#4 were merge commits)"
+      ],
+      "files": {
+        ".github/repo-settings.json": "sha256:272fb0efc3523adcfaa172602af85fa76af934aa5578d535ba939c4157872c3c"
+      }
+    }
+  },
+  "skipped": {}
+}
