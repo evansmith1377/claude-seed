@@ -2,10 +2,12 @@
 
 ## Purpose
 A deliberate `settings.json` permission list for mostly autonomous work.
-Edits are accepted, and everything local and undoable (inspect, build, test,
-move and delete files, all local git including history rewrites) runs without
-prompts. Anything that publishes, reaches the network, bulk-deletes untracked
-files, adds a dependency, or runs a general-purpose interpreter always asks. Secrets are denied. The reasoning ships with it, in
+Edits are accepted, and a whole task runs without prompts up to an open pull
+request: inspect, build, test, move and delete files, all local git including
+history rewrites, push a feature branch, `gh pr create`. Anything that touches
+the default branch, tags or releases, reaches the network beyond the repo's
+remotes, bulk-deletes untracked files, adds a dependency, or runs a
+general-purpose interpreter always asks. Secrets are denied. The reasoning ships with it, in
 `.claude/README.md`, because JSON can't hold comments.
 
 ## What gets installed
@@ -38,6 +40,13 @@ files, adds a dependency, or runs a general-purpose interpreter always asks. Sec
   `PowerShell(./build/Test.ps1:*)`, never `pwsh -File:*`, which runs any
   script, including one written a moment ago. Leave scripts that start
   containers, deploy, publish or reach the network unlisted.
+- **Default branch.** The push asks name `main` and `master`. If the
+  target's default branch is something else (`develop`, `trunk`), add the
+  same `git push *<name>*` ask in both tools. A bare `git push` on the
+  default branch names nothing and gets through, so check whether the
+  branch is protected on the server (`gh api repos/{owner}/{repo}/branches/<name>/protection`,
+  a 404 means not) and, if not, recommend protection in the plan and in the
+  after-install summary. Don't turn it on yourself.
 - **Merging into an existing list:** never weaken the target's choices. If the
   target `allow`s something we put in `ask`, keep the target's entry and list
   the difference in the plan so the user can decide. The same goes for
@@ -102,7 +111,7 @@ files, adds a dependency, or runs a general-purpose interpreter always asks. Sec
   exact command, path included, never the general form.
 
 ## Interview
-None usually. Show the delta in the plan, counted from the merged result (for example "adds 76 allow, 38 ask, 11 deny, and sets defaultMode" for base plus node).
+None usually. Show the delta in the plan, counted from the merged result (for example "adds 115 allow, 53 ask, 11 deny, and sets defaultMode" for base plus node).
 
 ## After install
 Permissions apply to the next session. Personal overrides go in

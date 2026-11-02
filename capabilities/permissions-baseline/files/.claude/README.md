@@ -2,44 +2,53 @@
 ## `settings.json` permissions
 
 This list is tuned for **mostly autonomous** work. Claude edits files without
-asking (`defaultMode: acceptEdits`). Anything that stays on this machine and
-can be undone runs without a prompt, too: inspecting, building, testing,
-moving and deleting files, and all local git, history rewrites included. An
-agent that stops for approval every few minutes isn't autonomous, and people
-who get a prompt every few minutes start approving without reading.
+asking (`defaultMode: acceptEdits`), and it can run, without a prompt, a
+whole task from first read to an open pull request: inspect, build, test,
+move and delete files, all local git (history rewrites included), push a
+feature branch and `gh pr create`. An agent that stops for approval every
+few minutes isn't autonomous, and people who get a prompt every few minutes
+start approving without reading.
 
 ### Where the line is
 
-Commands **prompt** when their effect leaves the machine or can't be undone:
+Commands **prompt** when their effect reaches shared state or can't be undone:
 
-- **Publishing:** `git push`, `git tag`, `gh pr create`/`merge`,
-  `gh release`, `gh workflow run`, package publishing. Other people see
-  these, and some can't be taken back.
-- **The network:** `curl`, `wget`, `ssh`, `scp`, `gh api`, and `git fetch`
-  from a URL or with a refspec (any `:`). These can send repository contents
-  anywhere.
-- **Bulk deletes:** recursive or forced `rm` (`rm -r`, `rm -rf`, `rm -f`),
+- **The default branch, tags and releases:** `git push` naming `main` or
+  `master` (force or not), `--tags`, `--mirror`, deleting a remote branch
+  (`--delete`, `:branch`), `git tag`, `gh pr merge`, `gh release
+  create`/`edit`/`delete`/`upload`, `gh workflow run`, package publishing.
+  These change what other people build from. A bare `git push` while on
+  `main` names no branch and gets through, so **protect the default branch
+  on the server** (branch protection or a ruleset). That is the real guard.
+- **The network, beyond the repo's own remotes:** `curl`, `wget`, `ssh`,
+  `scp`, `gh api`, and `git push`/`pull`/`fetch` to a URL instead of a
+  named remote. These can send repository contents anywhere.
+  `WebSearch` is allowed; `WebFetch` still asks per domain.
+- **Bulk deletes:** recursive `rm` (`rm -r`, `rm -rf`, `rm -fr`),
   `find -delete` and `git clean`, which can take a tree of untracked files
-  (no reflog) in one go. A plain `rm` is allowed: it names each file it
-  deletes, and it's the cleanup an agent does constantly.
+  (no reflog) in one go. A plain or forced `rm` is allowed: it names each
+  file it deletes.
 - **Dependencies and containers:** adding a package runs its install scripts
-  from the network, and `docker` effectively has root.
+  from the network, and `docker` beyond read-only `ps`/`logs`/`inspect`
+  effectively has root.
 
 Local git that rewrites history (`git reset --hard`, `git rebase`,
 `git branch -D`, `git switch -C`, `git stash drop`) is **allowed**. The
 reflog keeps every commit those orphan for weeks, so `git reflog` undoes any
-of them. Nothing leaves the machine until `git push`, which asks.
+of them. A force push to a feature branch is allowed too: that branch is the
+agent's own work in progress.
 
 ### Three rules that keep the line honest
 
 - **A boundary is only as strong as its most general member.** `node -e`,
   `python -c`, `npx -y`, `pwsh -Command`, `Invoke-Expression`, `xargs`,
-  `find -exec` and awk's `system()` can run anything, including `git push`
-  or `curl`. They stay in `ask`, or every ask above becomes a suggestion.
+  `find -exec` and awk's `system()` can run anything, including `curl` or
+  `git push origin main`. They stay in `ask`, or every ask above becomes a suggestion.
   So does `git rebase --exec`/`-x`, and `--output` on any git command, which
   writes where it likes (a hook script included). `git fetch --upload-pack`
   runs a command. Git accepts any unambiguous prefix of a long option, so the
-  rules match the shortest one (`--upl`, `--ex`). `Bash(...)` rules don't
+  rules match the shortest one (`--upl`, `--ex`, `--rece`). `git push
+  --receive-pack`/`--exec` name a program to run. `Bash(...)` rules don't
   bind the PowerShell tool, which has its own `PowerShell(...)` rules.
 - **Project scripts are allowed by name, not wholesale.** `npm test` or
   `dotnet build` run reviewed code from this repository. A blanket

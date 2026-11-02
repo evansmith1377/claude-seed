@@ -146,7 +146,7 @@ Before writing anything, show the plan as a compact table:
 Capability              Files                                   Action
 roster-review           .claude/agents/code-reviewer.md         create
                         .claude/agents/security-reviewer.md     create
-permissions-baseline    .claude/settings.json                   merge (adds 64 allow, 28 ask)
+permissions-baseline    .claude/settings.json                   merge (adds 102 allow, 43 ask)
 claude-md-house-style   CLAUDE.md                               insert section
 ```
 

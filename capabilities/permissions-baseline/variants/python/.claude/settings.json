@@ -10,18 +10,23 @@
       "Bash(uv run pytest:*)",
       "Bash(uv run ruff:*)",
       "Bash(uv run mypy:*)",
-      "Bash(uv sync)",
       "Bash(pip list:*)",
-      "Bash(pip show:*)"
+      "Bash(pip show:*)",
+      "Bash(uv sync:*)",
+      "Bash(pip install -r requirements.txt)",
+      "Bash(pip install -r requirements-dev.txt)",
+      "Bash(pip install -e .)"
     ],
     "ask": [
       "Bash(python -c:*)",
       "Bash(python3 -c:*)",
       "Bash(uv add:*)",
       "Bash(uv remove:*)",
-      "Bash(pip install:*)",
       "Bash(uv publish:*)",
-      "Bash(twine:*)"
+      "Bash(twine:*)",
+      "Bash(pip install * -i*)",
+      "Bash(pip install *--index-url*)",
+      "Bash(pip install *--extra-index-url*)"
     ]
   }
 }
