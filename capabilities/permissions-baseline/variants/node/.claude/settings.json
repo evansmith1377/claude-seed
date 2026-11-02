@@ -3,7 +3,6 @@
     "allow": [
       "Bash(npm test:*)",
       "Bash(npm ci:*)",
-      "Bash(npm install)",
       "Bash(npm ls:*)",
       "Bash(npm view:*)",
       "Bash(npm outdated:*)",
@@ -12,7 +11,9 @@
       "Bash(npx tsc:*)",
       "Bash(npx vitest:*)",
       "Bash(npx playwright test:*)",
-      "Bash(node --test:*)"
+      "Bash(node --test:*)",
+      "Bash(npm install)",
+      "Bash(npm audit)"
     ],
     "ask": [
       "Bash(npm publish:*)",

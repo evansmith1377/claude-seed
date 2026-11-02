@@ -101,6 +101,36 @@ update come first.
 
 ### permissions-baseline
 
+- **Relaxed for mostly autonomous work.** The base now sets
+  `"defaultMode": "acceptEdits"` and allows, unprompted: file commands
+  (`rm`, `rm -f`, `mv`, `cp`, `find`, `sed`, `awk`, `touch`, `ln`, `chmod`,
+  `jq`…); all local git, including `git reset`/`rebase`/`merge`,
+  `git branch -D`, `git switch -C`, `git checkout -f` and `git stash drop`
+  (the reflog undoes them); `git push` and `git pull` to named remotes;
+  `gh pr create`/`edit`/`comment`/`ready`/`checkout`; more `gh` reads;
+  read-only `docker ps`/`logs`/`inspect`; and `WebSearch`. Still asking:
+  pushes naming `main`/`master`, `--tags`, `--mirror`, remote branch
+  deletes, pushes or pulls to a URL, `git tag`, `git clean`, `gh pr merge`,
+  `gh release create`/`edit`/`delete`/`upload`, `gh workflow run`,
+  `gh api`, network tools, interpreters, `xargs`, recursive `rm`,
+  `find -exec`/`-delete`, awk `system()`, `git rebase --exec` and new
+  dependencies. Other `docker` commands now prompt as unlisted rather than
+  by an `ask`. Stack packs: `powershell` allows `Remove-Item`/`Move-Item`/
+  `Copy-Item` except `-Recurse`; `python` allows `uv sync` with flags,
+  `pip install -r requirements.txt`/`requirements-dev.txt` and
+  `pip install -e .` (other installs prompt); `node` adds `npm audit`;
+  `dotnet` adds `dotnet tool restore` and `dotnet outdated`.
+  **When updating, remove from `ask` every entry this capability added that
+  is no longer in its `ask` list** (`Bash(...)` and the `powershell-tool`
+  mirror; `Bash(git push:*)`, `Bash(rm:*)`, `Bash(docker:*)`,
+  `Bash(gh release:*)` and the git force-form asks among them), or it keeps
+  overriding the new `allow`, since ask beats allow. The capability's
+  `settings.json` at the lock's commit shows which entries were ours. Keep
+  any the user added. Add `defaultMode` only if the target doesn't set one.
+  If the default branch isn't `main`/`master`, add its push ask, and
+  recommend branch protection if it has none (CAPABILITY.md, *Default
+  branch*). Show the new allow/ask delta in the plan, since this is a
+  deliberate loosening.
 - **node: removed `Bash(node scripts/:*)`**, which ran any file under
   `scripts/`, including one written a moment ago. When updating, add one
   exact entry per script the target's checks run

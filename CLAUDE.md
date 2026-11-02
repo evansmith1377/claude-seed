@@ -107,7 +107,7 @@ red CI run:
     missing or too old, as in CI, so the catalog checks are the gate there).
 12. permissions-baseline's git rules, in `Bash(...)` and in the
     `powershell-tool` mirror, prompt on every `MUST_PROMPT` case in
-    `scripts/git-rules.mjs` (`git log --output`, `git branch old -D`) and
+    `scripts/git-rules.mjs` (`git log --output`, `git rebase -x`) and
     allow every `MUST_ALLOW` case, so a new allow or a lost ask can't open
     a gap.
 13. `CATALOG.md`'s tables and `.claude-plugin/marketplace.json` match

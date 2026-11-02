@@ -1,14 +1,18 @@
 # Permission baseline
 
 ## Purpose
-A deliberate `settings.json` permission list. Routine work (inspect, build,
-test, local git) runs without prompts. Anything that publishes, rewrites
-history, deletes, reaches the network, or runs a general-purpose interpreter
-always asks. Secrets are denied. The reasoning ships with it, in
+A deliberate `settings.json` permission list for mostly autonomous work.
+Edits are accepted, and a whole task runs without prompts up to an open pull
+request: inspect, build, test, move and delete files, all local git including
+history rewrites, push a feature branch, `gh pr create`. Anything that touches
+the default branch, tags or releases, reaches the network beyond the repo's
+remotes, bulk-deletes untracked files, adds a dependency, or runs a
+general-purpose interpreter always asks. Secrets are denied. The reasoning ships with it, in
 `.claude/README.md`, because JSON can't hold comments.
 
 ## What gets installed
-- `.claude/settings.json`: merged. The base list covers git, read-only shell, and `gh` reads.
+- `.claude/settings.json`: merged. The base sets `defaultMode: "acceptEdits"`
+  and covers git, everyday shell and file commands, and `gh` reads.
 - `.claude/README.md`: inserted section explaining where the line is drawn and why.
 - Variants (layered onto the base, also merged): `node`, `dotnet`, `python`,
   `powershell`, and `powershell-tool`, the base's git/gh rules as
@@ -36,9 +40,17 @@ always asks. Secrets are denied. The reasoning ships with it, in
   `PowerShell(./build/Test.ps1:*)`, never `pwsh -File:*`, which runs any
   script, including one written a moment ago. Leave scripts that start
   containers, deploy, publish or reach the network unlisted.
+- **Default branch.** The push asks name `main` and `master`. If the
+  target's default branch is something else (`develop`, `trunk`), add the
+  same `git push *<name>*` ask in both tools. A bare `git push` on the
+  default branch names nothing and gets through, so check whether the
+  branch is protected on the server (`gh api repos/{owner}/{repo}/branches/<name>/protection`,
+  a 404 means not) and, if not, recommend protection in the plan and in the
+  after-install summary. Don't turn it on yourself.
 - **Merging into an existing list:** never weaken the target's choices. If the
   target `allow`s something we put in `ask`, keep the target's entry and list
-  the difference in the plan so the user can decide.
+  the difference in the plan so the user can decide. The same goes for
+  `defaultMode`: if the target sets one, keep it and say so.
 - `deny` blocks reading `.env*`, `*.env`, key and certificate bundles
   (`.pem`, `.key`, `.p12`, `.pfx`) and SSH private keys (`id_rsa` and
   friends, by exact name, so `id_rsa.pub` and `id_utils.py` stay readable)
@@ -60,18 +72,17 @@ always asks. Secrets are denied. The reasoning ships with it, in
   cmdlet aliases (`rm`, `iwr`, `iex`) and ignore case. `Bash(...)` rules never
   bind it, and either tool can launch `pwsh`, so the `powershell` pack's
   interpreter asks are in both. `powershell-tool` mirrors only the git and gh
-  rules, `ask` along with `allow` (`PowerShell(git branch:*)` without the
-  force-form asks lets `git branch -D` through). The rest of the base doesn't
+  rules, `ask` along with `allow` (`PowerShell(git rebase:*)` without the
+  `--exec` asks lets `git rebase -x <cmd>` through). The rest of the base doesn't
   carry over: `ls`, `cat`, `rm` and friends are aliases for different cmdlets
   there. When you adapt a base git/gh entry, adapt its mirror the same way.
   Before you allow another git command, check its options for any that write
   a file or run a program (`git ls-remote --exec`, `git archive --exec`) and
   add an `ask` for each in both tools, in the `git *--output*` shape. A
   wildcard before the option catches it wherever it sits.
-  Because PowerShell rules ignore case, the force-form asks also catch
-  `git switch -c`, `git checkout -b` and `git branch -d`/`-m`/`-c`, before
-  or after the branch name, which then prompt. Say so in the plan. The long
-  forms (`git switch --create`, `git branch --delete`) don't prompt.
+  Because PowerShell rules ignore case, the `git rebase -x` asks also catch
+  `git rebase -X <strategy-option>`, which then prompts there. Say so in the
+  plan. The long form (`--strategy-option`) doesn't prompt.
 - **A Bash deny turns the PowerShell tool off.** On Windows with Git Bash, any
   `Bash(...)` deny silently disables it unless a settings file also has a
   scoped `PowerShell(...)` rule or sets `env.CLAUDE_CODE_USE_POWERSHELL_TOOL`
@@ -100,7 +111,7 @@ always asks. Secrets are denied. The reasoning ships with it, in
   exact command, path included, never the general form.
 
 ## Interview
-None usually. Show the delta in the plan, counted from the merged result (for example "adds 48 allow, 66 ask, 11 deny" for base plus node).
+None usually. Show the delta in the plan, counted from the merged result (for example "adds 115 allow, 53 ask, 11 deny, and sets defaultMode" for base plus node).
 
 ## After install
 Permissions apply to the next session. Personal overrides go in
