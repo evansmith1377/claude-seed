@@ -4,14 +4,16 @@
       "PowerShell(Invoke-Pester)",
       "PowerShell(Invoke-Pester -CI)",
       "PowerShell(Invoke-Pester -Output Detailed)",
-      "PowerShell(Invoke-ScriptAnalyzer -Path . -Recurse)"
-    ],
-    "ask": [
-      "PowerShell(New-PesterContainer:*)",
-      "PowerShell(New-PesterConfiguration:*)",
+      "PowerShell(Invoke-ScriptAnalyzer -Path . -Recurse)",
       "PowerShell(Remove-Item:*)",
       "PowerShell(Move-Item:*)",
-      "PowerShell(Copy-Item:*)",
+      "PowerShell(Copy-Item:*)"
+    ],
+    "ask": [
+      "PowerShell(Remove-Item -r*)",
+      "PowerShell(Remove-Item * -r*)",
+      "PowerShell(New-PesterContainer:*)",
+      "PowerShell(New-PesterConfiguration:*)",
       "PowerShell(Invoke-WebRequest:*)",
       "PowerShell(Invoke-RestMethod:*)",
       "PowerShell(Start-Process:*)",

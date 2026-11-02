@@ -101,6 +101,23 @@ update come first.
 
 ### permissions-baseline
 
+- **Relaxed for mostly autonomous work.** The base now sets
+  `"defaultMode": "acceptEdits"` and allows file commands (`rm`, `mv`, `cp`,
+  `find`, `sed`, `awk`, `touch`, `jq`…), all local git including
+  `git reset`/`rebase`/`merge`, `git branch -D`, `git switch -C`,
+  `git checkout -f` and `git stash drop` (the reflog undoes them), plus
+  `git cherry-pick`/`revert`/`mv`/`rm`/`worktree` and more `gh` reads.
+  Publishing, network, interpreters, `xargs`, `docker`, `git clean` and new
+  dependencies still ask. New asks: `rm -r`/`-R`/`-f`/`--recursive`,
+  `find -exec`/`-ok`/`-delete`, awk `system()` and `git rebase --exec`/`-x`.
+  `powershell` now allows `Remove-Item`/`Move-Item`/`Copy-Item` and asks
+  only on `Remove-Item -Recurse`. **When updating, remove from `ask` every
+  entry this capability added that is no longer in its `ask` list** (in
+  `Bash(...)` and in the `powershell-tool` mirror), or it keeps overriding
+  the new `allow`: ask beats allow. Keep any the user added themselves (the
+  locked `#permissions` hash tells you which were ours). Add `defaultMode`
+  only if the target doesn't set one. Show the target's new allow/ask delta
+  in the plan, because this is a deliberate loosening.
 - **node: removed `Bash(node scripts/:*)`**, which ran any file under
   `scripts/`, including one written a moment ago. When updating, add one
   exact entry per script the target's checks run
