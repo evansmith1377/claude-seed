@@ -236,6 +236,12 @@ update come first.
 
 ### github-hygiene
 
+- **New member `repo-settings`:** `.github/repo-settings.json` with delete
+  head branches on merge, squash-only merges titled and described by the PR,
+  auto-merge and the "Update branch" button, for the user to apply with
+  `gh api --method PATCH`. When updating, offer it as a new member: read the
+  live settings, show only the keys that differ, and skip it if none do. Keep
+  a repo's merge-commit or rebase method if its history uses one.
 - **`workflow-conventions` adds a rule on Actions minutes.** It asks for job
   `timeout-minutes`, PR-only `concurrency` cancellation, default-branch-only
   `push` triggers, and `paths` filters on expensive jobs that aren't required
@@ -268,6 +274,12 @@ update come first.
 
 ### security-scanning
 
+- **New member `security-settings`:** `.github/security-settings.json`
+  (secret scanning and push protection) plus commands for Dependabot alerts,
+  Dependabot security updates and private vulnerability reporting, for the
+  user to apply. When updating, offer it as a new member, trimmed to what the
+  repo's plan and visibility offer and to what is still off. A user-owned
+  private repo gets only the Dependabot commands, not the file.
 - **New.** CodeQL, dependency review, a gitleaks scan of new commits on PRs
   and the default branch (the whole history on a manual run), and npm or
   NuGet audits (members `npm-audit`, `nuget-audit`). CodeQL and dependency

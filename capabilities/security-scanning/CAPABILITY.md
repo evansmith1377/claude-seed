@@ -5,7 +5,11 @@ Security checks on every PR that stay inside each tool's licence and the
 repo's GitHub plan. CodeQL and dependency review skip themselves where they
 aren't allowed, which includes user-owned private repos. A gitleaks secret
 scan runs on any repo, and so does a package audit for Node and .NET repos
-(other stacks get none).
+(other stacks get none). The repo's own security features (Dependabot alerts
+and security updates, GitHub secret scanning with push protection, private
+vulnerability reporting) are recommended per the plan and visibility, for the
+user to switch on. Push protection blocks a known provider's token before it
+lands; gitleaks catches the generic patterns in CI. They overlap on purpose.
 
 ## What gets installed
 - `.github/workflows/codeql.yml`: CodeQL (`security-extended`) behind a licence gate job, uploading to code scanning. Member `codeql`.
@@ -13,6 +17,7 @@ scan runs on any repo, and so does a package audit for Node and .NET repos
 - `.github/workflows/secret-scan.yml`: gitleaks over each PR's new commits and each push to the default branch (the whole history on a manual run, or when the previous tip is gone after a force-push), from the checksum-verified binary. Member `secret-scan`.
 - `.github/workflows/audit-npm.yml`: `npm audit --omit=dev`. Member `npm-audit`.
 - `.github/workflows/audit-nuget.yml`: vulnerable direct and transitive NuGet packages. Uses `{{DOTNET_MAJOR}}` and `{{SOLUTION_PATH}}`. Member `nuget-audit`.
+- `.github/security-settings.json`: the repo's `security_and_analysis` settings (secret scanning and push protection). Applied by the user with the commands in After install, which also turn on Dependabot alerts, Dependabot security updates and private vulnerability reporting. Member `security-settings`.
 
 ## Install notes
 - **Audits follow the survey.** Keep `npm-audit` for a `package.json` and
@@ -81,6 +86,36 @@ scan runs on any repo, and so does a package audit for Node and .NET repos
   the PR being scanned, so a PR can silence its own finding. If the repo has
   CODEOWNERS, suggest adding both files to it.
 
+- **security-settings.** Read what is on and what the plan offers:
+
+  ```sh
+  gh api "repos/{owner}/{repo}" --jq '{visibility, admin: .permissions.admin, security_and_analysis}'
+  gh api "repos/{owner}/{repo}/vulnerability-alerts" --silent && echo alerts on   # 404 means off
+  gh api "repos/{owner}/{repo}/automated-security-fixes" --jq .enabled          # 404 means off
+  gh api "repos/{owner}/{repo}/private-vulnerability-reporting" --jq .enabled
+  ```
+
+  - **Secret scanning follows the plan.** It and push protection are free on
+    public repos. On a private repo they need GitHub Secret Protection (an
+    organization on Team or Enterprise). `security_and_analysis` is `null`
+    on a private repo without it, and also whenever `admin` is false. With
+    admin and `null`, the file can't apply: skip the file but still
+    recommend the alert and security-update commands, which are free on
+    every repo. Without admin, keep the file and tell the user to check it
+    against Settings → Advanced Security.
+  - **Show only what changes.** Drop keys already `enabled` and list the
+    rest in the plan, with alerts, security updates and reporting if they're
+    off. If everything is already on, skip the member and say so.
+  - **Dependabot alerts** (free on every repo) must be on before security
+    updates can be. With the `github-hygiene` `dependabot` member, security
+    PRs arrive through its `security-updates` group.
+  - **Private vulnerability reporting** exists only on public repos. Leave its
+    command out of the summary for a private one. Suggest a `SECURITY.md`
+    that points reporters to it if the repo has none.
+  - **Enabling secret scanning on an existing repo** scans the whole history
+    and raises alerts for old commits. Say so, and point at the gitleaks
+    pre-run note above: a real finding needs rotating either way.
+
 ## Interview
 None.
 
@@ -91,3 +126,17 @@ requires the check. A skipped CodeQL or dependency-review job is expected on
 a private repo, and it doesn't count as a failure. An organization with GitHub
 Code Security on a private repo turns both on with
 `gh variable set CODE_SECURITY_LICENSED --body true`.
+
+**security-settings.** Needs admin, so the user runs it, from the repo root
+and in this order (security updates need alerts on first). Leave out the
+lines the plan dropped:
+
+```sh
+gh api --method PUT "repos/{owner}/{repo}/vulnerability-alerts"
+gh api --method PUT "repos/{owner}/{repo}/automated-security-fixes"
+gh api --method PATCH "repos/{owner}/{repo}" --input .github/security-settings.json
+gh api --method PUT "repos/{owner}/{repo}/private-vulnerability-reporting"   # public repos only
+```
+
+All four are idempotent. Alerts then appear under Security → Dependabot and
+Security → Secret scanning.
