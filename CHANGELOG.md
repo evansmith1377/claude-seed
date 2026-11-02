@@ -241,7 +241,9 @@ update come first.
   auto-merge and the "Update branch" button, for the user to apply with
   `gh api --method PATCH`. When updating, offer it as a new member: read the
   live settings, show only the keys that differ, and skip it if none do. Keep
-  a repo's merge-commit or rebase method if its history uses one.
+  a repo's merge-commit or rebase method if its history uses one. Set
+  `allow_auto_merge` to `false` when the default branch has no ruleset or
+  branch protection; GitHub ignores it there anyway.
 - **`workflow-conventions` adds a rule on Actions minutes.** It asks for job
   `timeout-minutes`, PR-only `concurrency` cancellation, default-branch-only
   `push` triggers, and `paths` filters on expensive jobs that aren't required
