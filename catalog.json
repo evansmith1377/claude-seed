@@ -177,14 +177,15 @@
       "group": "GitHub",
       "kind": "github",
       "title": "GitHub repo hygiene",
-      "summary": "A safe artifact purge (7-day TTL, SHA-pinned), grouped Dependabot for actions and packages, a PR template that asks how the change was verified, CLAUDE.md rules for editing workflows (SHA pins, least-privilege tokens, dispatch-based releases), and an importable default-branch ruleset (squash only, resolved threads, a required check, no force pushes or deletion).",
+      "summary": "A safe artifact purge (7-day TTL, SHA-pinned), grouped Dependabot for actions and packages, a PR template that asks how the change was verified, CLAUDE.md rules for editing workflows (SHA pins, least-privilege tokens, dispatch-based releases), an importable default-branch ruleset (squash only, resolved threads, a required check, no force pushes or deletion), and repo settings to apply (delete head branches on merge, squash with PR title and body, auto-merge, update branch).",
       "recommendWhen": "Any repo hosted on GitHub with Actions. Recommend artifact-purge wherever an older purge workflow exists, especially one with expire-in 0days. Offer ruleset only when CI has a job to require and the repo is public or the owner's plan has private-repo rulesets.",
       "members": [
         { "id": "artifact-purge", "paths": [".github/workflows/artifact-ttl-purge.yml"] },
         { "id": "dependabot", "paths": [".github/dependabot.yml"] },
         { "id": "pr-template", "paths": [".github/pull_request_template.md"] },
         { "id": "workflow-conventions", "paths": ["CLAUDE.md"] },
-        { "id": "ruleset", "paths": [".github/rulesets/default-branch.json"] }
+        { "id": "ruleset", "paths": [".github/rulesets/default-branch.json"] },
+        { "id": "repo-settings", "paths": [".github/repo-settings.json"] }
       ],
       "placeholders": ["CHECK_COMMAND", "REQUIRED_CHECK"]
     },
@@ -237,14 +238,15 @@
       "group": "GitHub",
       "kind": "github",
       "title": "Security scanning",
-      "summary": "CodeQL and dependency review that skip themselves where their terms or the repo's plan don't allow them (such as user-owned private repos), plus a gitleaks scan of new commits on PRs and the default branch and an npm or NuGet audit, which run on any repo.",
+      "summary": "CodeQL and dependency review that skip themselves where their terms or the repo's plan don't allow them (such as user-owned private repos), plus a gitleaks scan of new commits on PRs and the default branch and an npm or NuGet audit, which run on any repo, and the repo security settings to switch on (Dependabot alerts and security updates, secret scanning with push protection, private vulnerability reporting), trimmed to what the plan offers.",
       "recommendWhen": "Any GitHub repo with Actions and no security scanning yet. Keep the audit member matching each stack, and the secret scan especially for repos with .env files or deploy credentials.",
       "members": [
         { "id": "codeql", "paths": [".github/workflows/codeql.yml"] },
         { "id": "dependency-review", "paths": [".github/workflows/dependency-review.yml"] },
         { "id": "secret-scan", "paths": [".github/workflows/secret-scan.yml"] },
         { "id": "npm-audit", "paths": [".github/workflows/audit-npm.yml"] },
-        { "id": "nuget-audit", "paths": [".github/workflows/audit-nuget.yml"] }
+        { "id": "nuget-audit", "paths": [".github/workflows/audit-nuget.yml"] },
+        { "id": "security-settings", "paths": [".github/security-settings.json"] }
       ],
       "placeholders": ["DOTNET_MAJOR", "SOLUTION_PATH"]
     }

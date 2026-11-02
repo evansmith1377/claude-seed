@@ -13,6 +13,7 @@ dispatch-based releases) that an agent editing CI should follow.
 - `.github/pull_request_template.md`: what, why, how it was verified, what to push back on. Uses `{{CHECK_COMMAND}}`. Member `pr-template`.
 - `CLAUDE.md` (or `AGENTS.md`): inserted section of workflow rules. Member `workflow-conventions`.
 - `.github/rulesets/default-branch.json`: a repository ruleset for the default branch. It allows squash merges only, requires resolved review threads, requires `{{REQUIRED_CHECK}}` to pass on an up-to-date branch, and blocks force pushes and deletion. GitHub doesn't read it from the repo, so the user applies it (see After install). Member `ruleset`.
+- `.github/repo-settings.json`: repository settings: delete head branches on merge, squash merges only with the PR title and body as the commit, auto-merge and the "Update branch" button. Applied by the user like the ruleset. Member `repo-settings`.
 
 ## Install notes
 - **Existing purge workflows** are the equivalent to replace: anything using
@@ -69,6 +70,24 @@ dispatch-based releases) that an agent editing CI should follow.
     admins go through PRs too. That's deliberate, because an agent holding
     the owner's token could otherwise push straight to the branch.
 
+- **repo-settings.** Read the live values first:
+  `gh api "repos/{owner}/{repo}" --jq '{delete_branch_on_merge, allow_squash_merge, allow_merge_commit, allow_rebase_merge, squash_merge_commit_title, squash_merge_commit_message, allow_auto_merge, allow_update_branch}'`.
+  Put only the keys that differ in the plan, as `key: live → ours`. If none
+  differ, skip the member and say the repo already matches. Then adapt:
+  - **Merge methods follow the repo's history, not ours.** If
+    `git log --merges --oneline -20 origin/HEAD` shows merge commits from PRs,
+    or rebase merging is on and in use, ask (Interview) before switching to
+    squash-only. If the user keeps their method, drop the three `allow_*_merge`
+    keys and the two `squash_merge_commit_*` keys, and record that under
+    `adaptations`. When `ruleset` is installed, keep the file's merge methods
+    matching its `allowed_merge_methods`, or the merge button offers a method
+    the ruleset rejects.
+  - **`allow_auto_merge`** merges as soon as required checks pass. Without a
+    ruleset or branch protection requiring a check, auto-merge merges at once,
+    so say that in the plan when neither exists.
+  - Without `ruleset`, `allow_update_branch` still helps, but it matters most
+    with the ruleset's up-to-date requirement.
+
 ## Interview
 - **ruleset, only when the 403 above appears:** "Rulesets on a private repo
   need a paid plan (Pro or Team). Do you have it, or plan to?" Options: *Install the file
@@ -78,6 +97,9 @@ dispatch-based releases) that an agent editing CI should follow.
   just the check and resolved threads*, or *1*. Default to 0 when
   `git shortlog -sn --since=1.year HEAD` shows one committer (without `HEAD`
   it reads stdin and prints nothing), and to 1 otherwise.
+- **repo-settings, only when the history shows merge or rebase merges:**
+  "This repo merges PRs with <method>. Switch to squash-only?" Options:
+  *Keep <method>* (default), or *Switch to squash*.
 
 ## After install
 Dependabot starts on its next schedule after the file reaches the default
@@ -109,3 +131,12 @@ Rules first.
 
 Settings → Rules → Rulesets → New ruleset → Import a ruleset accepts the same
 file.
+
+**repo-settings.** Also needs admin, so the user runs it. From the repo root:
+
+```sh
+gh api --method PATCH "repos/{owner}/{repo}" --input .github/repo-settings.json
+```
+
+PATCH is idempotent, so re-run it after any edit to the file. It changes only
+the keys in the file.
