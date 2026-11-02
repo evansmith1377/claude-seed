@@ -29,7 +29,8 @@ CHANGELOG.md              what changed, written for the agent updating seeded re
 CATALOG.md                human-readable catalog (generated from catalog.json; do not hand-edit tables)
 .claude-plugin/           marketplace.json: "plugin": true capabilities as plugins (generated; do not hand-edit)
 CONTRIBUTING.md           how to author a capability, and the catalog schema
-bootstrap/                the user-level /seed launcher skill and its installers
+bootstrap/                the user-level /seed launcher skill, its installers, and
+                          update-all.ps1 (runs /seed update in every seeded repo)
 scripts/validate.mjs      consistency checks and hook tests; CI runs it (.github/workflows/validate.yml)
 scripts/blanket-runner.mjs invariant 8's matcher and its must-flag/must-pass cases
 scripts/git-rules.mjs     invariant 12's matcher and its must-prompt/must-allow git cases
