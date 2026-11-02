@@ -13,7 +13,7 @@ dispatch-based releases) that an agent editing CI should follow.
 - `.github/pull_request_template.md`: what, why, how it was verified, what to push back on. Uses `{{CHECK_COMMAND}}`. Member `pr-template`.
 - `CLAUDE.md` (or `AGENTS.md`): inserted section of workflow rules. Member `workflow-conventions`.
 - `.github/rulesets/default-branch.json`: a repository ruleset for the default branch. It allows squash merges only, requires resolved review threads, requires `{{REQUIRED_CHECK}}` to pass on an up-to-date branch, and blocks force pushes and deletion. GitHub doesn't read it from the repo, so the user applies it (see After install). Member `ruleset`.
-- `.github/repo-settings.json`: repository settings: delete head branches on merge, squash merges only with the PR title and body as the commit, auto-merge and the "Update branch" button. Applied by the user like the ruleset. Member `repo-settings`.
+- `.github/repo-settings.json`: repository settings: delete head branches on merge, squash merges only with the PR title and body as the commit, auto-merge (off where the default branch can't be protected) and the "Update branch" button. Applied by the user like the ruleset. Member `repo-settings`.
 
 ## Install notes
 - **Existing purge workflows** are the equivalent to replace: anything using
@@ -82,9 +82,15 @@ dispatch-based releases) that an agent editing CI should follow.
     `adaptations`. When `ruleset` is installed, keep the file's merge methods
     matching its `allowed_merge_methods`, or the merge button offers a method
     the ruleset rejects.
-  - **`allow_auto_merge`** merges as soon as required checks pass. Without a
-    ruleset or branch protection requiring a check, auto-merge merges at once,
-    so say that in the plan when neither exists.
+  - **`allow_auto_merge` defaults to off unless the default branch is
+    protected.** Auto-merge waits for required checks, so it only means
+    something when a ruleset or branch protection requires one, and GitHub
+    silently leaves it off on repos that can't have either (private repos on
+    a free plan). Use the `ruleset` checks above: if the rulesets call
+    returns 403, or it lists none and branch protection returns 404 or 403,
+    set `"allow_auto_merge": false` and record that under `adaptations`.
+    Keep `true` when protection exists, or when `ruleset` is being installed
+    and the user will apply it.
   - Without `ruleset`, `allow_update_branch` still helps, but it matters most
     with the ruleset's up-to-date requirement.
 
