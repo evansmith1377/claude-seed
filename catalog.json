@@ -111,7 +111,7 @@
       "recommendWhen": "The repo contains HTML, CSS, or browser JavaScript/TypeScript. Recommend the plugin variant unless the project's premise is working offline or the repo is worked on from Claude Code on the web, where repo-enabled plugins don't load. The plugin also brings the chrome-extensions skill.",
       "variants": ["plugin", "vendored"],
       "variantMode": "one",
-      "upstream": { "repo": "GoogleChrome/modern-web-guidance", "path": "skills/modern-web-guidance", "commit": "a97286845f2baba38988f9e5fe2b2a1351021e50", "license": "Apache-2.0", "variant": "vendored" }
+      "upstream": { "repo": "GoogleChrome/modern-web-guidance", "path": "skills/modern-web-guidance", "commit": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f", "license": "Apache-2.0", "variant": "vendored" }
     },
     {
       "id": "chrome-extensions",
@@ -120,7 +120,7 @@
       "title": "Chrome extensions (MV3)",
       "summary": "GoogleChrome's Manifest V3 extension skill: APIs, service workers, content scripts, side panel, and Chrome Web Store publishing and review.",
       "recommendWhen": "Only when the repo is or contains a browser extension (manifest.json with manifest_version 3), or the user says they are about to build one. Skip it when the modern-web-guidance plugin is enabled or chosen, since that plugin already ships this skill.",
-      "upstream": { "repo": "GoogleChrome/modern-web-guidance", "path": "skills/chrome-extensions", "commit": "a97286845f2baba38988f9e5fe2b2a1351021e50", "license": "Apache-2.0" }
+      "upstream": { "repo": "GoogleChrome/modern-web-guidance", "path": "skills/chrome-extensions", "commit": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f", "license": "Apache-2.0" }
     },
     {
       "id": "prompts-workflow",

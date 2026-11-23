@@ -305,6 +305,12 @@ update come first.
 
 ### modern-web-guidance and chrome-extensions
 
+- **Re-vendored at upstream `2b4aa13` (skill-version 2026_11_16).** Both vendored
+  skills move from `a972868`: updated guides plus new ones (forms: slider, switch;
+  js; pwa: install-web-app; security: client-side encryption, digital signatures,
+  quick sign-ins, external subresources; ui-atoms: icons). The old copy's CLI
+  warned on every search that the skill was out of date. On update, replace the
+  vendored directories wholesale; don't merge file by file.
 - **The plugin variant also ships `chrome-extensions`.** On update, if a
   repo has both the `modern-web-guidance` plugin and a vendored
   `chrome-extensions`, offer removing the vendored copy (two copies load).
