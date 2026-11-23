@@ -75,10 +75,15 @@ run 0 'cat docs/credentials-setup.md'
 
 # A very long token must not stall the hook: a timeout lets the command run.
 long="$(printf 'a%.0s' $(seq 1 120000))"
-start=$SECONDS
-run 2 "cat x.key \\n${long}"
-run 0 "cat > notes.md <<EOF\\n${long} .env\\nEOF"
-if [ $((SECONDS - start)) -gt 5 ]; then echo "FAIL: 120k-character token took $((SECONDS - start))s"; failures=$((failures + 1)); fi
+timed() { # expected-exit  label  command-string: each case gets the 5-second budget on its own
+  local start=$SECONDS
+  run "$1" "$3"
+  if [ $((SECONDS - start)) -gt 5 ]; then echo "FAIL: $2 took $((SECONDS - start))s"; failures=$((failures + 1)); fi
+}
+timed 2 '120k-character token' "cat x.key \\n${long}"
+timed 0 '120k-character here-doc body' "cat > notes.md <<EOF\\n${long} .env\\nEOF"
+# Unterminated: the body runs to the end, so the trailing line is text, not a command.
+timed 0 '120k-character unterminated here-doc' "cat > notes.md <<EOF\\n${long}\\ncat .env"
 # Passed to a program as its env file: loaded, not printed.
 run 0 'docker compose --env-file .env --env-file deploy.env up -d'
 run 0 'docker compose --env-file=.env ps'

@@ -61,19 +61,28 @@ for _ in 1 2 3 4 5 6 7 8; do
   after="${scan#*<<}"
   # A here-string (<<<) is a word, not a body: scan it as usual.
   [[ $after == '<'* ]] && { scan="$before ${after#<}"; continue; }
-  [[ $after =~ ^-?[[:space:]]*[\'\"]?([A-Za-z_][A-Za-z0-9_]*)[\'\"]? ]] || { scan="$before $after"; continue; }
+  # Only the head of $after: a regex or glob over a heredoc-sized string is slow.
+  [[ ${after:0:200} =~ ^-?[[:space:]]*[\'\"]?([A-Za-z_][A-Za-z0-9_]*)[\'\"]? ]] || { scan="$before $after"; continue; }
   delim="${BASH_REMATCH[1]}"
-  body="${after:${#BASH_REMATCH[0]}} "
+  body="${after:${#BASH_REMATCH[0]}}" # before the next =~, which resets BASH_REMATCH
   segment="${before##*[;|&]}"
   read -r program _ <<<"$segment"
   program="${program##*/}"
   if [[ $program =~ ^(bash|sh|zsh|dash|ksh|fish|python[0-9.]*|node|deno|bun|perl|ruby|php|pwsh|powershell|eval|env|sudo|ssh|xargs)$ ]]; then
     scan="$before $after"
-  elif [[ $body == *" $delim "* ]]; then
-    scan="$before ${body#*" $delim "}"
-  else
-    scan=$before
+    continue
   fi
+  # Keep what follows the terminator line (the delimiter as a whole word). Word
+  # splitting finds it in one pass; ${body#*" $delim "} is quadratic on long input.
+  set -f
+  read -r -a words <<<"$body"
+  tail=""
+  found=0
+  for word in "${words[@]}"; do
+    if ((found)); then tail+=" $word"; elif [[ $word == "$delim" ]]; then found=1; fi
+  done
+  set +f
+  scan="$before $tail"
 done
 
 # Separators reset the per-command state below; redirection targets are written,
