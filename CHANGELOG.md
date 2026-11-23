@@ -101,6 +101,27 @@ update come first.
 
 ### permissions-baseline
 
+- **Fewer forced prompts: `ask` keeps only what must always prompt.** An `ask`
+  prompts even in auto mode; an unlisted command prompts in default mode and is
+  the classifier's call in auto mode. These asks are removed, so they become
+  unlisted (still prompting in default mode, never allowed): `curl`, `wget`,
+  `ssh`, `scp`, `gh api`, `xargs`; node `npm install --save`/`--save-dev`/`-D`,
+  `npm uninstall`, `node -e`/`-p`/`--eval`, `npx -y`; python `python -c`,
+  `python3 -c`, `uv add`/`remove`; dotnet `dotnet run`/`add`/`remove`/`publish`,
+  `dotnet tool install`; powershell `Invoke-WebRequest`/`Invoke-RestMethod`,
+  `Start-Process`, `Invoke-Expression`, `Invoke-Command`,
+  `Install-Module`/`Install-PSResource`, `pwsh`/`powershell -Command`/`-c` (the
+  `-EncodedCommand` asks stay). Recursive deletes now prompt only when they
+  reach outside the project: `rm -r`/`-R`/`-fr`/`-fR`/`--recursive` and
+  `find -delete` on an absolute path, `~`, `$HOME`, `..` or `.git` (and the
+  PowerShell `Remove-Item -Recurse` equivalents, drive roots and UNC paths
+  included), so `rm -rf dist` no longer prompts. Kept: the default-branch,
+  tag, release, merge, workflow and publish asks, git to a URL, `git clean`,
+  `find -exec`/`-ok`, awk `system()`, and the git `--output`/`--upload-pack`/
+  `rebase -x` family (invariant 12). **When updating, remove these entries from
+  the target's `ask` if they're ours** (the capability's `settings.json` at the
+  lock's commit shows which were), add the new narrow delete asks, and keep any
+  the user added. The README section *Where the line is* is rewritten to match.
 - **Relaxed for mostly autonomous work.** The base now sets
   `"defaultMode": "acceptEdits"` and allows, unprompted: file commands
   (`rm`, `rm -f`, `mv`, `cp`, `find`, `sed`, `awk`, `touch`, `ln`, `chmod`,
@@ -212,6 +233,14 @@ update come first.
   `git show HEAD:.env`, keys, certificates, credentials files), which
   `permissions.deny` on Read can't stop. Offer it to every repo with
   `permissions-baseline`.
+- **Fewer false blocks: naming a file isn't always reading it.** Three shapes
+  now pass: redirection targets (`echo 'X=1' >> .env`), `echo`/`printf`
+  arguments (`echo .env >> .gitignore`), and here-doc bodies sent to a
+  non-interpreter (a commit message, `cat > notes.md <<'EOF'`). Command
+  substitutions, input redirects (`< .env`), what runs after a here-doc, and
+  bodies fed to a shell or interpreter (`bash <<EOF`, `python3 - <<PY`) are
+  still scanned. The README note is rewritten to match. Repos that extended
+  `deny=( )`/`allow=( )` keep their lists: merge the new hook body around them.
 
 ### session-start-node
 

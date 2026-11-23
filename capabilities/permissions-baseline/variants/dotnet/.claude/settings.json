@@ -12,13 +12,8 @@
       "Bash(dotnet outdated:*)"
     ],
     "ask": [
-      "Bash(dotnet run:*)",
-      "Bash(dotnet add:*)",
-      "Bash(dotnet remove:*)",
       "Bash(dotnet nuget push:*)",
-      "Bash(dotnet publish:*)",
-      "Bash(dotnet ef database:*)",
-      "Bash(dotnet tool install:*)"
+      "Bash(dotnet ef database:*)"
     ]
   }
 }

@@ -11,7 +11,7 @@ run() { # expected-exit  command-string  [tool]
   bash "$hook" <<<"$json" 2>/dev/null
   local got=$?
   if [ "$got" != "$1" ]; then
-    echo "FAIL (want $1, got $got): $2"
+    echo "FAIL (want $1, got $got): ${2:0:160}"
     failures=$((failures + 1))
   fi
 }
@@ -31,8 +31,29 @@ run 2 'source .env'
 run 2 'base64 x.pem'
 run 2 'cat \"apps/api/.env\"'
 run 2 'cat secrets/vault.env, foo'
-# Names .env without reading it, but can't be told apart; the message points at Edit.
-run 2 'echo .env >> .gitignore'
+# Literal echo/printf text and redirection targets name a file without printing it.
+run 0 'echo .env >> .gitignore'
+run 0 'printf %s .env.local >> .gitignore'
+run 0 'echo API_URL=https://x >> .env'
+run 0 'printf x > certs/new.key'
+run 0 'some-tool 2> logs.env'
+# ...unless something in the command reads it.
+run 2 'echo $(cat .env)'
+run 2 'echo `cat .env` > out.txt'
+run 2 'grep KEY < .env'
+run 2 'echo x >> .env; cat .env'
+run 2 'cat .env > copy.txt'
+# Here-doc bodies are text (a script, a commit message), not a read.
+run 0 'git commit -F - <<EOF\nnever commit .env or id_rsa\nEOF'
+run 0 'cat > notes.md <<EOF\nput the token in .env\nEOF'
+run 0 'git commit -F - <<EOF\nwhy: .env.example\nEOF\ngit push'
+run 0 'git commit -F - <<-END\nnot .env\nEND\ngit log -1'
+# ...but what runs after the body, or a body fed to a shell, still counts.
+run 2 'cat <<EOF\nhello\nEOF\ncat .env'
+run 2 'bash <<EOF\ncat .env\nEOF'
+run 2 'sh -s <<EOF\ncat .env\nEOF'
+run 2 'python3 - <<PY\nprint(open(\"settings/.env\").read())\nPY'
+run 2 'cd x && bash <<EOF\ncat .env\nEOF'
 # Case-insensitive file systems: these read the same files.
 run 2 'cat .ENV'
 run 2 'cat certs/Server.PEM'
@@ -55,7 +76,8 @@ run 0 'cat docs/credentials-setup.md'
 # A very long token must not stall the hook: a timeout lets the command run.
 long="$(printf 'a%.0s' $(seq 1 120000))"
 start=$SECONDS
-run 2 "cat <<EOF > x.key\\n${long}\\nEOF"
+run 2 "cat x.key \\n${long}"
+run 0 "cat > notes.md <<EOF\\n${long} .env\\nEOF"
 if [ $((SECONDS - start)) -gt 5 ]; then echo "FAIL: 120k-character token took $((SECONDS - start))s"; failures=$((failures + 1)); fi
 # Passed to a program as its env file: loaded, not printed.
 run 0 'docker compose --env-file .env --env-file deploy.env up -d'

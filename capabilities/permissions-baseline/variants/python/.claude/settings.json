@@ -18,10 +18,6 @@
       "Bash(pip install -e .)"
     ],
     "ask": [
-      "Bash(python -c:*)",
-      "Bash(python3 -c:*)",
-      "Bash(uv add:*)",
-      "Bash(uv remove:*)",
       "Bash(uv publish:*)",
       "Bash(twine:*)",
       "Bash(pip install * -i*)",

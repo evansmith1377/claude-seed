@@ -19,8 +19,13 @@ opens the file. Where secrets must be
 unreadable, use sandboxed Bash with `sandbox.filesystem.denyRead` (macOS,
 Linux and WSL2; not native Windows).
 
-It can't tell naming from reading, so `echo .env >> .gitignore` is refused
-too. Edit `.gitignore` with the Edit tool instead.
+Naming a file isn't always reading it, and three common shapes pass:
+redirection targets (`echo 'X=1' >> .env` writes and prints nothing),
+`echo`/`printf` arguments (`echo .env >> .gitignore` prints the word), and
+here-doc bodies sent to a non-interpreter (a commit message or
+`cat > notes.md <<'EOF'` that mentions `.env`). A command substitution
+(`echo $(cat .env)`), an input redirect (`< .env`), or a body fed to a shell or
+interpreter (`bash <<EOF`, `python3 - <<PY`) is still scanned, because it can read.
 
 Repo-specific secret files go in the `deny=( )` list at the top of the hook,
 and false positives in `allow=( )`, one extended regex per line.
