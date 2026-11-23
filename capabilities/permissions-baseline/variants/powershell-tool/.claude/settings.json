@@ -78,7 +78,6 @@
       "PowerShell(git rebase * -x*)",
       "PowerShell(gh pr merge:*)",
       "PowerShell(gh workflow run:*)",
-      "PowerShell(gh api:*)",
       "PowerShell(gh release create:*)",
       "PowerShell(gh release delete:*)",
       "PowerShell(gh release edit:*)",

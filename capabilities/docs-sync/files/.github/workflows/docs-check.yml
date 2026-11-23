@@ -25,8 +25,11 @@ concurrency:
 
 jobs:
   docs-check:
-    # Label events matter only for the skip label; ignore every other label.
-    if: (github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'skip-docs-check'
+    # Label events matter only for the skip label; ignore every other label. Dependabot's
+    # version bumps never need a docs change, so they get no reminder.
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      ((github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'skip-docs-check')
     runs-on: ubuntu-latest
     steps:
       - name: Check for a docs update and manage the reminder comment
