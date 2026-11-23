@@ -40,6 +40,12 @@
       "source": "./capabilities/panel/files/.claude",
       "description": "A /panel command that runs the installed roster agents for a stage (plan, design, review, test) in parallel and merges their output into one ranked, de-duplicated result.",
       "category": "Rosters"
+    },
+    {
+      "name": "arena",
+      "source": "./capabilities/arena/files/.claude",
+      "description": "Runs N parallel attempts at a task in isolated worktrees, scores them against a rubric written first, picks a base and grafts in the best of the rest.",
+      "category": "Workflow"
     }
   ]
 }

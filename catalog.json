@@ -127,14 +127,17 @@
       "group": "Workflow",
       "kind": "prompts",
       "title": "Workflow prompts",
-      "summary": "User-invoked commands for recurring work: /plan-feature, /adr, /triage, /ship-check and /handoff.",
+      "summary": "User-invoked commands for recurring work: /plan-feature, /adr, /triage, /ship-check, /handoff, /catchup, /reflect and /correct.",
       "recommendWhen": "Any actively developed repo. Offer members individually; /ship-check needs a real check command.",
       "members": [
         { "id": "plan-feature", "paths": [".claude/skills/plan-feature/"] },
         { "id": "adr", "paths": [".claude/skills/adr/"] },
         { "id": "triage", "paths": [".claude/skills/triage/"] },
         { "id": "ship-check", "paths": [".claude/skills/ship-check/"] },
-        { "id": "handoff", "paths": [".claude/skills/handoff/"] }
+        { "id": "handoff", "paths": [".claude/skills/handoff/"] },
+        { "id": "catchup", "paths": [".claude/skills/catchup/"] },
+        { "id": "reflect", "paths": [".claude/skills/reflect/"] },
+        { "id": "correct", "paths": [".claude/skills/correct/"] }
       ],
       "placeholders": ["CHECK_COMMAND", "TEST_COMMAND"]
     },
@@ -146,6 +149,24 @@
       "summary": "The repo conventions a Claude session follows while watching a PR (pre-push check, whose failure it is, what goes to the owner, how to merge when asked), plus /steward dependabot to bring Dependabot PRs to merge-ready in a safe order.",
       "recommendWhen": "The repo is on GitHub with CI, and Claude Code sessions watch its PRs or Dependabot opens PRs there. Skip for repos without CI.",
       "placeholders": ["CHECK_COMMAND", "FLAKE_POLICY", "MERGE_METHOD"]
+    },
+    {
+      "id": "arena",
+      "group": "Workflow",
+      "kind": "skill",
+      "plugin": true,
+      "title": "/arena — best of N parallel attempts",
+      "summary": "Runs N parallel attempts at a task in isolated worktrees, scores them against a rubric written first, picks a base and grafts in the best of the rest.",
+      "recommendWhen": "Repos with UI or design-heavy work where options are cheap to compare. Optional elsewhere; it costs N attempts per run."
+    },
+    {
+      "id": "grilling",
+      "group": "Skills",
+      "kind": "skill",
+      "title": "/grilling — stress-test a plan (mattpocock/skills)",
+      "summary": "Matt Pocock's grilling skill, vendored: interviews the user about a plan in rounds of settled-prerequisite questions, each with a recommended answer, until nothing is silently assumed.",
+      "recommendWhen": "Any repo where the user plans or designs with Claude. Skip if a grill skill is already installed.",
+      "upstream": { "repo": "mattpocock/skills", "path": "skills/productivity/grilling", "commit": "abeeaf95660ba9e8b7c753eb38f441ca707a8823", "license": "MIT" }
     },
     {
       "id": "permissions-baseline",

@@ -27,13 +27,15 @@ The tables below are generated from `catalog.json` by
 |---|---|---|
 | [`modern-web-guidance`](capabilities/modern-web-guidance/CAPABILITY.md) | GoogleChrome's searchable, versioned best-practice guides for HTML, CSS and client-side JS (Baseline features, forms, a11y, performance, View Transitions…). Enabled as a plugin that updates upstream, or vendored so it works offline. *(one of: plugin, vendored; vendored: GoogleChrome/modern-web-guidance)* | — |
 | [`chrome-extensions`](capabilities/chrome-extensions/CAPABILITY.md) | GoogleChrome's Manifest V3 extension skill: APIs, service workers, content scripts, side panel, and Chrome Web Store publishing and review. *(vendored: GoogleChrome/modern-web-guidance)* | — |
+| [`grilling`](capabilities/grilling/CAPABILITY.md) | Matt Pocock's grilling skill, vendored: interviews the user about a plan in rounds of settled-prerequisite questions, each with a recommended answer, until nothing is silently assumed. *(vendored: mattpocock/skills)* | — |
 
 ### Workflow
 
 | Capability | What it does | Members |
 |---|---|---|
-| [`prompts-workflow`](capabilities/prompts-workflow/CAPABILITY.md) | User-invoked commands for recurring work: /plan-feature, /adr, /triage, /ship-check and /handoff. | `plan-feature`, `adr`, `triage`, `ship-check`, `handoff` |
+| [`prompts-workflow`](capabilities/prompts-workflow/CAPABILITY.md) | User-invoked commands for recurring work: /plan-feature, /adr, /triage, /ship-check, /handoff, /catchup, /reflect and /correct. | `plan-feature`, `adr`, `triage`, `ship-check`, `handoff`, `catchup`, `reflect`, `correct` |
 | [`steward`](capabilities/steward/CAPABILITY.md) | The repo conventions a Claude session follows while watching a PR (pre-push check, whose failure it is, what goes to the owner, how to merge when asked), plus /steward dependabot to bring Dependabot PRs to merge-ready in a safe order. | — |
+| [`arena`](capabilities/arena/CAPABILITY.md) | Runs N parallel attempts at a task in isolated worktrees, scores them against a rubric written first, picks a base and grafts in the best of the rest. *(also a plugin)* | — |
 
 ### Guardrails
 
