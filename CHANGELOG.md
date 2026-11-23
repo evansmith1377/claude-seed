@@ -99,6 +99,34 @@ update come first.
   later change to these six on `/plugin marketplace update`, not through
   this changelog.
 
+### steward
+
+- **New capability.** `.claude/skills/steward/SKILL.md`, which Claude Code
+  sessions read from a PR's branch before acting on CI or review events: the
+  pre-push check, whose failure it is, what always goes to the owner, and how
+  to merge when asked. `/steward dependabot` brings Dependabot PRs to
+  merge-ready in a safe order and never merges unasked. Offer it on update
+  to repos on GitHub with CI; fill `FLAKE_POLICY` and `MERGE_METHOD` from the
+  survey.
+
+### prompts-workflow
+
+- **New members `catchup`, `reflect` and `correct`.** Offer them on update as
+  new members (none replaces an existing file). `correct` uses
+  `CHECK_COMMAND`: fill it from the lock's existing value.
+
+### arena
+
+- **New capability.** `/arena [n] <task>` runs N parallel attempts in
+  worktrees, scores them against a rubric, and grafts the best into one
+  result. Offer it to repos with UI or design-heavy work. Also a plugin.
+
+### grilling
+
+- **New capability, vendored** from mattpocock/skills (MIT) at `abeeaf9`.
+  `/grilling` stress-tests a plan in rounds of questions with recommended
+  answers. Offer it on update; skip where a grill skill already exists.
+
 ### permissions-baseline
 
 - **Fewer forced prompts: `ask` keeps only what must always prompt.** An `ask`

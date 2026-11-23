@@ -146,8 +146,9 @@ See `CONTRIBUTING.md` for the step-by-step, or run `/add-capability`.
 ## Vendored upstream content
 
 `modern-web-guidance` and `chrome-extensions` are vendored from
-`GoogleChrome/modern-web-guidance` (Apache-2.0) at the commit in their
-`catalog.json` `upstream` field. `modern-web-guidance` keeps its copy in
+`GoogleChrome/modern-web-guidance` (Apache-2.0), and `grilling` from
+`mattpocock/skills` (MIT), each at the commit in its `catalog.json`
+`upstream` field. `modern-web-guidance` keeps its copy in
 `variants/vendored/`. Do not edit vendored files. To update them, re-vendor at a new
 commit by CONTRIBUTING.md § *Re-vendoring upstream content*. Keep the upstream
 `LICENSE` beside the `SKILL.md`; `validate.mjs` checks it.

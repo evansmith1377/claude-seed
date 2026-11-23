@@ -131,6 +131,8 @@ current set is:
 | `{{SOLUTION_PATH}}` | The `.sln`/`.slnx` CI builds, relative to the repo root. |
 | `{{SOURCE_PATTERN}}` | The body of a JavaScript regex literal matching the paths whose behavior the docs describe (`^src\/`). |
 | `{{REQUIRED_CHECK}}` | The check-run name a PR must pass: the CI job's `name:` (or its id if it has none), as shown in the PR's checks list. |
+| `{{FLAKE_POLICY}}` | Where the repo's flaky-test policy lives: a path and section, or a short clause. |
+| `{{MERGE_METHOD}}` | The PR merge method the repo uses: `squash`, `merge` or `rebase`. |
 
 Write the sentence around a placeholder so that deleting the whole sentence
 still reads correctly, because that's what happens when the target has no value
