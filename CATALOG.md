@@ -33,6 +33,7 @@ The tables below are generated from `catalog.json` by
 | Capability | What it does | Members |
 |---|---|---|
 | [`prompts-workflow`](capabilities/prompts-workflow/CAPABILITY.md) | User-invoked commands for recurring work: /plan-feature, /adr, /triage, /ship-check and /handoff. | `plan-feature`, `adr`, `triage`, `ship-check`, `handoff` |
+| [`steward`](capabilities/steward/CAPABILITY.md) | The repo conventions a Claude session follows while watching a PR (pre-push check, whose failure it is, what goes to the owner, how to merge when asked), plus /steward dependabot to bring Dependabot PRs to merge-ready in a safe order. | — |
 
 ### Guardrails
 

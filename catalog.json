@@ -139,6 +139,15 @@
       "placeholders": ["CHECK_COMMAND", "TEST_COMMAND"]
     },
     {
+      "id": "steward",
+      "group": "Workflow",
+      "kind": "skill",
+      "title": "/steward — PR stewardship conventions",
+      "summary": "The repo conventions a Claude session follows while watching a PR (pre-push check, whose failure it is, what goes to the owner, how to merge when asked), plus /steward dependabot to bring Dependabot PRs to merge-ready in a safe order.",
+      "recommendWhen": "The repo is on GitHub with CI, and Claude Code sessions watch its PRs or Dependabot opens PRs there. Skip for repos without CI.",
+      "placeholders": ["CHECK_COMMAND", "FLAKE_POLICY", "MERGE_METHOD"]
+    },
+    {
       "id": "permissions-baseline",
       "group": "Guardrails",
       "kind": "settings",

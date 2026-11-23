@@ -99,6 +99,16 @@ update come first.
   later change to these six on `/plugin marketplace update`, not through
   this changelog.
 
+### steward
+
+- **New capability.** `.claude/skills/steward/SKILL.md`, which Claude Code
+  sessions read from a PR's branch before acting on CI or review events: the
+  pre-push check, whose failure it is, what always goes to the owner, and how
+  to merge when asked. `/steward dependabot` brings Dependabot PRs to
+  merge-ready in a safe order and never merges unasked. Offer it on update
+  to repos on GitHub with CI; fill `FLAKE_POLICY` and `MERGE_METHOD` from the
+  survey.
+
 ### permissions-baseline
 
 - **Fewer forced prompts: `ask` keeps only what must always prompt.** An `ask`
