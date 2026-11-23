@@ -351,6 +351,9 @@ update come first.
 
 ### docs-sync
 
+- **No reminder on Dependabot PRs.** `docs-check.yml` skips PRs opened by
+  `dependabot[bot]`: a version bump never needs a docs change, and the comment
+  was noise. Take the new `if:` on update; the rest of the workflow is unchanged.
 - **New.** A "docs move with the code" rule with a where-to-update table
   built from the repo, plus an optional PR reminder workflow that warns and
   never fails. Offer it to repos with docs beyond a README and no docs rule
