@@ -11,7 +11,15 @@ start approving without reading.
 
 ### Where the line is
 
-Commands **prompt** when their effect reaches shared state or can't be undone:
+There are two kinds of "not allowed". An **`ask`** rule prompts in every mode,
+auto mode included. A command with **no rule** prompts in default mode, and in
+auto mode Claude's own classifier decides. So `ask` is kept short, for what
+must always prompt, and for dangerous forms of commands that are otherwise
+allowed. Everything else is left unlisted, so auto mode can use judgment
+instead of interrupting.
+
+Commands **always prompt** (`ask`) when their effect reaches shared state or
+can't be undone:
 
 - **The default branch, tags and releases:** `git push` naming `main` or
   `master` (force or not), `--tags`, `--mirror`, deleting a remote branch
@@ -20,17 +28,19 @@ Commands **prompt** when their effect reaches shared state or can't be undone:
   These change what other people build from. A bare `git push` while on
   `main` names no branch and gets through, so **protect the default branch
   on the server** (branch protection or a ruleset). That is the real guard.
-- **The network, beyond the repo's own remotes:** `curl`, `wget`, `ssh`,
-  `scp`, `gh api`, and `git push`/`pull`/`fetch` to a URL instead of a
-  named remote. These can send repository contents anywhere.
-  `WebSearch` is allowed; `WebFetch` still asks per domain.
-- **Bulk deletes:** recursive `rm` (`rm -r`, `rm -rf`, `rm -fr`),
-  `find -delete` and `git clean`, which can take a tree of untracked files
-  (no reflog) in one go. A plain or forced `rm` is allowed: it names each
-  file it deletes.
-- **Dependencies and containers:** adding a package runs its install scripts
-  from the network, and `docker` beyond read-only `ps`/`logs`/`inspect`
-  effectively has root.
+- **Git to a host the repo didn't name:** `git push`/`pull`/`fetch` to a URL
+  instead of a named remote. Git is allowed, so these need an `ask`.
+- **Deletes that reach outside the project:** recursive `rm` or
+  `find -delete` on an absolute path, `~`, `$HOME`, `..` or anything `.git`,
+  and `git clean`, which takes untracked files (no reflog) in one go.
+  Removing `dist` or `node_modules` doesn't prompt.
+
+**Unlisted** (a prompt in default mode, the classifier's call in auto mode):
+the network (`curl`, `wget`, `ssh`, `scp`, `gh api`), adding or removing
+packages, and one-off code (`node -e`, `python -c`, `npx -y`, `xargs`,
+`pwsh -Command`, `Invoke-Expression`). `docker` beyond read-only
+`ps`/`logs`/`inspect` stays unlisted too: it effectively has root.
+`WebSearch` is allowed; `WebFetch` still asks per domain.
 
 Local git that rewrites history (`git reset --hard`, `git rebase`,
 `git branch -D`, `git switch -C`, `git stash drop`) is **allowed**. The
@@ -41,10 +51,11 @@ agent's own work in progress.
 ### Three rules that keep the line honest
 
 - **A boundary is only as strong as its most general member.** `node -e`,
-  `python -c`, `npx -y`, `pwsh -Command`, `Invoke-Expression`, `xargs`,
-  `find -exec` and awk's `system()` can run anything, including `curl` or
-  `git push origin main`. They stay in `ask`, or every ask above becomes a suggestion.
-  So does `git rebase --exec`/`-x`, and `--output` on any git command, which
+  `python -c`, `npx -y`, `pwsh -Command`, `Invoke-Expression` and `xargs`
+  can run anything, including `curl` or `git push origin main`, so they are
+  never *allowed*. Where a general command is allowed, its escape hatch is an
+  `ask`: `find -exec`/`-ok` and awk's `system()`, or every ask above becomes
+  a suggestion. So is `git rebase --exec`/`-x`, and `--output` on any git command, which
   writes where it likes (a hook script included). `git fetch --upload-pack`
   runs a command. Git accepts any unambiguous prefix of a long option, so the
   rules match the shortest one (`--upl`, `--ex`, `--rece`). `git push

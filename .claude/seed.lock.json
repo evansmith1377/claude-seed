@@ -1,7 +1,7 @@
 {
   "source": "evansmith1377/claude-seed",
-  "commit": "a46c61095abc7448520ba0c60b7438b936a34f1c",
-  "seededAt": "2026-11-02",
+  "commit": "60c5df48dbcbe6c52b36878a6c76329eca9ddfd3",
+  "seededAt": "2026-11-23",
   "capabilities": {
     "permissions-baseline": {
       "members": null,
@@ -12,8 +12,8 @@
         "no stack variant: the repo has no package.json, solution or Python project"
       ],
       "files": {
-        ".claude/settings.json#permissions": "sha256:5af3f4c025420d5b605b2d5002a542d6e6e44e298369c29a32b3199b8f25dcde",
-        ".claude/README.md": "sha256:98b6764e274d55eef8676a47b2af630c2aff0476dc85874dd8e0bcfcb9470322"
+        ".claude/settings.json#permissions": "sha256:12ab22012657d65a1e32726c1c369fb4682ff5f56b95034c041e3328f0ec8391",
+        ".claude/README.md": "sha256:03a5edfee5959505c433bcf6fc92d96011286ead08082525784ef148e668c6c7"
       }
     },
     "github-hygiene": {
