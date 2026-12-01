@@ -31,6 +31,7 @@ jobs:
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       ((github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'skip-docs-check')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check for a docs update and manage the reminder comment
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
