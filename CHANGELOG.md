@@ -129,6 +129,12 @@ update come first.
 
 ### permissions-baseline
 
+- **Sets `autoCompactWindow: 450000`.** Sessions compact at 450K tokens
+  instead of the window Claude Code picks for the model (the default on 1M
+  models runs much longer before compacting). On update, add the key and lock
+  it as `.claude/settings.json#autoCompactWindow`. If the target already sets
+  `autoCompactWindow`, keep its value and say so. The README section gains a
+  short "Auto-compact window" part explaining the choice.
 - **Fewer forced prompts: `ask` keeps only what must always prompt.** An `ask`
   prompts even in auto mode; an unlisted command prompts in default mode and is
   the classifier's call in auto mode. These asks are removed, so they become

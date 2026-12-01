@@ -12,7 +12,8 @@ general-purpose interpreter always asks. Secrets are denied. The reasoning ships
 
 ## What gets installed
 - `.claude/settings.json`: merged. The base sets `defaultMode: "acceptEdits"`
-  and covers git, everyday shell and file commands, and `gh` reads.
+  and `autoCompactWindow: 450000`, and covers git, everyday shell and file
+  commands, and `gh` reads.
 - `.claude/README.md`: inserted section explaining where the line is drawn and why.
 - Variants (layered onto the base, also merged): `node`, `dotnet`, `python`,
   `powershell`, and `powershell-tool`, the base's git/gh rules as
@@ -50,7 +51,8 @@ general-purpose interpreter always asks. Secrets are denied. The reasoning ships
 - **Merging into an existing list:** never weaken the target's choices. If the
   target `allow`s something we put in `ask`, keep the target's entry and list
   the difference in the plan so the user can decide. The same goes for
-  `defaultMode`: if the target sets one, keep it and say so.
+  `defaultMode` and `autoCompactWindow`: if the target sets one, keep it and
+  say so. `autoCompactWindow` is locked as `#autoCompactWindow`.
 - `deny` blocks reading `.env*`, `*.env`, key and certificate bundles
   (`.pem`, `.key`, `.p12`, `.pfx`) and SSH private keys (`id_rsa` and
   friends, by exact name, so `id_rsa.pub` and `id_utils.py` stay readable)
@@ -111,7 +113,7 @@ general-purpose interpreter always asks. Secrets are denied. The reasoning ships
   exact command, path included, never the general form.
 
 ## Interview
-None usually. Show the delta in the plan, counted from the merged result (for example "adds 115 allow, 53 ask, 11 deny, and sets defaultMode" for base plus node).
+None usually. Show the delta in the plan, counted from the merged result (for example "adds 115 allow, 53 ask, 11 deny, and sets defaultMode and autoCompactWindow" for base plus node).
 
 ## After install
 Permissions apply to the next session. Personal overrides go in
