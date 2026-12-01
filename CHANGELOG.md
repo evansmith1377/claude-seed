@@ -299,6 +299,9 @@ update come first.
 
 ### github-hygiene
 
+- **`artifact-ttl-purge.yml` sets `timeout-minutes: 10`**, so the workflow
+  follows the rule its own CLAUDE.md section states. If the target already
+  set one, keep its value.
 - **New member `repo-settings`:** `.github/repo-settings.json` with delete
   head branches on merge, squash-only merges titled and described by the PR,
   auto-merge and the "Update branch" button, for the user to apply with
@@ -339,6 +342,11 @@ update come first.
 
 ### security-scanning
 
+- **Every job sets `timeout-minutes`**, as github-hygiene's rule asks: 10
+  for `audit-npm`, `audit-nuget`, `secret-scan` and `dependency-review`, 5 for
+  CodeQL's `gate` job and 60 for `analyze`. A hung job otherwise burns up to
+  six hours of Actions minutes. If the target already set a timeout on a job,
+  keep its value.
 - **Action pins refreshed.** `github/codeql-action` v4.38.3 → v4.39.5,
   `actions/dependency-review-action` v5.0.0 → v5.0.1, `actions/setup-dotnet`
   v6.0.0 → v6.1.0, each by full SHA. If Dependabot already bumped a pin in
