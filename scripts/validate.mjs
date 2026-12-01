@@ -250,6 +250,12 @@ for (const cap of catalog.capabilities) {
         if (ref.startsWith('./') || ref.startsWith('docker://')) continue;
         if (!/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}\s+#\s*v\S+/.test(ref)) fail(`${where}/${r}`, `"uses: ${ref.trim()}" must pin a full SHA with a "# vX.Y.Z" comment`);
       }
+      // A hung job otherwise runs for six hours on the target's Actions minutes.
+      // A job that calls a reusable workflow (job-level uses:) can't set one.
+      const jobs = yml.split(/^jobs:\s*$/m)[1]?.split(/^\S/m)[0] ?? '';
+      for (const [, id, body] of jobs.matchAll(/^  ([\w-]+):\s*\n((?:(?!  \S).*\n?)*)/gm)) {
+        if (!/^    timeout-minutes:/m.test(body) && !/^    uses:/m.test(body)) fail(`${where}/${r}`, `job "${id}" needs timeout-minutes`);
+      }
     }
     if (/(^|\/)(CLAUDE|AGENTS)\.md$|(^|\/)\.claude\/README\.md$/.test(posix(relative(filesDir, f)))) {
       const t = readFileSync(f, 'utf8');
