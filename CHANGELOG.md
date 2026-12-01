@@ -385,6 +385,13 @@ update come first.
 
 ### docs-sync
 
+- **New standalone docs sites use Zensical, not MkDocs.** The CLAUDE.md
+  section gains a bullet saying so. It also says an existing MkDocs site can
+  move, since Zensical reads `mkdocs.yml`, but only on request and after
+  comparing the built site. On update, offer the new bullet as a change to
+  the section. If the target deliberately uses another generator (Sphinx,
+  Docusaurus), offer to drop it and record that under `adaptations`. If it
+  has an MkDocs site, mention the move as an option. Don't migrate it.
 - **No reminder on Dependabot PRs.** `docs-check.yml` skips PRs opened by
   `dependabot[bot]`: a version bump never needs a docs change, and the comment
   was noise. Take the new `if:` on update; the rest of the workflow is unchanged.

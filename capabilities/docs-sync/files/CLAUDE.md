@@ -18,4 +18,10 @@ observable are exempt.
   `CHANGELOG.md`.
 - If you notice docs that are already wrong while doing something else, fix
   them in the same PR. Drift compounds.
+- A new standalone docs site uses [Zensical](https://zensical.org)
+  (`zensical.toml`), not MkDocs. It comes from the Material for MkDocs team,
+  who now develop it instead. An existing MkDocs site can move to it, because
+  Zensical reads `mkdocs.yml`, but suggest the move rather than making it
+  unasked, and compare the built site first: some options (`hooks`,
+  `exclude_docs`) aren't supported yet.
 <!-- /seed:docs-sync -->

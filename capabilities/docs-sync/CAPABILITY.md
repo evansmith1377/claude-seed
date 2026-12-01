@@ -28,10 +28,15 @@ with no docs.
   Tell the user to create it, or offer `gh label create skip-docs-check`, which
   asks first.
 - **Narrow `docTargets` to the docs the rule is about.** If the user-facing
-  docs are one tree (an MkDocs site in `docs/enduser/docs/`, say), match that
+  docs are one tree (a Zensical or MkDocs site in `docs/enduser/docs/`, say), match that
   tree, not all of `docs/`, or edits to developer notes silence the reminder.
   Each entry pairs a pattern with how the reminder names it. Record the change
   under `adaptations`.
+- **The docs-site bullet.** If the target deliberately builds its docs with
+  another generator (Sphinx, Docusaurus), drop the bullet so a second one
+  doesn't appear, and record that under `adaptations`. If it has an MkDocs
+  site, keep the bullet and offer the Zensical move in the after-install
+  summary. Don't migrate the site during seeding.
 - **Existing equivalent:** a docs rule already in CLAUDE.md or AGENTS.md. Skip
   the `rule` member, and offer only `docs-check` if the repo has no reminder.
 
