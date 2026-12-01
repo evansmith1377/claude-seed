@@ -141,9 +141,10 @@ for it.
 ## 5a. Workflows and hooks
 
 **Workflows** under `files/.github/workflows/` pin every action to a full SHA
-with a `# vX.Y.Z` comment, and declare a top-level `permissions:`. The
-validator enforces both, because a shipped workflow runs in repos that never
-reviewed it. Resolve a tag's SHA with `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`.
+with a `# vX.Y.Z` comment, declare a top-level `permissions:`, and set
+`timeout-minutes` on every job. The validator enforces all three, because a
+shipped workflow runs in repos that never reviewed it, and a hung job without a
+timeout burns six hours of their Actions minutes. Resolve a tag's SHA with `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`.
 
 **Hooks** that make a decision (block, allow, rewrite) ship tests in
 `capabilities/<id>/tests/*.sh`. Tests sit beside `files/`, so they are never

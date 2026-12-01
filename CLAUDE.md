@@ -94,8 +94,9 @@ red CI run:
    `scripts/blanket-runner.mjs` are the spec. A variant that mirrors the
    base's git/gh rules as `PowerShell(...)` mirrors all of them, `ask`
    included.
-9. Shipped workflows pin every `uses:` to a full SHA with a `# vX.Y.Z` comment
-   and have a top-level `permissions:` block.
+9. Shipped workflows pin every `uses:` to a full SHA with a `# vX.Y.Z` comment,
+   have a top-level `permissions:` block, and set `timeout-minutes` on every
+   job (a job that calls a reusable workflow can't, and is exempt).
 10. `requires` and `conflicts` name real capabilities, and a conflict is
     listed on both sides. Every `capabilities/*/tests/*.sh` passes (skipped
     with a warning when bash is missing locally; CI always runs them).
