@@ -339,6 +339,10 @@ update come first.
 
 ### security-scanning
 
+- **Action pins refreshed.** `github/codeql-action` v4.38.3 → v4.39.5,
+  `actions/dependency-review-action` v5.0.0 → v5.0.1, `actions/setup-dotnet`
+  v6.0.0 → v6.1.0, each by full SHA. If Dependabot already bumped a pin in
+  the target, the file shows as edited: keep whichever version is newer.
 - **New member `security-settings`:** `.github/security-settings.json`
   (secret scanning and push protection) plus commands for Dependabot alerts,
   Dependabot security updates and private vulnerability reporting, for the
@@ -358,6 +362,9 @@ update come first.
 
 ### claude-github-action
 
+- **Action pin refreshed.** `anthropics/claude-code-action` v1.0.261 →
+  v1.0.292 in `claude.yml` and `claude-code-review.yml`. If Dependabot already
+  bumped it in the target, keep whichever version is newer.
 - **New.** Two workflows: `claude.yml` (`@claude` mentions) and
   `claude-code-review.yml` (one code-review-plugin pass per ready PR). Every
   action is SHA-pinned (the review plugin itself tracks anthropics/claude-code,
@@ -385,6 +392,9 @@ update come first.
 
 ### docs-sync
 
+- **`docs-check.yml` sets `timeout-minutes: 15`.** A hung run otherwise
+  burns up to six hours of Actions minutes. Two seeded repos had already
+  added exactly this line; for them the file now matches again.
 - **New standalone docs sites use Zensical, not MkDocs.** The CLAUDE.md
   section gains a bullet saying so. It also says an existing MkDocs site can
   move, since Zensical reads `mkdocs.yml`, but only on request and after
