@@ -1,5 +1,5 @@
 {
-  "autoCompactWindow": 450000,
+  "autoCompactWindow": 400000,
   "permissions": {
     "defaultMode": "acceptEdits",
     "allow": [

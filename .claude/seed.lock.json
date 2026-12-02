@@ -13,8 +13,8 @@
       ],
       "files": {
         ".claude/settings.json#permissions": "sha256:12ab22012657d65a1e32726c1c369fb4682ff5f56b95034c041e3328f0ec8391",
-        ".claude/README.md": "sha256:6a2bcb78b811b91f501396b455861ceeac6f52f20dd95780764ffd3f6106eaa4",
-        ".claude/settings.json#autoCompactWindow": "sha256:7ae410ba957c79d1650a1cbcbb9acfa1e6d23944dc91d1676e70dba7c6551b76"
+        ".claude/README.md": "sha256:bd8c2c6015e2f2155e7f56daa49b8f9ca381d2afcc5286bdfc35b8b7982a07c9",
+        ".claude/settings.json#autoCompactWindow": "sha256:ad1e2e29fe1631ddf7bedaadffe63c4efd61e6909a1ed0648e7b9645bd27dab5"
       }
     },
     "github-hygiene": {
