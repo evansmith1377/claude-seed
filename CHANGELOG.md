@@ -133,7 +133,12 @@ update come first.
 
 ### permissions-baseline
 
-- **Sets `autoCompactWindow: 450000`.** Sessions compact at 450K tokens
+- **`autoCompactWindow` is now `400000`.** On update, change `450000` to
+  `400000` and re-hash `.claude/settings.json#autoCompactWindow`; a target
+  that set its own value keeps it. The README's "Auto-compact window" part
+  moves to the end of the section, after the paragraph that refers back to
+  "that line", and says 400K.
+- **Sets `autoCompactWindow: 450000`** (now 400000, above). Sessions compact at 450K tokens
   instead of the window Claude Code picks for the model (the default on 1M
   models runs much longer before compacting). On update, add the key and lock
   it as `.claude/settings.json#autoCompactWindow`. If the target already sets

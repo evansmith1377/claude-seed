@@ -1,6 +1,6 @@
 {
   "source": "evansmith1377/claude-seed",
-  "commit": "60c5df48dbcbe6c52b36878a6c76329eca9ddfd3",
+  "commit": "dba1c78c6f2df3d765c591c9aa35c63bd8d16df2",
   "seededAt": "2026-11-23",
   "capabilities": {
     "permissions-baseline": {
@@ -13,7 +13,8 @@
       ],
       "files": {
         ".claude/settings.json#permissions": "sha256:12ab22012657d65a1e32726c1c369fb4682ff5f56b95034c041e3328f0ec8391",
-        ".claude/README.md": "sha256:03a5edfee5959505c433bcf6fc92d96011286ead08082525784ef148e668c6c7"
+        ".claude/README.md": "sha256:bd8c2c6015e2f2155e7f56daa49b8f9ca381d2afcc5286bdfc35b8b7982a07c9",
+        ".claude/settings.json#autoCompactWindow": "sha256:ad1e2e29fe1631ddf7bedaadffe63c4efd61e6909a1ed0648e7b9645bd27dab5"
       }
     },
     "github-hygiene": {

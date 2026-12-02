@@ -83,16 +83,16 @@ parses the command first, and `--%`, splatting (`git @args`) or a `$env:`
 assignment make it prompt. Sandboxed Bash or a PreToolUse hook is the way to
 make this airtight.
 
+When you add an entry, put it on the right side of that line and say why here
+if it isn't obvious. Personal overrides, stricter or looser, go in
+`.claude/settings.local.json`.
+
 ### Auto-compact window
 
-`autoCompactWindow: 450000` makes a session compact its conversation at
-450K tokens instead of the window Claude Code picks for the model. On a
+`autoCompactWindow: 400000` makes a session compact its conversation at
+400K tokens instead of the window Claude Code picks for the model. On a
 1M-context model, the default lets a long autonomous task run far past the
 point where a smaller, summarised context works better and costs less per
 turn. Change it for the whole team here, or for yourself with `/autocompact`
 or in `.claude/settings.local.json`.
-
-When you add an entry, put it on the right side of that line and say why here
-if it isn't obvious. Personal overrides, stricter or looser, go in
-`.claude/settings.local.json`.
 <!-- /seed:permissions-baseline -->

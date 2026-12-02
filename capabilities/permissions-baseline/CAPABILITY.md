@@ -12,7 +12,7 @@ general-purpose interpreter always asks. Secrets are denied. The reasoning ships
 
 ## What gets installed
 - `.claude/settings.json`: merged. The base sets `defaultMode: "acceptEdits"`
-  and `autoCompactWindow: 450000`, and covers git, everyday shell and file
+  and `autoCompactWindow: 400000`, and covers git, everyday shell and file
   commands, and `gh` reads.
 - `.claude/README.md`: inserted section explaining where the line is drawn and why.
 - Variants (layered onto the base, also merged): `node`, `dotnet`, `python`,
