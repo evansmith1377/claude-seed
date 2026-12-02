@@ -34,8 +34,8 @@ and a person reviews it. Read the run's transcript, not just its status. A
 green run means only that the session exited cleanly.
 
 The issue collects repo names and paths from every swept repo, private ones
-included. Keep claude-seed private, or sweep only repos whose details may be
-shown there.
+included, so `--issue` names a **private** repo to keep it in, and the skill
+refuses a public one. Never point it at claude-seed.
 
 ## Prompt
 
@@ -43,12 +43,12 @@ Replace the repo list.
 
 ```text
 Read claude-seed/.claude/skills/drift-sweep/SKILL.md and follow it for:
-owner/repo-a owner/repo-b owner/repo-c --issue
+owner/repo-a owner/repo-b owner/repo-c --issue owner/private-reports-repo
 
 The swept repos and claude-seed are attached to this session and already
 cloned, beside each other; run the skill's "in claude-seed" commands with
 git -C on the claude-seed clone. The only
-write allowed is the "Drift sweep" issue in evansmith1377/claude-seed. Success is a report that covers every listed repo,
+write allowed is the "Drift sweep" issue in owner/private-reports-repo. Success is a report that covers every listed repo,
 names any that were unreachable, and cites the model-family source.
 ```
 

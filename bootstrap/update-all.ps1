@@ -3,7 +3,7 @@
 #
 #   ./bootstrap/update-all.ps1                       # interactive, one session per repo
 #   ./bootstrap/update-all.ps1 -Root C:\repos,D:\src # other roots
-#   ./bootstrap/update-all.ps1 -Only namer,verger    # just these repos (by folder name)
+#   ./bootstrap/update-all.ps1 -Only repo-a,repo-b   # just these repos (by folder name)
 #   ./bootstrap/update-all.ps1 -Unattended           # headless; logs to ./seed-update-logs
 #
 # Interactive (the default) opens a normal Claude Code session in each repo, so

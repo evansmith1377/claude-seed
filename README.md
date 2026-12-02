@@ -74,3 +74,10 @@ Add or change a capability: see [`CONTRIBUTING.md`](CONTRIBUTING.md), or run
 `/harvest <owner | folder>` in this repo. To find seeded repos that have
 drifted, run `/drift-sweep <owner | repos>`. Run `node scripts/validate.mjs` before
 committing.
+
+## License
+
+[MIT](LICENSE), except vendored upstream content, which keeps its own license
+in the `LICENSE` beside it: `modern-web-guidance` and `chrome-extensions`
+(Apache-2.0, from GoogleChrome/modern-web-guidance) and `grilling` (MIT, from
+mattpocock/skills).
