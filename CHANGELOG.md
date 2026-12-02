@@ -47,6 +47,10 @@ update come first.
 
 ### SEEDING.md
 
+- **claude-seed is public.** Fetching it is a plain `git clone`, with no `gh`
+  login (§0, the `/seed` launcher and the README). Plugin delivery no longer
+  needs read access to claude-seed, so the delivery question recommends copy
+  only for repos used from web sessions. Nothing changes in seeded repos.
 - **Exclusive variants.** A capability with `"variantMode": "one"` gets a
   single-select variant question, installs `files/` (if any) plus that one
   variant, and always locks `variant` as a name. Switching variants on update

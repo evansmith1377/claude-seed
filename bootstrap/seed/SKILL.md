@@ -1,6 +1,6 @@
 ---
 name: seed
-description: Seed the current repository with shared Claude Code capabilities (agent rosters, skills like Google modern web guidance, workflow prompts, permission baselines, hooks, CLAUDE.md house style) from the private evansmith1377/claude-seed repo — interviewing the user on what to add. Also updates or removes previously seeded capabilities. Use when the user says /seed, "seed this repo", "update from claude-seed", or asks to add shared agents/skills from claude-seed.
+description: Seed the current repository with shared Claude Code capabilities (agent rosters, skills like Google modern web guidance, workflow prompts, permission baselines, hooks, CLAUDE.md house style) from the evansmith1377/claude-seed repo — interviewing the user on what to add. Also updates or removes previously seeded capabilities. Use when the user says /seed, "seed this repo", "update from claude-seed", or asks to add shared agents/skills from claude-seed.
 argument-hint: "[update | remove <capability-id> | list]"
 ---
 
@@ -21,16 +21,16 @@ if [ -d "$SEED/.git" ]; then
   git -C "$SEED" switch -q main         # undoes a seed from another ref (SEEDING.md §0)
   git -C "$SEED" pull --ff-only
 else
-  gh repo clone evansmith1377/claude-seed "$SEED"
+  git clone https://github.com/evansmith1377/claude-seed "$SEED"
 fi
 git -C "$SEED" rev-parse HEAD
 ```
 
 On Windows PowerShell, use `$HOME\.claude\seed-cache\claude-seed` and run the
-same git and gh commands one at a time.
+same git commands one at a time.
 
-If `gh` is missing or not authenticated, stop and tell the user to run
-`! gh auth login`. The repo is private. If `status` prints anything, the cache
+If `git` is missing or the clone fails, stop and tell the user why. The repo
+is public, so no login is needed. If `status` prints anything, the cache
 has local changes: don't switch, pull or discard them. Tell the user where the
 cache is and stop. Stop the same way if `switch` or `pull` fails.
 

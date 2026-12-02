@@ -22,13 +22,13 @@ in every repo:
 
 ```sh
 # macOS / Linux / Git Bash
-gh repo clone evansmith1377/claude-seed ~/.claude/seed-cache/claude-seed
+git clone https://github.com/evansmith1377/claude-seed ~/.claude/seed-cache/claude-seed
 ~/.claude/seed-cache/claude-seed/bootstrap/install.sh
 ```
 
 ```powershell
 # Windows PowerShell
-gh repo clone evansmith1377/claude-seed "$HOME\.claude\seed-cache\claude-seed"
+git clone https://github.com/evansmith1377/claude-seed "$HOME\.claude\seed-cache\claude-seed"
 & "$HOME\.claude\seed-cache\claude-seed\bootstrap\install.ps1"
 ```
 

@@ -26,14 +26,14 @@ Prefer a local clone that is up to date with `main`:
 
 ```sh
 # First time
-gh repo clone evansmith1377/claude-seed ~/.claude/seed-cache/claude-seed
+git clone https://github.com/evansmith1377/claude-seed ~/.claude/seed-cache/claude-seed
 # Every time after
 git -C ~/.claude/seed-cache/claude-seed pull --ff-only
 ```
 
-The repo is private, so `gh` must be authenticated as an account with access. If
-`gh` is missing or unauthenticated, stop and tell the user. Suggest `! gh auth
-login`. Do not try to scrape the repo some other way.
+The repo is public, so the clone needs no login. If `git` is missing or the
+clone fails, stop and tell the user why. Do not try to scrape the repo some
+other way.
 
 If the user names a branch or commit of claude-seed to seed from, check it out
 in the cache (`git -C <source> switch --detach <ref>`) and say so, and switch
@@ -125,8 +125,8 @@ added for you. Work in rounds:
    Instead, say "installing all four reviewers; say if you want fewer."
 4. **Delivery.** If any chosen capability has `"plugin": true`, ask once for
    all of them: **copy into the repo** or **enable as plugins** (§4 Plugin
-   delivery). Recommend copy when the repo is used from web sessions or by
-   anyone without read access to claude-seed; otherwise recommend plugins.
+   delivery). Recommend copy when the repo is used from web sessions;
+   otherwise recommend plugins.
    A capability with pruned members is always copied; say so.
 5. **Follow-ups.** Each capability's `CAPABILITY.md` has an **Interview** section
    listing what only the user can decide. Ask only questions whose answers you
@@ -211,10 +211,6 @@ What the user must know, so put it in the plan:
 
 - **Web sessions don't get them.** Cloud sessions skip plugins that repo
   settings enable. Copied files do load there.
-- **Everyone needs read access to claude-seed.** It's private. Claude Code
-  fetches it with the machine's git credentials: an SSH key for GitHub, or
-  `gh auth login` and `gh auth setup-git` for HTTPS (set
-  `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` without an SSH key).
 - **It tracks claude-seed's `main`,** not the commit in the lock, and updates
   only when someone runs the update (auto-update is off unless turned on in
   `/plugin`). So if the user seeds from another branch or commit (§0), copy
