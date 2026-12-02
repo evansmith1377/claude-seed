@@ -187,6 +187,34 @@ claude-seed at `<path to this checkout>`". Plain `/seed` uses the cache's
 `main`, which doesn't have your change. Read what landed as if you were its
 owner.
 
+## Repository settings
+
+This repo is a reference for the settings its capabilities recommend, so they
+are kept as files here (github-hygiene's and security-scanning's own formats)
+and applied by an admin. GitHub doesn't read the files: after changing one,
+run its command again. All are idempotent except the ruleset POST.
+
+```sh
+gh api --method PATCH "repos/{owner}/{repo}" --input .github/repo-settings.json
+gh api --method PATCH "repos/{owner}/{repo}" --input .github/security-settings.json
+gh api --method PUT "repos/{owner}/{repo}/vulnerability-alerts"
+gh api --method PUT "repos/{owner}/{repo}/automated-security-fixes"
+gh api --method PUT "repos/{owner}/{repo}/private-vulnerability-reporting"
+gh repo edit --add-topic claude-code,claude-code-plugins,claude-code-skills,claude-code-subagents,claude-code-hooks,agent-skills,ai-agents,developer-tools,github-actions
+```
+
+The ruleset protects `main`: changes arrive by squash-merged PR with
+`validate` green and every review thread resolved, and nobody force-pushes or
+deletes it. Apply it once, then update it in place after edits (github-hygiene's
+After install has the PUT form):
+
+```sh
+gh api --method POST "repos/{owner}/{repo}/rulesets" --input .github/rulesets/default-branch.json
+```
+
+Releases are cut from the Actions tab with the `release` workflow, after
+merging what should ship together. See its header for the tag scheme.
+
 ## Re-vendoring upstream content
 
 For capabilities with an `upstream` field. `<tree>` is `files`, or

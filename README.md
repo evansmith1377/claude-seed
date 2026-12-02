@@ -1,5 +1,9 @@
 # claude-seed
 
+[![validate](https://github.com/evansmith1377/claude-seed/actions/workflows/validate.yml/badge.svg)](https://github.com/evansmith1377/claude-seed/actions/workflows/validate.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/evansmith1377/claude-seed/badge)](https://scorecard.dev/viewer/?uri=github.com/evansmith1377/claude-seed)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 > **Agent:** if you were pointed here from another repository, read
 > [`SEEDING.md`](SEEDING.md) and follow it.
 
@@ -44,6 +48,11 @@ git clone https://github.com/evansmith1377/claude-seed "$HOME\.claude\seed-cache
 Without the skill, you can also just say *"Seed this repo from
 github.com/evansmith1377/claude-seed"*. The agent will clone it and follow
 `SEEDING.md`.
+
+**Staying current.** Watch the repo for **Releases** (Watch → Custom →
+Releases) to hear when a batch of changes ships; each release lists its PRs,
+and [`CHANGELOG.md`](CHANGELOG.md) says what each change asks of a seeded repo.
+`/seed update` works from any commit, so you don't have to wait for a release.
 
 **As plugins.** The agent rosters and `/panel` are also a plugin marketplace,
 which `/seed` offers. They update without re-seeding, but don't load in web

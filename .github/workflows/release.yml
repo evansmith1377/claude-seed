@@ -1,0 +1,46 @@
+# Cuts a release of claude-seed: a dated tag (vYYYY.MM.DD, then .2, .3 on the
+# same day) and a GitHub Release whose notes list the merged PRs since the last
+# one. Run it from the Actions tab after merging what should ship together.
+#
+# A release is a named point for people who watch the repo or want to pin a
+# commit. Seeded repos don't need one: /seed update diffs from the commit in
+# their lock, and plugin users follow main.
+name: release
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the tag and the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the tag list decides the day's suffix
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      # Never tag a commit that fails the repo's own checks.
+      - run: node scripts/validate.mjs
+      - name: Create the tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          base="v$(date -u +%Y.%m.%d)"
+          tag="$base"; n=2
+          while git rev-parse -q --verify "refs/tags/$tag" >/dev/null; do tag="$base.$n"; n=$((n + 1)); done
+          notes=$(printf '%s\n\n%s\n' \
+            'Seeded repos take this with `/seed update`; plugin users with `/plugin marketplace update evansmith-seed`.' \
+            'What each change asks of a seeded repo is in [CHANGELOG.md](https://github.com/'"$GITHUB_REPOSITORY"'/blob/'"$tag"'/CHANGELOG.md).')
+          gh release create "$tag" --target "$SHA" --title "$tag" --generate-notes --notes "$notes"
+          echo "Released $tag" >> "$GITHUB_STEP_SUMMARY"

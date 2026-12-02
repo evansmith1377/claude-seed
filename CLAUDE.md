@@ -37,6 +37,10 @@ scripts/git-rules.mjs     invariant 12's matcher and its must-prompt/must-allow 
 .claude/skills/           skills for maintaining *this* repo (not seeded anywhere):
                           /add-capability, /harvest to find patterns in other repos,
                           and /drift-sweep to report drift in seeded repos
+.github/                  this repo's own CI (validate, CodeQL, secret scan, dependency
+                          review, Scorecard), the release workflow, and its settings as
+                          files (repo-settings, security-settings, rulesets/); applied by
+                          an admin with the commands in CONTRIBUTING.md
 .claude/settings.json     this repo seeded from its own permissions-baseline (see
 .claude/seed.lock.json)   seed.lock.json); take changes with /seed update, not by hand
 ```

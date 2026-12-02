@@ -1,10 +1,16 @@
 {
+  "description": "Claude Code agents, skills, hooks, permission baselines and GitHub workflows, installed into any repo by an interview (/seed) and kept current with a lock file. Also a plugin marketplace.",
+  "homepage": "https://github.com/evansmith1377/claude-seed/blob/main/CATALOG.md",
+  "has_wiki": false,
+  "has_projects": false,
+  "has_discussions": false,
+  "has_issues": true,
   "delete_branch_on_merge": true,
   "allow_squash_merge": true,
   "allow_merge_commit": false,
   "allow_rebase_merge": false,
   "squash_merge_commit_title": "PR_TITLE",
   "squash_merge_commit_message": "PR_BODY",
-  "allow_auto_merge": false,
+  "allow_auto_merge": true,
   "allow_update_branch": true
 }
