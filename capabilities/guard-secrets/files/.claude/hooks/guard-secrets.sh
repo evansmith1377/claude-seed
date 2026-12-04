@@ -135,10 +135,14 @@ for _ in 1 2 3 4 5 6 7 8; do
     ow="${ow%"${ow##*[![:space:]]}"}"
     ow="${ow##*[[:space:]]}"
     ow="${ow%=}"
-    [[ $ow =~ ^(-m|--message|-b|--body|-t|--title|-n|--notes)$ ]] || keep=1
-    ow="${outer##*[;|&]}"
-    read -r ow _ <<<"${ow//$NL/ }"
-    [[ ${ow##*/} == git || ${ow##*/} == gh ]] || keep=1
+    op="${outer##*[;|&]}"
+    read -r op _ <<<"${op//$NL/ }"
+    # Per program: git's -t is --template, which names a file.
+    case "${op##*/}" in
+      git) [[ $ow =~ ^(-m|--message)$ ]] || keep=1 ;;
+      gh) [[ $ow =~ ^(-b|--body|-t|--title|-n|--notes)$ ]] || keep=1 ;;
+      *) keep=1 ;;
+    esac
   fi
   for stage in "${stages[@]}"; do
     ((keep)) && break
