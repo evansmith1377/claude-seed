@@ -89,6 +89,9 @@ for _ in 1 2 3 4 5 6 7 8; do
   quoted=0
   [[ $delim == *[\'$Q]* ]] && quoted=1
   delim="${delim//[\'$Q]/}"
+  # Anything else ($'EOF', E\OF) quote-removes in ways this can't follow, and a
+  # misread delimiter would drop the commands after the body: keep it instead.
+  [[ $delim =~ ^[A-Za-z0-9_.-]+$ ]] || { scan="$before $after"; continue; }
   line="${body:0:500}"
   line="${line%%;*}"
   line="${line//||/ }"
@@ -182,6 +185,8 @@ for _ in 1 2 3 4 5 6 7 8; do
     fi
   done
   set +f
+  # No terminator found: fail closed rather than drop everything after it.
+  ((found)) || keep=1
   if ((keep)); then scan="$before $after"; else scan="$before $tail"; fi
 done
 

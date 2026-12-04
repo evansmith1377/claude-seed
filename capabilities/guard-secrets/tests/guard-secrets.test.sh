@@ -125,6 +125,14 @@ run 2 'cat <<END-NOTES\nhi\nEND-NOTES\ncat .env'
 run 2 'cat <<EOF.\nhi\nEOF.\ncat .env'
 run 2 'cat <<E'"'"'O'"'"'F\nhi\nEOF\ncat .env'
 run 0 'git commit -F - <<'"'"'END-MSG'"'"'\nignore .env\nEND-MSG'
+# A delimiter this can't quote-remove, or no terminator at all, keeps the body.
+run 2 'cat <<$'"'"'EOF'"'"'\nhi\nEOF\ncat .env'
+run 2 'cat <<$\"EOF\"\nhi\nEOF\ncat .env'
+run 2 'git commit -F - <<$'"'"'EOF'"'"'\nmsg\nEOF\ncat .env'
+run 2 'cat <<E$'"'"'O'"'"'F\nhi\nEOF\ncat .env'
+run 2 'cat <<EO\\F\nhi\nEOF\ncat .env'
+run 2 'git commit -F - <<E\\OF\nmsg\nEOF\ncat .env'
+run 2 'cat <<EOF\nhi\nEOF2\ncat .env'
 run 2 'git -C \"$d\" commit -F - <<EOF\n.env\nEOF'
 # A quote inside a substitution could fake its close, so it isn't treated as closed.
 run 2 'eval \"$(echo '"'"')'"'"'; cat <<EOF\ncat .env\nEOF\n)\"'
@@ -167,7 +175,7 @@ timed() { # expected-exit  label  command-string: each case gets the 5-second bu
 timed 2 '120k-character token' "cat x.key \\n${long}"
 timed 0 '120k-character here-doc body' "cat > notes.md <<EOF\\n${long} .env\\nEOF"
 # Unterminated: the body runs to the end, so the trailing line is text, not a command.
-timed 0 '120k-character unterminated here-doc' "cat > notes.md <<EOF\\n${long}\\ncat .env"
+timed 2 '120k-character unterminated here-doc (fails closed)' "cat > notes.md <<EOF\\n${long}\\ncat .env"
 # Passed to a program as its env file: loaded, not printed.
 run 0 'docker compose --env-file .env --env-file deploy.env up -d'
 run 0 'docker compose --env-file=.env ps'
