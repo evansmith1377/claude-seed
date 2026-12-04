@@ -203,6 +203,20 @@ run 0 'FOO=bar npm test'
 # A path with an escaped backslash must not swallow the rest of the payload.
 run 0 'dir C:\\work'
 
+# Round 7: a backslash in the delimiter, commands on the `<<EOF` line, and an
+# open substitution whose output becomes a file name, all used to hide a read.
+run 2 'cat <<E\\\\OF\nhi\nEOF\ncat .env\nE'
+run 2 "cat <<'EOF'; cat .env\nhi\nEOF"
+run 2 "git commit -F - <<'EOF' && cat .env\nmsg\nEOF"
+run 2 "cat \$(cat <<'EOF'\n.env\nEOF\n)"
+run 2 "git commit -F \\\"\$(cat <<'EOF'\n.env\nEOF\n)\\\""
+run 2 "tee x < \$(cat <<'EOF'\n.env\nEOF\n)"
+# ...while a message built from a here-doc still passes.
+run 0 "git commit -m \\\"\$(cat <<'EOF'\nfix: read .env docs\nEOF\n)\\\""
+run 0 "gh pr create --title x --body \\\"\$(cat <<'EOF'\nmentions .env\nEOF\n)\\\""
+run 0 "gh pr create --title x --body=\\\"\$(cat <<'EOF'\nmentions .env\nEOF\n)\\\""
+
+
 # Not a Bash payload at all: no command field.
 if printf '{"tool_name":"Read","tool_input":{"file_path":"x"}}' | bash "$hook"; then :; else
   echo "FAIL: payload without a command should pass"; failures=$((failures + 1))
