@@ -110,6 +110,8 @@ run 2 'cat > notes.md <<EOF\n`cat .env`\nEOF'
 # Process substitution is a substitution too.
 run 2 'bash <(:; cat <<EOF\ncat .env\nEOF\n)'
 run 2 'source <(true; cat <<EOF\ncat .env\nEOF\n)'
+run 2 'tee >(sh; :) <<EOF\ncat .env\nEOF'
+run 2 'git -C \"$d\" commit -F - <<EOF\n.env\nEOF'
 # A quote inside a substitution could fake its close, so it isn't treated as closed.
 run 2 'eval \"$(echo '"'"')'"'"'; cat <<EOF\ncat .env\nEOF\n)\"'
 run 2 'eval \"$(echo a)$(cat <<EOF\ncat .env\nEOF\n)\"'

@@ -100,7 +100,8 @@ for _ in 1 2 3 4 5 6 7 8; do
     ctx="${ctx/"${BASH_REMATCH[0]}"/ }"
   done
   segment="${ctx##*[;|&]}"
-  [[ ${before##*[;|&]} == *'>('* || $line == *'>('* ]] && keep=1
+  # >( gets the command's output, so it's a receiver wherever it sits.
+  [[ $before == *'>('* || $line == *'>('* ]] && keep=1
   stages=("$segment")
   [[ $line == *'|'* ]] && IFS='|' read -r -a more <<<"${line#*|}" && stages+=("${more[@]}")
   # Inside a substitution still open, fail closed: counting brackets is fooled
@@ -132,7 +133,7 @@ for _ in 1 2 3 4 5 6 7 8; do
     if [[ ${program##*/} == git ]]; then
       while :; do
         case "${ws[i]:-}" in
-          -C | -c) i=$((i + 2)) ;;
+          -C | -c) [[ ${ws[i + 1]:-} =~ [\$\`\(] ]] && keep=1; i=$((i + 2)) ;;
           --git-dir=* | --work-tree=* | --no-pager) i=$((i + 1)) ;;
           *) break ;;
         esac
