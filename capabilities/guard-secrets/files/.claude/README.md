@@ -22,8 +22,9 @@ Linux and WSL2; not native Windows).
 Naming a file isn't always reading it, and three common shapes pass:
 redirection targets (`echo 'X=1' >> .env` writes and prints nothing),
 `echo`/`printf` arguments (`echo .env >> .gitignore` prints the word), and
-here-doc bodies sent to `git`, `gh`, `cat`, `tee` or `patch` (a commit
-message or `cat > notes.md <<'EOF'` that mentions `.env`). A command or process
+here-doc bodies sent to `cat`, `tee`, `patch`, `git commit`/`apply`/`am`/`notes`
+or `gh pr`/`issue`/`api`/`release`/`gist` (a commit message or
+`cat > notes.md <<'EOF'` that mentions `.env`). A command or process
 substitution (`echo $(cat .env)`, `echo >(cat .env)`), an input redirect
 (`< .env`), a body sent anywhere else (`bash <<EOF`, `source /dev/stdin <<EOF`)
 or piped on to anything else (`cat <<EOF | sh`), and an `echo` at the start of

@@ -296,8 +296,9 @@ update come first.
   newline now ends a command (a backslash before it still continues the
   line), `>(`/`<(` count as a read, the `echo`/`printf` exemption needs a real
   `;` before it rather than a line break, and a here-doc body is dropped only
-  when every program that receives it (`cmd <<EOF | next`) is `git`, `gh`,
-  `cat`, `tee` or `patch`. The README note is reworded to match. Merge the new
+  when every program that receives it (`cmd <<EOF | next`, or the command
+  around an unclosed `$(`) is `cat`, `tee`, `patch`, or a `git` or `gh`
+  subcommand that reads stdin as text (`git commit`, `gh pr`). The README note is reworded to match. Merge the new
   hook body around a repo's own `deny=( )`/`allow=( )` lists.
 - **New.** A PreToolUse hook on the Bash and PowerShell tools. It refuses
   shell commands naming a secret file (`cat .env`, `grep KEY api.env`,

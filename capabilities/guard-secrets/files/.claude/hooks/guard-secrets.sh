@@ -40,6 +40,7 @@ IFS= read -r -d '' input || true
 [[ $input == *'"command"'* ]] || exit 0
 NL=$'\002'
 rest="${input//\\\\/$'\001'}"
+rest="${rest//$'\001\001'/ }" # an even run of backslashes escapes itself, not the newline
 rest="${rest//$'\001'\\n/ }"
 rest="${rest//$'\001'/ }"
 rest="${rest//\\n/ ; $NL }"
@@ -84,14 +85,32 @@ for _ in 1 2 3 4 5 6 7 8; do
   [[ $segment == *'>('* || $line == *'>('* ]] && keep=1
   stages=("$segment")
   [[ $line == *'|'* ]] && IFS='|' read -r -a more <<<"${line#*|}" && stages+=("${more[@]}")
+  # Inside an unclosed $( ), whatever receives the substitution counts too
+  # (`git commit -m "$(cat <<EOF`, but `eval "$(:; cat <<EOF`).
+  opens="${before//\$\(/@}"
+  opens="${opens//[^@]/}"
+  closes="${before//[^)]/}"
+  if ((${#opens} > ${#closes})); then
+    outer="${before%\$\(*}"
+    stages+=("${outer##*[;|&]}")
+  fi
   for stage in "${stages[@]}"; do
+    stage="${stage//$NL/ }"
     set -f
     read -r -a ws <<<"$stage"
     set +f
+    # Skip plain NAME=value words. git and gh qualify only for subcommands
+    # that take stdin as text: `git -c alias.x='!sh' x` or a shell alias runs it.
     i=0
-    while [[ ${ws[i]:-} =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; do i=$((i + 1)); done
+    while [[ ${ws[i]:-} =~ ^[A-Za-z_][A-Za-z0-9_]*=[^\$\`\(]*$ ]]; do i=$((i + 1)); done
     program="${ws[i]:-}"
-    [[ ${program##*/} =~ ^(git|gh|cat|tee|patch)$ ]] || keep=1
+    sub="${ws[i + 1]:-}"
+    case "${program##*/}" in
+      cat | tee | patch) ;;
+      git) [[ $sub =~ ^(commit|apply|am|notes|hash-object)$ ]] || keep=1 ;;
+      gh) [[ $sub =~ ^(pr|issue|api|release|gist)$ ]] || keep=1 ;;
+      *) keep=1 ;;
+    esac
   done
   if ((keep)); then
     scan="$before $after"
