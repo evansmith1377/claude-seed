@@ -85,13 +85,15 @@ for _ in 1 2 3 4 5 6 7 8; do
   [[ $segment == *'>('* || $line == *'>('* ]] && keep=1
   stages=("$segment")
   [[ $line == *'|'* ]] && IFS='|' read -r -a more <<<"${line#*|}" && stages+=("${more[@]}")
-  # Inside an unclosed $( ), whatever receives the substitution counts too
-  # (`git commit -m "$(cat <<EOF`, but `eval "$(:; cat <<EOF`).
-  opens="${before//\$\(/@}"
-  opens="${opens//[^@]/}"
-  closes="${before//[^)]/}"
-  if ((${#opens} > ${#closes})); then
-    outer="${before%\$\(*}"
+  # After a $( or backtick, fail closed: counting brackets is fooled by quotes.
+  # The here-doc must sit directly inside the last one, and whatever receives
+  # the substitution counts too (`git commit -m "$(cat <<EOF`, not `eval`).
+  if [[ $before == *'$('* || $before == *'`'* ]]; then
+    a=-1 b=-1
+    [[ $before == *'$('* ]] && { a="${before%\$\(*}"; a=${#a}; }
+    [[ $before == *'`'* ]] && { b="${before%\`*}"; b=${#b}; }
+    if ((b > a)); then outer="${before:0:b}" inner="${before:b+1}"; else outer="${before:0:a}" inner="${before:a+2}"; fi
+    [[ $inner == *[\;\|\&\)\`]* ]] && keep=1
     stages+=("${outer##*[;|&]}")
   fi
   for stage in "${stages[@]}"; do

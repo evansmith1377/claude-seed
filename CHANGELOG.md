@@ -298,7 +298,10 @@ update come first.
   `;` before it rather than a line break, and a here-doc body is dropped only
   when every program that receives it (`cmd <<EOF | next`, or the command
   around an unclosed `$(`) is `cat`, `tee`, `patch`, or a `git` or `gh`
-  subcommand that reads stdin as text (`git commit`, `gh pr`). The README note is reworded to match. Merge the new
+  subcommand that reads stdin as text (`git commit`, `gh pr`). After any `$(` or
+  backtick in the command, the here-doc must sit directly inside the last one,
+  so `x=$(date); cat > notes.md <<EOF` that mentions `.env` now blocks: split
+  it into two commands. The README note is reworded to match. Merge the new
   hook body around a repo's own `deny=( )`/`allow=( )` lists.
 - **New.** A PreToolUse hook on the Bash and PowerShell tools. It refuses
   shell commands naming a secret file (`cat .env`, `grep KEY api.env`,
