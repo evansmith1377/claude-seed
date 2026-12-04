@@ -93,10 +93,11 @@ for _ in 1 2 3 4 5 6 7 8; do
   keep=0
   ctx=$before
   # Blank closed substitutions with no quotes or brackets inside (`cd "$(git
-  # rev-parse --show-toplevel)" &&`). Quotes or a backslash could fake a close,
-  # so with either, they stay.
+  # rev-parse --show-toplevel)" &&`). Quotes, a backslash or a case pattern's
+  # bare ) could fake a close, so with any of them, they stay.
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     ((bs == 0)) && [[ $ctx =~ (\$\(|[\<\>]\()[^\(\)\`\'\"]*\)|\`[^\(\)\`\'\"]*\` ]] || break
+    [[ " ${BASH_REMATCH[0]//[^[:alnum:]_]/ } " == *' case '* ]] && break
     ctx="${ctx/"${BASH_REMATCH[0]}"/ }"
   done
   segment="${ctx##*[;|&]}"
