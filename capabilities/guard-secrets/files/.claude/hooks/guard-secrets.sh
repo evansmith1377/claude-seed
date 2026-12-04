@@ -65,7 +65,8 @@ fi
 # `source /dev/stdin`, `awk -f -`), and so might a pipe or process substitution
 # around it (`cat <<EOF | sh`, `tee >(sh) <<EOF`) unless every stage is on the
 # list, so those bodies stay. An allowlist, because an interpreter list always
-# misses one.
+# misses one. An unquoted delimiter expands $( and backticks in the body, so
+# such a body stays too (`git commit -F - <<EOF` around `$(cat .env)`).
 scan=$command
 for _ in 1 2 3 4 5 6 7 8; do
   [[ $scan == *'<<'* ]] || break
@@ -76,27 +77,43 @@ for _ in 1 2 3 4 5 6 7 8; do
   # Only the head of $after: a regex or glob over a heredoc-sized string is slow.
   [[ ${after:0:200} =~ ^-?[[:space:]]*[\'\"]?([A-Za-z_][A-Za-z0-9_]*)[\'\"]? ]] || { scan="$before $after"; continue; }
   delim="${BASH_REMATCH[1]}"
+  quoted=0
+  [[ ${BASH_REMATCH[0]} == *[\'\"]* ]] && quoted=1
   body="${after:${#BASH_REMATCH[0]}}" # before the next =~, which resets BASH_REMATCH
-  segment="${before##*[;|&]}"
   line="${body:0:500}"
   line="${line%%;*}"
   line="${line//||/ }"
+  # Past this length the checks below get slow, and real commit or PR commands
+  # are far shorter, so keep the body rather than spend the hook's time budget.
+  ((${#before} > 2000)) && { scan="$before $after"; continue; }
   keep=0
-  [[ $segment == *'>('* || $line == *'>('* ]] && keep=1
+  ctx=$before
+  # Blank closed substitutions with no quotes or brackets inside (`cd "$(git
+  # rev-parse --show-toplevel)" &&`). Quotes could fake a close, so those stay.
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [[ $ctx =~ (\$\(|[\<\>]\()[^\(\)\`\'\"]*\)|\`[^\(\)\`\'\"]*\` ]] || break
+    ctx="${ctx/"${BASH_REMATCH[0]}"/ }"
+  done
+  segment="${ctx##*[;|&]}"
+  [[ ${before##*[;|&]} == *'>('* || $line == *'>('* ]] && keep=1
   stages=("$segment")
   [[ $line == *'|'* ]] && IFS='|' read -r -a more <<<"${line#*|}" && stages+=("${more[@]}")
-  # After a $( or backtick, fail closed: counting brackets is fooled by quotes.
-  # The here-doc must sit directly inside the last one, and whatever receives
-  # the substitution counts too (`git commit -m "$(cat <<EOF`, not `eval`).
-  if [[ $before == *'$('* || $before == *'`'* ]]; then
-    a=-1 b=-1
-    [[ $before == *'$('* ]] && { a="${before%\$\(*}"; a=${#a}; }
-    [[ $before == *'`'* ]] && { b="${before%\`*}"; b=${#b}; }
-    if ((b > a)); then outer="${before:0:b}" inner="${before:b+1}"; else outer="${before:0:a}" inner="${before:a+2}"; fi
+  # Inside a substitution still open, fail closed: counting brackets is fooled
+  # by quotes. The here-doc must sit directly inside the last one, and whatever
+  # receives the substitution counts too (`git commit -m "$(cat <<EOF`, not
+  # `eval`, `bash <(cat <<EOF`).
+  if [[ $ctx == *'$('* || $ctx == *'`'* || $ctx == *'<('* || $ctx == *'>('* ]]; then
+    o="${ctx%[\$\<\>]\(*}"
+    o=${#o}
+    [[ $ctx == *'$('* || $ctx == *'<('* || $ctx == *'>('* ]] || o=-1
+    b=-1
+    [[ $ctx == *'`'* ]] && { b="${ctx%\`*}"; b=${#b}; }
+    if ((b > o)); then outer="${ctx:0:b}" inner="${ctx:b+1}"; else outer="${ctx:0:o}" inner="${ctx:o+2}"; fi
     [[ $inner == *[\;\|\&\)\`]* ]] && keep=1
     stages+=("${outer##*[;|&]}")
   fi
   for stage in "${stages[@]}"; do
+    ((keep)) && break
     stage="${stage//$NL/ }"
     set -f
     read -r -a ws <<<"$stage"
@@ -106,10 +123,20 @@ for _ in 1 2 3 4 5 6 7 8; do
     i=0
     while [[ ${ws[i]:-} =~ ^[A-Za-z_][A-Za-z0-9_]*=[^\$\`\(]*$ ]]; do i=$((i + 1)); done
     program="${ws[i]:-}"
-    sub="${ws[i + 1]:-}"
+    i=$((i + 1))
+    if [[ ${program##*/} == git ]]; then
+      while :; do
+        case "${ws[i]:-}" in
+          -C | -c) i=$((i + 2)) ;;
+          --git-dir=* | --work-tree=* | --no-pager) i=$((i + 1)) ;;
+          *) break ;;
+        esac
+      done
+    fi
+    sub="${ws[i]:-}"
     case "${program##*/}" in
       cat | tee | patch) ;;
-      git) [[ $sub =~ ^(commit|apply|am|notes|hash-object)$ ]] || keep=1 ;;
+      git) [[ $sub =~ ^(commit|apply|am|notes|tag|hash-object)$ ]] || keep=1 ;;
       gh) [[ $sub =~ ^(pr|issue|api|release|gist)$ ]] || keep=1 ;;
       *) keep=1 ;;
     esac
@@ -125,10 +152,17 @@ for _ in 1 2 3 4 5 6 7 8; do
   tail=""
   found=0
   for word in "${words[@]}"; do
-    if ((found)); then tail+=" $word"; elif [[ $word == "$delim" ]]; then found=1; fi
+    if ((found)); then
+      tail+=" $word"
+    elif [[ $word == "$delim" ]]; then
+      found=1
+    elif ((!quoted)) && [[ $word == *'$('* || $word == *'`'* ]]; then
+      keep=1
+      break
+    fi
   done
   set +f
-  scan="$before $tail"
+  if ((keep)); then scan="$before $after"; else scan="$before $tail"; fi
 done
 
 # Separators reset the per-command state below; redirection targets are written,
@@ -141,6 +175,7 @@ scan="${scan//>/ > }"
 
 set -f
 hits=""
+n=0
 prev=";"
 literal=0
 for token in ${scan//[\'\`()=\\\{\},]/ }; do
@@ -160,7 +195,10 @@ for token in ${scan//[\'\`()=\\\{\},]/ }; do
     [[ $token =~ $pattern ]] || continue
     for ok in "${allow[@]}"; do [[ $token =~ $ok ]] && continue 3; done
     hits+=" $token"
-    break
+    # A few names are enough to block; collecting every one is slow on a big body.
+    n=$((n + 1))
+    ((n < 5)) && break
+    break 2
   done
 done
 

@@ -94,8 +94,25 @@ run 0 'cd repo\ngit commit -F - <<EOF\nignore .env\nEOF'
 run 0 'git add .gitignore\ngit commit -m \"$(cat <<'"'"'EOF'"'"'\nignore .env\nEOF\n)\"'
 run 0 'mkdir -p docs\ncat > docs/notes.md <<EOF\nput it in .env\nEOF'
 run 0 'cd repo && git add -A\ngh pr create --title x --body-file - <<EOF\nadds .env.local\nEOF'
-# Fails closed after an earlier $( ): a known false block, split the command.
-run 2 'x=$(date); cat > notes.md <<EOF\nthe .env file\nEOF'
+# A closed $( ) or backtick earlier in the command doesn't stop the body from being text.
+run 0 'x=$(date); cat > notes.md <<EOF\nthe .env file\nEOF'
+run 0 'cd \"$(git rev-parse --show-toplevel)\" && git commit -F - <<EOF\nignore .env\nEOF'
+run 0 'BR=$(git branch --show-current)\ngh pr create --head \"$BR\" --body-file - <<EOF\nadds .env.local\nEOF'
+run 0 'git commit -m \"$(cat <<'"'"'EOF'"'"'\nfix\nEOF\n)\" && gh pr create --body-file - <<EOF\nignores .env\nEOF'
+run 0 'git -C repo commit -F - <<EOF\nignore .env\nEOF'
+run 0 'git -c user.email=a@b commit -F - <<EOF\nignore .env\nEOF'
+run 0 'git tag -a v1 -F - <<EOF\nrotate .env\nEOF'
+run 0 'git commit -F - <<'"'"'EOF'"'"'\n$(cat .env) is only text here\nEOF'
+# An unquoted delimiter runs $( ) and backticks in the body, even for a text receiver.
+run 2 'git commit -F - <<EOF\n$(cat .env)\nEOF'
+run 2 'git commit -m \"$(cat <<EOF\n$(cat .env)\nEOF\n)\"'
+run 2 'cat > notes.md <<EOF\n`cat .env`\nEOF'
+# Process substitution is a substitution too.
+run 2 'bash <(:; cat <<EOF\ncat .env\nEOF\n)'
+run 2 'source <(true; cat <<EOF\ncat .env\nEOF\n)'
+# A quote inside a substitution could fake its close, so it isn't treated as closed.
+run 2 'eval \"$(echo '"'"')'"'"'; cat <<EOF\ncat .env\nEOF\n)\"'
+run 2 'eval \"$(echo a)$(cat <<EOF\ncat .env\nEOF\n)\"'
 run 0 'GIT_EDITOR=true git commit -F - <<EOF\nignore .env\nEOF'
 run 0 'cat <<'"'"'EOF'"'"' | git commit -F -\nignore .env\nEOF'
 run 0 'cat > notes.md <<EOF || exit 1\nput it in .env\nEOF'
