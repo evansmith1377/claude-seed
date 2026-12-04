@@ -45,6 +45,22 @@ update come first.
     `skipped` entry instead, since it only recorded the alternative the user
     didn't pick.
 
+### Stacks (new group)
+
+- **Offer the new stack profiles on update.** Six `claude-md` capabilities,
+  each adding one marked CLAUDE.md section with best practices for its stack:
+  `stack-dotnet-service`, `stack-dotnet-desktop`, `stack-node-ts`,
+  `stack-web-frontend`, `stack-windows-automation` and `stack-homelab-deploy`.
+  Offer the ones whose `recommendWhen` matches the repo. A repo can take
+  several (an ASP.NET API with a React SPA on a homelab takes three). Skip any
+  bullet an existing CLAUDE.md rule already covers.
+- `stack-node-ts` and `stack-web-frontend` exclude Vercel products (Next.js,
+  SWR, the AI SDK, v0, Vercel hosting) with Turborepo as the one exception,
+  and steer auth away from Auth.js and Better Auth. A repo already on one of
+  them keeps the rule, gets a line naming it as legacy, and gets the
+  migration raised in the after-install summary. It is never rewritten during
+  seeding.
+
 ### SEEDING.md
 
 - **claude-seed is public.** Fetching it is a plain `git clone`, with no `gh`

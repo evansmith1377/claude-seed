@@ -1,7 +1,7 @@
 {
   "$comment": "Machine-readable index of capabilities. SEEDING.md defines how an agent uses it; CONTRIBUTING.md defines the schema. scripts/validate.mjs checks it against capabilities/.",
   "version": 1,
-  "groups": ["Rosters", "Skills", "Workflow", "Guardrails", "GitHub", "Docs"],
+  "groups": ["Rosters", "Skills", "Workflow", "Guardrails", "GitHub", "Docs", "Stacks"],
   "marketplace": {
     "name": "evansmith-seed",
     "description": "Agent rosters and skills from claude-seed. Settings, hooks and CLAUDE.md sections are copied by SEEDING.md instead.",
@@ -279,6 +279,54 @@
         { "id": "security-settings", "paths": [".github/security-settings.json"] }
       ],
       "placeholders": ["DOTNET_MAJOR", "SOLUTION_PATH"]
+    },
+    {
+      "id": "stack-dotnet-service",
+      "group": "Stacks",
+      "kind": "claude-md",
+      "title": ".NET services",
+      "summary": "Best practices for ASP.NET Core APIs and Blazor apps: a supported LTS with a pinned SDK, central package versions, source-generated JSON, one exception-to-status map, xunit v3 with Testcontainers, forward-only migrations, and images built from the tested commit.",
+      "recommendWhen": "Repos with an ASP.NET Core or Blazor project (Microsoft.NET.Sdk.Web or .Razor). Recommend strongly when a project targets an out-of-support framework."
+    },
+    {
+      "id": "stack-dotnet-desktop",
+      "group": "Stacks",
+      "kind": "claude-md",
+      "title": "Windows desktop (.NET)",
+      "summary": "Best practices for WPF, Avalonia and console apps shipped to Windows: a supported LTS on a pinned runner, format and analyzer gates, state under LocalAppData, a UI thread that never blocks, logic testable without a window, and releases that CI versions and hashes.",
+      "recommendWhen": "Repos with a WinExe or a Windows-targeted .NET project (WPF, WinForms, Avalonia on Windows) that is distributed as an installer or a release zip."
+    },
+    {
+      "id": "stack-node-ts",
+      "group": "Stacks",
+      "kind": "claude-md",
+      "title": "Node and TypeScript",
+      "summary": "Best practices for Node services and monorepos: one pinned Node LTS, no Vercel products (Turborepo excepted), pnpm for monorepos, one SQL toolkit, zod at every trust boundary, strict TypeScript, real-database tests, and environment variables checked at startup.",
+      "recommendWhen": "Repos with a package.json that runs server-side Node or builds a TypeScript monorepo. Pair with stack-web-frontend when the repo also ships a browser app."
+    },
+    {
+      "id": "stack-web-frontend",
+      "group": "Stacks",
+      "kind": "claude-md",
+      "title": "Web front end",
+      "summary": "Best practices for browser code: modern-web-guidance first, Vite or Astro with no Vercel products, a strict CSP that changes with the code, no untrusted innerHTML, colour tokens with light-dark(), WCAG 2.2 AA, no runtime third-party requests, and Playwright without sleeps.",
+      "recommendWhen": "Repos that ship HTML, CSS or client-side JavaScript: SPAs, PWAs, static and content sites. Pair with modern-web-guidance, which these rules point to."
+    },
+    {
+      "id": "stack-windows-automation",
+      "group": "Stacks",
+      "kind": "claude-md",
+      "title": "Unattended Windows automation",
+      "summary": "Best practices for tools that run from Task Scheduler with nobody watching: report and never guess, idempotent atomic runs, a dry-run, secrets in Credential Manager, standard library first, no working-directory paths, logged deletes, locked-down local UIs, and Windows calls behind a seam.",
+      "recommendWhen": "Scripts and small apps (Python, Node, PowerShell) that run on a schedule or in the background on a Windows machine, especially ones that move, delete or file things."
+    },
+    {
+      "id": "stack-homelab-deploy",
+      "group": "Stacks",
+      "kind": "claude-md",
+      "title": "Self-hosted deployment",
+      "summary": "Rules for apps that run as images on the owner's own host behind a tunnel or reverse proxy: release images from the tested commit, release by dispatch, no public ports, back up before updating with rollback, tested encrypted backups, hardened containers, and agents kept off the host.",
+      "recommendWhen": "Repos with a production compose file, a Dockerfile pushed to a registry, or a self-hosting runbook. Layers on top of a service profile (stack-dotnet-service or stack-node-ts)."
     }
   ]
 }

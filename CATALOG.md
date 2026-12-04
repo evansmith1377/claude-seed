@@ -62,6 +62,17 @@ The tables below are generated from `catalog.json` by
 | [`design-record`](capabilities/design-record/CAPABILITY.md) | docs/PLAN.md as the living 'how and why' with stable section numbers code can cite, plus docs/adr/ for point-in-time decisions. *(variants: gated)* | — |
 | [`docs-sync`](capabilities/docs-sync/CAPABILITY.md) | A CLAUDE.md rule that behavior changes update their docs in the same change, with a where-to-update table built from the repo, plus an optional PR reminder that warns (never fails) when source changes arrive without docs. | `rule`, `docs-check` |
 
+### Stacks
+
+| Capability | What it does | Members |
+|---|---|---|
+| [`stack-dotnet-service`](capabilities/stack-dotnet-service/CAPABILITY.md) | Best practices for ASP.NET Core APIs and Blazor apps: a supported LTS with a pinned SDK, central package versions, source-generated JSON, one exception-to-status map, xunit v3 with Testcontainers, forward-only migrations, and images built from the tested commit. | — |
+| [`stack-dotnet-desktop`](capabilities/stack-dotnet-desktop/CAPABILITY.md) | Best practices for WPF, Avalonia and console apps shipped to Windows: a supported LTS on a pinned runner, format and analyzer gates, state under LocalAppData, a UI thread that never blocks, logic testable without a window, and releases that CI versions and hashes. | — |
+| [`stack-node-ts`](capabilities/stack-node-ts/CAPABILITY.md) | Best practices for Node services and monorepos: one pinned Node LTS, no Vercel products (Turborepo excepted), pnpm for monorepos, one SQL toolkit, zod at every trust boundary, strict TypeScript, real-database tests, and environment variables checked at startup. | — |
+| [`stack-web-frontend`](capabilities/stack-web-frontend/CAPABILITY.md) | Best practices for browser code: modern-web-guidance first, Vite or Astro with no Vercel products, a strict CSP that changes with the code, no untrusted innerHTML, colour tokens with light-dark(), WCAG 2.2 AA, no runtime third-party requests, and Playwright without sleeps. | — |
+| [`stack-windows-automation`](capabilities/stack-windows-automation/CAPABILITY.md) | Best practices for tools that run from Task Scheduler with nobody watching: report and never guess, idempotent atomic runs, a dry-run, secrets in Credential Manager, standard library first, no working-directory paths, logged deletes, locked-down local UIs, and Windows calls behind a seam. | — |
+| [`stack-homelab-deploy`](capabilities/stack-homelab-deploy/CAPABILITY.md) | Rules for apps that run as images on the owner's own host behind a tunnel or reverse proxy: release images from the tested commit, release by dispatch, no public ports, back up before updating with rollback, tested encrypted backups, hardened containers, and agents kept off the host. | — |
+
 <!-- catalog:end -->
 
 ## How the rosters fit together

@@ -109,7 +109,8 @@ added for you. Work in rounds:
 
 1. **Capabilities, by group.** One `multiSelect` question per catalog `group`
    that has anything worth offering (Rosters, Skills, Workflow, Guardrails,
-   GitHub, Docs). Put recommended items first and suffix them with `(Recommended)`.
+   GitHub, Docs, Stacks). Put recommended items first and suffix them with
+   `(Recommended)`.
    Write each `description` from the catalog `summary`, tailored to this repo
    ("Your `src/web/` is plain HTML/CSS. This keeps it on current platform
    features."). If a group has more than 4 candidates, split it across two
