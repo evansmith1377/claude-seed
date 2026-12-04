@@ -293,9 +293,11 @@ update come first.
   line after `echo` or `printf` (`echo hi` then `cat .env` on the next line),
   a process substitution (`echo >(cat .env)`), and a here-doc whose body
   runs (`cat <<EOF | bash`, `source /dev/stdin <<EOF`, `awk -f - <<EOF`). A
-  newline now ends a command, `>(`/`<(` count as a read, and a here-doc body
-  is dropped only when `git`, `gh`, `cat` or `tee` receives it and nothing on
-  its line pipes it on. The README note is reworded to match. Merge the new
+  newline now ends a command (a backslash before it still continues the
+  line), `>(`/`<(` count as a read, the `echo`/`printf` exemption needs a real
+  `;` before it rather than a line break, and a here-doc body is dropped only
+  when every program that receives it (`cmd <<EOF | next`) is `git`, `gh`,
+  `cat`, `tee` or `patch`. The README note is reworded to match. Merge the new
   hook body around a repo's own `deny=( )`/`allow=( )` lists.
 - **New.** A PreToolUse hook on the Bash and PowerShell tools. It refuses
   shell commands naming a secret file (`cat .env`, `grep KEY api.env`,

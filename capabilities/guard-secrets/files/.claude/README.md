@@ -22,12 +22,12 @@ Linux and WSL2; not native Windows).
 Naming a file isn't always reading it, and three common shapes pass:
 redirection targets (`echo 'X=1' >> .env` writes and prints nothing),
 `echo`/`printf` arguments (`echo .env >> .gitignore` prints the word), and
-here-doc bodies sent to `git`, `gh`, `cat` or `tee` (a commit message or
-`cat > notes.md <<'EOF'` that mentions `.env`). A command or process
+here-doc bodies sent to `git`, `gh`, `cat`, `tee` or `patch` (a commit
+message or `cat > notes.md <<'EOF'` that mentions `.env`). A command or process
 substitution (`echo $(cat .env)`, `echo >(cat .env)`), an input redirect
 (`< .env`), a body sent anywhere else (`bash <<EOF`, `source /dev/stdin <<EOF`)
-or piped on (`cat <<EOF | sh`), and every line after a newline are still
-scanned, because they can read.
+or piped on to anything else (`cat <<EOF | sh`), and an `echo` at the start of
+a new line (it may be PHP's or Ruby's) are still scanned, because they can read.
 
 Repo-specific secret files go in the `deny=( )` list at the top of the hook,
 and false positives in `allow=( )`, one extended regex per line.

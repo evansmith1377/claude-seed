@@ -32,12 +32,18 @@ IFS= read -r -d '' input || true
 
 # tool_input.command (both tools name it that) without jq, by parameter
 # expansion only: a regex over the payload backtracks badly on heredoc-sized
-# commands. JSON escapes (\\, \t, \") are blanked first, so the first bare quote
-# ends the command. A newline ends a shell command, so \n and \r become ";".
+# commands. JSON escapes (\\, \r, \t, \") are blanked first, so the first bare
+# quote ends the command. A newline ends a command, so \n becomes "; NL": the
+# separator resets state, and NL marks it as a line break (see the token loop).
+# A backslash before it is a line continuation, which joins instead. JSON can't
+# carry raw control characters, so \001 and \002 can't collide with the input.
 [[ $input == *'"command"'* ]] || exit 0
-rest="${input//\\\\/ }"
-rest="${rest//\\[nr]/ ; }"
-rest="${rest//\\t/ }"
+NL=$'\002'
+rest="${input//\\\\/$'\001'}"
+rest="${rest//$'\001'\\n/ }"
+rest="${rest//$'\001'/ }"
+rest="${rest//\\n/ ; $NL }"
+rest="${rest//\\[rt]/ }"
 rest="${rest//\\\"/ }"
 rest="${rest#*\"command\"}"
 rest="${rest#*\"}"
@@ -52,11 +58,13 @@ if [ "${#deny[@]}" -eq 1 ] && [[ $command != *.env* && $command != *.pem* && $co
   exit 0
 fi
 
-# Here-doc bodies sent to git, gh, cat or tee (a commit message, `cat > notes.md`)
-# are text that names a file without reading it, so they're dropped before
-# scanning. Any other receiver might run the body (`bash`, `source /dev/stdin`,
-# `awk -f -`), and so might a pipe on the here-doc's own line (`cat <<EOF | sh`),
-# so those bodies stay. An allowlist, because an interpreter list always misses one.
+# Here-doc bodies sent to git, gh, cat, tee or patch (a commit message,
+# `cat > notes.md`) are text that names a file without reading it, so they're
+# dropped before scanning. Any other receiver might run the body (`bash`,
+# `source /dev/stdin`, `awk -f -`), and so might a pipe or process substitution
+# around it (`cat <<EOF | sh`, `tee >(sh) <<EOF`) unless every stage is on the
+# list, so those bodies stay. An allowlist, because an interpreter list always
+# misses one.
 scan=$command
 for _ in 1 2 3 4 5 6 7 8; do
   [[ $scan == *'<<'* ]] || break
@@ -69,11 +77,23 @@ for _ in 1 2 3 4 5 6 7 8; do
   delim="${BASH_REMATCH[1]}"
   body="${after:${#BASH_REMATCH[0]}}" # before the next =~, which resets BASH_REMATCH
   segment="${before##*[;|&]}"
-  read -r program _ <<<"$segment"
-  program="${program##*/}"
   line="${body:0:500}"
   line="${line%%;*}"
-  if [[ ! $program =~ ^(git|gh|cat|tee)$ || $line == *'|'* || $line == *'>('* ]]; then
+  line="${line//||/ }"
+  keep=0
+  [[ $segment == *'>('* || $line == *'>('* ]] && keep=1
+  stages=("$segment")
+  [[ $line == *'|'* ]] && IFS='|' read -r -a more <<<"${line#*|}" && stages+=("${more[@]}")
+  for stage in "${stages[@]}"; do
+    set -f
+    read -r -a ws <<<"$stage"
+    set +f
+    i=0
+    while [[ ${ws[i]:-} =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; do i=$((i + 1)); done
+    program="${ws[i]:-}"
+    [[ ${program##*/} =~ ^(git|gh|cat|tee|patch)$ ]] || keep=1
+  done
+  if ((keep)); then
     scan="$before $after"
     continue
   fi
@@ -107,6 +127,9 @@ for token in ${scan//[\'\`()=\\\{\},]/ }; do
   # times out lets the command run unchecked.
   while [[ $token == *: ]]; do token="${token%:}"; done
   if [[ $token == ';' ]]; then prev=';'; literal=0; continue; fi
+  # After a line break, `echo`/`printf` may be a script's own (PHP, Ruby, Perl
+  # in a kept body or a quoted -e), so the literal exemption needs a real `;`.
+  if [[ $token == "$NL" ]]; then prev=NL; literal=0; continue; fi
   if [[ $token == '>' ]]; then prev='>'; continue; fi
   if [[ $prev == ';' && $literal_ok == 1 && $token =~ ^(echo|printf)$ ]]; then literal=1; fi
   # A file handed to a program as its env file is loaded, not printed.
