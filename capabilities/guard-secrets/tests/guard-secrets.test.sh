@@ -113,6 +113,8 @@ run 2 'source <(true; cat <<EOF\ncat .env\nEOF\n)'
 # A quote inside a substitution could fake its close, so it isn't treated as closed.
 run 2 'eval \"$(echo '"'"')'"'"'; cat <<EOF\ncat .env\nEOF\n)\"'
 run 2 'eval \"$(echo a)$(cat <<EOF\ncat .env\nEOF\n)\"'
+# The parser blanks backslashes, so an escaped backtick must not pair with a real one.
+run 2 'echo \\` ; eval `:; cat <<EOF\ncat .env\nEOF\n`'
 run 0 'GIT_EDITOR=true git commit -F - <<EOF\nignore .env\nEOF'
 run 0 'cat <<'"'"'EOF'"'"' | git commit -F -\nignore .env\nEOF'
 run 0 'cat > notes.md <<EOF || exit 1\nput it in .env\nEOF'

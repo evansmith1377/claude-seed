@@ -40,6 +40,10 @@ IFS= read -r -d '' input || true
 [[ $input == *'"command"'* ]] || exit 0
 NL=$'\002'
 rest="${input//\\\\/$'\001'}"
+# Backslashes are blanked below, so remember any: an escaped backtick or $(
+# would look real to the here-doc checks.
+bs=0
+[[ $rest == *$'\001'* ]] && bs=1
 rest="${rest//$'\001\001'/ }" # an even run of backslashes escapes itself, not the newline
 rest="${rest//$'\001'\\n/ }"
 rest="${rest//$'\001'/ }"
@@ -89,9 +93,10 @@ for _ in 1 2 3 4 5 6 7 8; do
   keep=0
   ctx=$before
   # Blank closed substitutions with no quotes or brackets inside (`cd "$(git
-  # rev-parse --show-toplevel)" &&`). Quotes could fake a close, so those stay.
+  # rev-parse --show-toplevel)" &&`). Quotes or a backslash could fake a close,
+  # so with either, they stay.
   for _ in 1 2 3 4 5 6 7 8 9 10; do
-    [[ $ctx =~ (\$\(|[\<\>]\()[^\(\)\`\'\"]*\)|\`[^\(\)\`\'\"]*\` ]] || break
+    ((bs == 0)) && [[ $ctx =~ (\$\(|[\<\>]\()[^\(\)\`\'\"]*\)|\`[^\(\)\`\'\"]*\` ]] || break
     ctx="${ctx/"${BASH_REMATCH[0]}"/ }"
   done
   segment="${ctx##*[;|&]}"
