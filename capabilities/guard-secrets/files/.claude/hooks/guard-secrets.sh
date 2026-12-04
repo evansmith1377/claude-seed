@@ -32,11 +32,12 @@ IFS= read -r -d '' input || true
 
 # tool_input.command (both tools name it that) without jq, by parameter
 # expansion only: a regex over the payload backtracks badly on heredoc-sized
-# commands. JSON escapes (\\, \r, \t, \") are blanked first, so the first bare
-# quote ends the command. A newline ends a command, so \n becomes "; NL": the
+# commands. JSON escapes (\\, \r, \t) are blanked first and \" becomes a
+# marker (\003, a space again before scanning), so the first bare quote ends
+# the command. A newline ends a command, so \n becomes "; NL": the
 # separator resets state, and NL marks it as a line break (see the token loop).
 # A backslash before it is a line continuation, which joins instead. JSON can't
-# carry raw control characters, so \001 and \002 can't collide with the input.
+# carry raw control characters, so \001 to \003 can't collide with the input.
 [[ $input == *'"command"'* ]] || exit 0
 NL=$'\002'
 rest="${input//\\\\/$'\001'}"
@@ -49,7 +50,8 @@ rest="${rest//$'\001'\\n/ }"
 rest="${rest//$'\001'/ }"
 rest="${rest//\\n/ ; $NL }"
 rest="${rest//\\[rt]/ }"
-rest="${rest//\\\"/ }"
+Q=$'\003'
+rest="${rest//\\\"/$Q}"
 rest="${rest#*\"command\"}"
 rest="${rest#*\"}"
 command="${rest%%\"*}"
@@ -71,6 +73,7 @@ fi
 # list, so those bodies stay. An allowlist, because an interpreter list always
 # misses one. An unquoted delimiter expands $( and backticks in the body, so
 # such a body stays too (`git commit -F - <<EOF` around `$(cat .env)`).
+closed_re='(\$\(|<\()[[:alnum:]_ ./:=%@+,$-]*\)|`[[:alnum:]_ ./:=%@+,$-]*`'
 scan=$command
 for _ in 1 2 3 4 5 6 7 8; do
   [[ $scan == *'<<'* ]] || break
@@ -79,11 +82,13 @@ for _ in 1 2 3 4 5 6 7 8; do
   # A here-string (<<<) is a word, not a body: scan it as usual.
   [[ $after == '<'* ]] && { scan="$before ${after#<}"; continue; }
   # Only the head of $after: a regex or glob over a heredoc-sized string is slow.
-  [[ ${after:0:200} =~ ^-?[[:space:]]*[\'\"]?([A-Za-z_][A-Za-z0-9_]*)[\'\"]? ]] || { scan="$before $after"; continue; }
+  # The delimiter is the whole word, quotes removed (`<<END-NOTES`, `<<E'O'F`).
+  [[ ${after:0:200} =~ ^-?[[:space:]]*([^[:space:]\;\|\&\<\>\(\)]+) ]] || { scan="$before $after"; continue; }
+  body="${after:${#BASH_REMATCH[0]}}" # before the next =~, which resets BASH_REMATCH
   delim="${BASH_REMATCH[1]}"
   quoted=0
-  [[ ${BASH_REMATCH[0]} == *[\'\"]* ]] && quoted=1
-  body="${after:${#BASH_REMATCH[0]}}" # before the next =~, which resets BASH_REMATCH
+  [[ $delim == *[\'$Q]* ]] && quoted=1
+  delim="${delim//[\'$Q]/}"
   line="${body:0:500}"
   line="${line%%;*}"
   line="${line//||/ }"
@@ -92,11 +97,11 @@ for _ in 1 2 3 4 5 6 7 8; do
   ((${#before} > 2000)) && { scan="$before $after"; continue; }
   keep=0
   ctx=$before
-  # Blank closed substitutions with no quotes or brackets inside (`cd "$(git
-  # rev-parse --show-toplevel)" &&`). Quotes, a backslash or a case pattern's
-  # bare ) could fake a close, so with any of them, they stay.
+  # Blank closed substitutions that hold only plain words (`cd "$(git rev-parse
+  # --show-toplevel)" &&`). A quote, comment, brace, separator, backslash or a
+  # case pattern's bare ) could fake a close, so with any of them, they stay.
   for _ in 1 2 3 4 5 6 7 8 9 10; do
-    ((bs == 0)) && [[ $ctx =~ (\$\(|[\<\>]\()[^\(\)\`\'\"]*\)|\`[^\(\)\`\'\"]*\` ]] || break
+    ((bs == 0)) && [[ $ctx =~ $closed_re ]] || break
     [[ " ${BASH_REMATCH[0]//[^[:alnum:]_]/ } " == *' case '* ]] && break
     ctx="${ctx/"${BASH_REMATCH[0]}"/ }"
   done
@@ -158,9 +163,17 @@ for _ in 1 2 3 4 5 6 7 8; do
   read -r -a words <<<"$body"
   tail=""
   found=0
+  lead=""
   for word in "${words[@]}"; do
-    if ((found)); then
+    if ((found == 2)); then
       tail+=" $word"
+    elif ((found)); then
+      # The line break after the terminator inside `$(cat <<'EOF' … EOF )` isn't
+      # a separator worth keeping: it would make the substitution look open.
+      if [[ $word == ';' || $word == "$NL" ]]; then lead+=" $word"; continue; fi
+      [[ $word == ')'* ]] || tail+="$lead"
+      tail+=" $word"
+      found=2
     elif [[ $word == "$delim" ]]; then
       found=1
     elif ((!quoted)) && [[ $word == *'$('* || $word == *'`'* ]]; then
@@ -175,6 +188,7 @@ done
 # Separators reset the per-command state below; redirection targets are written,
 # not printed; `echo`/`printf` arguments are literal text, unless a command
 # substitution or process substitution could make them a read.
+scan="${scan//$Q/ }"
 literal_ok=1
 [[ $scan == *'$('* || $scan == *'`'* || $scan == *'>('* || $scan == *'<('* ]] && literal_ok=0
 scan="${scan//[;|&<]/ ; }"

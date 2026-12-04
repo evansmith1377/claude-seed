@@ -305,7 +305,10 @@ update come first.
   count. A body with an unquoted delimiter that holds `$(` or a backtick is
   scanned too, since bash runs it: `git commit -F - <<EOF` around `$(cat .env)`
   put the secret in the commit message. Quote the delimiter (`<<'EOF'`) for text
-  that mentions a secret file. The README note is reworded to match. Merge the new
+  that mentions a secret file. Only substitutions of plain words (`$(git
+  rev-parse --show-toplevel)`) count as closed, so a quoted `)`, a `)` inside
+  `${ }` or a comment, or `case` can't fake a close, and the delimiter is read as
+  the whole word (`<<END-NOTES`, `<<'E'OF`). The README note is reworded to match. Merge the new
   hook body around a repo's own `deny=( )`/`allow=( )` lists.
 - **New.** A PreToolUse hook on the Bash and PowerShell tools. It refuses
   shell commands naming a secret file (`cat .env`, `grep KEY api.env`,
