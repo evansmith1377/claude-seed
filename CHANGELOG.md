@@ -288,6 +288,30 @@ update come first.
 
 ### guard-secrets
 
+- **Security fix: take this update.** Three shapes got past the hook after
+  the false-block change above, and each printed a secret: a command on the
+  line after `echo` or `printf` (`echo hi` then `cat .env` on the next line),
+  a process substitution (`echo >(cat .env)`), and a here-doc whose body
+  runs (`cat <<EOF | bash`, `source /dev/stdin <<EOF`, `awk -f - <<EOF`). A
+  newline now ends a command (a backslash before it still continues the
+  line), `>(`/`<(` count as a read, the `echo`/`printf` exemption needs a real
+  `;` before it rather than a line break, and a here-doc body is dropped only
+  when every program that receives it (`cmd <<EOF | next`, or the command
+  around an unclosed `$(`) is `cat`, `tee`, `patch`, or a `git` or `gh`
+  subcommand that reads stdin as text (`git commit`, `git tag`, `gh pr`; `git -C`
+  and `-c` are skipped). Inside a substitution that's still open (`$(`,
+  backtick, `<(`, `>(`), the here-doc must sit directly inside the last one; a
+  closed one earlier (`cd "$(git rev-parse --show-toplevel)" &&`) doesn't
+  count. A body with an unquoted delimiter that holds `$(` or a backtick is
+  scanned too, since bash runs it: `git commit -F - <<EOF` around `$(cat .env)`
+  put the secret in the commit message. Quote the delimiter (`<<'EOF'`) for text
+  that mentions a secret file. Only substitutions of plain words (`$(git
+  rev-parse --show-toplevel)`) count as closed, so a quoted `)`, a `)` inside
+  `${ }` or a comment, or `case` can't fake a close, and the delimiter is read as
+  the whole word (`<<END-NOTES`, `<<'E'OF`). A delimiter it can't follow
+  (`<<$'EOF'`, `<<E\OF`), or a here-doc with no terminator, keeps its body
+  scanned. The README note is reworded to match. Merge the new
+  hook body around a repo's own `deny=( )`/`allow=( )` lists.
 - **New.** A PreToolUse hook on the Bash and PowerShell tools. It refuses
   shell commands naming a secret file (`cat .env`, `grep KEY api.env`,
   `git show HEAD:.env`, keys, certificates, credentials files), which
