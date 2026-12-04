@@ -288,6 +288,15 @@ update come first.
 
 ### guard-secrets
 
+- **Security fix: take this update.** Three shapes got past the hook after
+  the false-block change above, and each printed a secret: a command on the
+  line after `echo` or `printf` (`echo hi` then `cat .env` on the next line),
+  a process substitution (`echo >(cat .env)`), and a here-doc whose body
+  runs (`cat <<EOF | bash`, `source /dev/stdin <<EOF`, `awk -f - <<EOF`). A
+  newline now ends a command, `>(`/`<(` count as a read, and a here-doc body
+  is dropped only when `git`, `gh`, `cat` or `tee` receives it and nothing on
+  its line pipes it on. The README note is reworded to match. Merge the new
+  hook body around a repo's own `deny=( )`/`allow=( )` lists.
 - **New.** A PreToolUse hook on the Bash and PowerShell tools. It refuses
   shell commands naming a secret file (`cat .env`, `grep KEY api.env`,
   `git show HEAD:.env`, keys, certificates, credentials files), which

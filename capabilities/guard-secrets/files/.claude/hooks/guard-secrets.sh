@@ -32,11 +32,12 @@ IFS= read -r -d '' input || true
 
 # tool_input.command (both tools name it that) without jq, by parameter
 # expansion only: a regex over the payload backtracks badly on heredoc-sized
-# commands. JSON escapes (\\, \n, \r, \t, \") are blanked first, so the first
-# bare quote ends the command and an escaped newline separates tokens.
+# commands. JSON escapes (\\, \t, \") are blanked first, so the first bare quote
+# ends the command. A newline ends a shell command, so \n and \r become ";".
 [[ $input == *'"command"'* ]] || exit 0
 rest="${input//\\\\/ }"
-rest="${rest//\\[nrt]/ }"
+rest="${rest//\\[nr]/ ; }"
+rest="${rest//\\t/ }"
 rest="${rest//\\\"/ }"
 rest="${rest#*\"command\"}"
 rest="${rest#*\"}"
@@ -51,9 +52,11 @@ if [ "${#deny[@]}" -eq 1 ] && [[ $command != *.env* && $command != *.pem* && $co
   exit 0
 fi
 
-# Here-doc bodies sent to a non-interpreter (a commit message, `cat > notes.md`) are
-# text that names a file without reading it, so they're dropped before scanning. A
-# body fed to a shell or interpreter is code that might read it, so it stays.
+# Here-doc bodies sent to git, gh, cat or tee (a commit message, `cat > notes.md`)
+# are text that names a file without reading it, so they're dropped before
+# scanning. Any other receiver might run the body (`bash`, `source /dev/stdin`,
+# `awk -f -`), and so might a pipe on the here-doc's own line (`cat <<EOF | sh`),
+# so those bodies stay. An allowlist, because an interpreter list always misses one.
 scan=$command
 for _ in 1 2 3 4 5 6 7 8; do
   [[ $scan == *'<<'* ]] || break
@@ -68,7 +71,9 @@ for _ in 1 2 3 4 5 6 7 8; do
   segment="${before##*[;|&]}"
   read -r program _ <<<"$segment"
   program="${program##*/}"
-  if [[ $program =~ ^(bash|sh|zsh|dash|ksh|fish|python[0-9.]*|node|deno|bun|perl|ruby|php|pwsh|powershell|eval|env|sudo|ssh|xargs)$ ]]; then
+  line="${body:0:500}"
+  line="${line%%;*}"
+  if [[ ! $program =~ ^(git|gh|cat|tee)$ || $line == *'|'* || $line == *'>('* ]]; then
     scan="$before $after"
     continue
   fi
@@ -87,9 +92,9 @@ done
 
 # Separators reset the per-command state below; redirection targets are written,
 # not printed; `echo`/`printf` arguments are literal text, unless a command
-# substitution could make them a read.
+# substitution or process substitution could make them a read.
 literal_ok=1
-[[ $scan == *'$('* || $scan == *'`'* ]] && literal_ok=0
+[[ $scan == *'$('* || $scan == *'`'* || $scan == *'>('* || $scan == *'<('* ]] && literal_ok=0
 scan="${scan//[;|&<]/ ; }"
 scan="${scan//>/ > }"
 
