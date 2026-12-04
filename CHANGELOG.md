@@ -288,6 +288,16 @@ update come first.
 
 ### guard-secrets
 
+- **Security fix: take this update.** Three more shapes hid a read inside a
+  here-doc: a backslash in the delimiter (`<<E\OF`), a command after `<<EOF`
+  on the same line (`cat <<'EOF'; cat .env`), and an unclosed `$(` whose
+  output becomes a file name (`cat $(cat <<EOF`, `git commit -F "$(…`). When
+  the command has any backslash, the body is now kept and checked. The rest of
+  the `<<EOF` line is checked as commands. An open `$(` drops its body only
+  when it is the value of a message flag: `-m`/`--message` for `git`, and
+  `-b`/`--body`, `-t`/`--title`, `-n`/`--notes` for `gh` (git's `-t` is
+  `--template`, which reads a file). A here-doc in a command
+  that has a backslash anywhere may now prompt where it didn't before.
 - **Security fix: take this update.** Three shapes got past the hook after
   the false-block change above, and each printed a secret: a command on the
   line after `echo` or `printf` (`echo hi` then `cat .env` on the next line),
