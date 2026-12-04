@@ -288,6 +288,13 @@ update come first.
 
 ### guard-secrets
 
+- **Security fix: take this update.** Two more shapes read a secret
+  unblocked: a read-write redirect (`cat <> .env`, `cat 0<>.env`), which the
+  hook took for a write, and `echo`/`printf` text piped to a program
+  (`echo .env | xargs cat`). `<>` targets are now checked, and `echo`/`printf`
+  arguments are exempt only when the command has no pipe (`||` doesn't
+  count). The README note lists both. Repos with their own `deny`/`allow`
+  blocks keep them: splice them into the new hook.
 - **Security fix: take this update.** Three more shapes hid a read inside a
   here-doc: a backslash in the delimiter (`<<E\OF`), a command after `<<EOF`
   on the same line (`cat <<'EOF'; cat .env`), and an unclosed `$(` whose
