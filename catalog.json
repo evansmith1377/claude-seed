@@ -301,7 +301,7 @@
       "group": "Stacks",
       "kind": "claude-md",
       "title": "Node and TypeScript",
-      "summary": "Best practices for Node services and monorepos: one pinned Node LTS, no Vercel products (Turborepo excepted), pnpm for monorepos, one SQL toolkit, zod at every trust boundary, strict TypeScript, real-database tests, and environment variables checked at startup.",
+      "summary": "Best practices for Node services and monorepos: one pinned Node LTS, no Vercel products or Svelte (Turborepo excepted), pnpm for monorepos, one SQL toolkit, zod at every trust boundary, strict TypeScript, real-database tests, and environment variables checked at startup.",
       "recommendWhen": "Repos with a package.json that runs server-side Node or builds a TypeScript monorepo. Pair with stack-web-frontend when the repo also ships a browser app."
     },
     {
@@ -309,7 +309,7 @@
       "group": "Stacks",
       "kind": "claude-md",
       "title": "Web front end",
-      "summary": "Best practices for browser code: modern-web-guidance first, Vite or Astro with no Vercel products, a strict CSP that changes with the code, no untrusted innerHTML, colour tokens with light-dark(), WCAG 2.2 AA, no runtime third-party requests, and Playwright without sleeps.",
+      "summary": "Best practices for browser code: modern-web-guidance first, Vite or Astro with no Vercel products or Svelte, a strict CSP that changes with the code, no untrusted innerHTML, colour tokens with light-dark(), WCAG 2.2 AA, no runtime third-party requests, and Playwright without sleeps.",
       "recommendWhen": "Repos that ship HTML, CSS or client-side JavaScript: SPAs, PWAs, static and content sites. Pair with modern-web-guidance, which these rules point to."
     },
     {

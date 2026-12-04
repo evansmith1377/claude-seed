@@ -4,8 +4,9 @@
 - **Platform first.** Check the modern-web-guidance guides before writing
   UI code. Baseline Widely available features need no fallback. Newer ones
   are feature-detected and degrade gracefully.
-- **Vite for apps and PWAs, Astro for content sites.** No Next.js or other
-  Vercel products. A static page needs no framework at all.
+- **Vite for apps and PWAs (React or no framework), Astro for content
+  sites.** No Next.js, Svelte, SvelteKit or other Vercel products; Turborepo
+  is the one exception. A static page needs no framework at all.
 - **The CSP is strict and moves with the code.** A new script, style, font,
   image or fetch origin updates the CSP in the same change. Dev servers
   don't apply production headers, so check the built preview.

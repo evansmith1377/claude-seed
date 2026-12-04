@@ -5,7 +5,8 @@
   `engines`, and have CI read `.nvmrc`. A second Node version is a second set
   of bugs.
 - **No Vercel products.** That means Next.js, SWR, the AI SDK, v0, and Vercel
-  hosting and storage. Turborepo is the one exception. Build HTTP with
+  hosting and storage, plus Svelte and SvelteKit, whose core team Vercel
+  employs. Turborepo is the one exception. Build HTTP with
   Fastify or Hono and front ends with Vite. For auth, use small libraries or
   the platform (passkeys, signed cookies) rather than framework-bound auth
   such as Auth.js or Better Auth, because auth is the hardest part to
