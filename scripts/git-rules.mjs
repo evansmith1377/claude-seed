@@ -62,9 +62,10 @@ export const MUST_ALLOW = [
   'git mv a.md b.md', 'git rm --cached x', 'git worktree add ../wt feature-x',
 ];
 
-// Bash deletes (README "Where the line is"): recursive rm and find -delete prompt when
-// the command names a path (`/`, `~`, `$`, `..`, `\`, a backtick, `{` or `.git`
-// anywhere after the flag), wherever the flag sits and however flags combine, while
+// Bash deletes (README "Where the line is"): every find -delete prompts, since a rule
+// can't see whether a filter keeps it off .git. Recursive rm prompts when the command
+// names a path or a pattern (`/`, `~`, `$`, `..`, `\`, a backtick, `{`, `?`, `[`, `.git`
+// or a name starting `.` anywhere after the flag), wherever the flag sits, while
 // clearing a bare-named folder of build output stays prompt-free. Bash only: the
 // PowerShell variant has its own Remove-Item rules.
 export const DELETE_MUST_PROMPT = [
@@ -75,9 +76,10 @@ export const DELETE_MUST_PROMPT = [
   // reach outside too, so the asks match a path anywhere after the flag.
   'rm -rf "$HOME"', 'rm -rf "/etc"', "rm -rf '/etc'", 'rm -rf ./../x', 'rm -rf src/../../x', 'rm -rf .\\./x',
   'rm -rf `pwd`', 'rm -rf $(pwd)', 'rm -rf .{.,}', 'rm -rf dist ~', 'rm -rf build/out',
+  'rm -rf .g*', 'rm -rf .gi?', 'rm -rf .[g]it', 'rm -rf dist .g*', 'rm -rf .cache',
   'find "$HOME" -delete', 'find ./.. -delete', 'find "/etc" -delete', 'find . -delete -path ./x',
+  'find . -delete', 'find . -type f -delete', 'find . -name "*.tmp" -delete', 'find dist -delete',
 ];
 export const DELETE_MUST_ALLOW = [
-  'rm -rf dist', 'rm -rf node_modules', 'rm -r build coverage', 'rm -fr .cache', 'rm -f a.txt', 'rm notes.md', 'rm -rf "dist"',
-  'find . -name "*.tmp" -delete', "find . -name '*.log' -delete", 'find dist -delete',
+  'rm -rf dist', 'rm -rf node_modules', 'rm -r build coverage', 'rm -f a.txt', 'rm notes.md', 'rm -rf "dist"',
 ];
