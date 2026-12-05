@@ -160,7 +160,7 @@ update come first.
   `find` with `-delete` prompts. Bare names (`rm -rf dist`) still run; a
   path inside the project (`rm -rf build/out`) and a dot folder
   (`rm -rf .cache`) now prompt. On update, replace the 23 targeted
-  `Bash(rm …)` and `Bash(find … -delete*)` asks with the 23 shipped ones
+  `Bash(rm …)` and `Bash(find … -delete*)` asks with the 25 shipped ones
   and re-hash `#permissions`; keep any `rm` or `find` rules the target
   added itself. The README's delete bullet is rewritten to match.
 - **Delete asks no longer depend on where the flag sits.** The targeted
