@@ -30,17 +30,13 @@ can't be undone:
   on the server** (branch protection or a ruleset). That is the real guard.
 - **Git to a host the repo didn't name:** `git push`/`pull`/`fetch` to a URL
   instead of a named remote. Git is allowed, so these need an `ask`.
-- **Deletes that could reach outside the project:** every `find -delete`
-  (a rule can't see whether a filter keeps it off `.git`), a recursive `rm`
-  whose command has a `/`, `~`, `$`, `..`, `\`, a backtick, `{`, `?`, `[`,
-  `.git` or a name starting with `.` anywhere after the flag, and
-  `git clean`, which takes untracked files (no reflog) in one go. Rules
-  match text, not what the shell expands, so any of those prompts, even
-  `rm -rf build/out`. The asks catch combined flags (`rm -vrf`), and a
-  recursive flag after the target (`rm ~/x -r`) prompts whatever the
-  target. Removing a bare-named folder (`dist`, `node_modules`) doesn't
-  prompt. A rule can't name a literal `*`, so `rm -rf *` runs: it can't
-  reach `.git` (the shell skips dotfiles) but takes untracked files.
+- **Recursive deletes:** every recursive `rm` and every `find -delete`,
+  and `git clean`, which takes untracked files (no reflog) in one go.
+  Rules match text, not the path the shell will expand, so asks aimed only
+  at outside paths missed quoted ones (`"$HOME"`), a `..` mid-path and
+  globs (`.g*` reaches `.git`). The asks catch combined flags (`rm -vrf`)
+  and a recursive flag after the target (`rm ~/x -r`). Removing a single
+  file (`rm -f a.txt`) doesn't prompt; `rm -rf dist` does.
 
 **Unlisted** (a prompt in default mode, the classifier's call in auto mode):
 the network (`curl`, `wget`, `ssh`, `scp`, `gh api`), adding or removing

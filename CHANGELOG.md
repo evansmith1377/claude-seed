@@ -150,19 +150,17 @@ update come first.
 
 ### permissions-baseline
 
-- **Delete asks now match a path anywhere after the flag, and every
-  `find -delete` prompts.** The targeted asks only matched a path written
-  straight after the flag, so `rm -rf "$HOME"`, `rm -rf "/etc"`,
-  `rm -rf src/../../x`, `rm -rf $(pwd)`, `rm -rf .g*` and
-  `find . -delete` ran without a prompt. A recursive `rm` now prompts when
-  the command has a `/`, `~`, `$`, `..`, `\`, a backtick, `{`, `?`, `[`,
-  `.git` or a name starting with `.` anywhere after the flag, and any
-  `find` with `-delete` prompts. Bare names (`rm -rf dist`) still run; a
-  path inside the project (`rm -rf build/out`) and a dot folder
-  (`rm -rf .cache`) now prompt. On update, replace the 23 targeted
-  `Bash(rm …)` and `Bash(find … -delete*)` asks with the 25 shipped ones
-  and re-hash `#permissions`; keep any `rm` or `find` rules the target
-  added itself. The README's delete bullet is rewritten to match.
+- **Every recursive `rm` and every `find -delete` prompts again.** The
+  targeted asks only matched a path written straight after the flag, so
+  `rm -rf "$HOME"`, `rm -rf src/../../x`, `rm -rf $(pwd)`, `rm -rf .g*`
+  and `find . -delete` ran without a prompt, and each narrower fix leaked
+  another way. The asks are now `rm -*r*`, `rm -*R*`, `rm * -*r*`,
+  `rm * -*R*` and `find *-delete*`. `rm -rf dist` prompts again; deleting
+  single files (`rm -f a.txt`) still doesn't. On update, replace the 23
+  targeted `Bash(rm …)` and `Bash(find … -delete*)` asks with the 5
+  shipped ones and re-hash `#permissions`; keep any `rm` or `find` rules
+  the target added itself. The README's delete bullet is rewritten to
+  match.
 - **Delete asks no longer depend on where the flag sits.** The targeted
   recursive-`rm` asks from the "Fewer forced prompts" change only matched a
   flag written straight after `rm`, so `rm ~/x -rf`, `rm -vrf /` and

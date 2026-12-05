@@ -62,24 +62,17 @@ export const MUST_ALLOW = [
   'git mv a.md b.md', 'git rm --cached x', 'git worktree add ../wt feature-x',
 ];
 
-// Bash deletes (README "Where the line is"): every find -delete prompts, since a rule
-// can't see whether a filter keeps it off .git. Recursive rm prompts when the command
-// names a path or a pattern (`/`, `~`, `$`, `..`, `\`, a backtick, `{`, `?`, `[`, `.git`
-// or a name starting `.` anywhere after the flag), wherever the flag sits, while
-// clearing a bare-named folder of build output stays prompt-free. Bash only: the
+// Bash deletes (README "Where the line is"): every recursive rm and every find -delete
+// prompts, wherever the flag sits and however flags combine. Rules match text, not
+// what the shell expands, so narrower asks kept leaking (quotes, `..` mid-path, globs
+// such as `.g*`); these cases are the ones that got past them. Bash only: the
 // PowerShell variant has its own Remove-Item rules.
 export const DELETE_MUST_PROMPT = [
   'rm -rf /', 'rm -rf ~/x', 'rm -r $HOME/x', 'rm -rf ../x', 'rm -rf .git', 'rm -Rf ~', 'rm --recursive /tmp/x',
   'rm -vrf /', 'rm -fv -r ~/x', 'rm -f -r /etc', 'rm ~/x -rf', 'rm /tmp/x -r', 'rm ../x -R', 'rm x --recursive',
-  'find / -delete', 'find ~ -name x -delete', 'find .. -delete', 'find .git -delete',
-  // Quoting, a `..` past the start, escapes, substitution and brace expansion all
-  // reach outside too, so the asks match a path anywhere after the flag.
-  'rm -rf "$HOME"', 'rm -rf "/etc"', "rm -rf '/etc'", 'rm -rf ./../x', 'rm -rf src/../../x', 'rm -rf .\\./x',
-  'rm -rf `pwd`', 'rm -rf $(pwd)', 'rm -rf .{.,}', 'rm -rf dist ~', 'rm -rf build/out',
-  'rm -rf .g*', 'rm -rf .gi?', 'rm -rf .[g]it', 'rm -rf dist .g*', 'rm -rf .cache',
-  'find "$HOME" -delete', 'find ./.. -delete', 'find "/etc" -delete', 'find . -delete -path ./x',
-  'find . -delete', 'find . -type f -delete', 'find . -name "*.tmp" -delete', 'find dist -delete',
+  'rm -rf "$HOME"', "rm -rf '/etc'", 'rm -rf src/../../x', 'rm -rf .\./x', 'rm -rf $(pwd)', 'rm -rf .{.,}',
+  'rm -rf .g*', 'rm -rf .gi?', 'rm -rf *', 'rm -rf dist',
+  'find / -delete', 'find ~ -name x -delete', 'find .. -delete', 'find .git -delete', 'find "$HOME" -delete',
+  'find ./.. -delete', 'find . -delete', 'find . -type f -delete', 'find . -name "*.tmp" -delete',
 ];
-export const DELETE_MUST_ALLOW = [
-  'rm -rf dist', 'rm -rf node_modules', 'rm -r build coverage', 'rm -f a.txt', 'rm notes.md', 'rm -rf "dist"',
-];
+export const DELETE_MUST_ALLOW = ['rm -f a.txt', 'rm notes.md', 'rm -f dist/app.js', 'rm a.txt b.txt'];
