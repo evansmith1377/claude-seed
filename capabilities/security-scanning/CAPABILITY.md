@@ -15,6 +15,7 @@ lands; gitleaks catches the generic patterns in CI. They overlap on purpose.
 - `.github/workflows/codeql.yml`: CodeQL (`security-extended`) behind a licence gate job, uploading to code scanning. Member `codeql`.
 - `.github/workflows/dependency-review.yml`: fails a PR that adds a vulnerable dependency. Member `dependency-review`.
 - `.github/workflows/secret-scan.yml`: gitleaks over each PR's new commits and each push to the default branch (the whole history on a manual run, or when the previous tip is gone after a force-push), from the checksum-verified binary. Member `secret-scan`.
+- `.gitleaks.toml`: extends gitleaks' default rules with an allowlist for confirmed false positives, starting with an algorithm name in the vendored `modern-web-guidance` skill that the `generic-api-key` rule flags. Member `secret-scan`.
 - `.github/workflows/audit-npm.yml`: `npm audit --omit=dev`. Member `npm-audit`.
 - `.github/workflows/audit-nuget.yml`: vulnerable direct and transitive NuGet packages. Uses `{{DOTNET_MAJOR}}` and `{{SOLUTION_PATH}}`. Member `nuget-audit`.
 - `.github/security-settings.json`: the repo's `security_and_analysis` settings (secret scanning and push protection). Applied by the user with the commands in After install, which also turn on Dependabot alerts, Dependabot security updates and private vulnerability reporting. Member `security-settings`.
@@ -87,7 +88,16 @@ lands; gitleaks catches the generic patterns in CI. They overlap on purpose.
 - **Before the first run**, scan the history with `gitleaks git --redact .` if
   the binary is installed. Otherwise warn that the first CI run may fail on
   old commits. For each real finding, the secret must be rotated before its
-  fingerprint goes in `.gitleaksignore`. `.gitleaksignore` and `.gitleaks.toml` are read from
+  fingerprint goes in `.gitleaksignore`, without the leading commit SHA
+  (`file:rule:line`): git-mode fingerprints start with the commit, which a
+  squash merge changes. A false positive goes in `.gitleaks.toml` instead, as
+  an anchored regex on the exact string. Never allowlist by `paths`: gitleaks
+  then skips the whole file, even with `condition = "AND"`.
+- **Existing `.gitleaks.toml`.** Merge the shipped `[[allowlists]]` entry
+  into it rather than replacing it, keep its `[extend]` (or `useDefault`)
+  setting, and record the merge under `adaptations`. An old-style single
+  `[allowlist]` table can't sit beside `[[allowlists]]` in gitleaks 8.30, so
+  convert it to an `[[allowlists]]` entry. `.gitleaksignore` and `.gitleaks.toml` are read from
   the PR being scanned, so a PR can silence its own finding. If the repo has
   CODEOWNERS, suggest adding both files to it.
 
