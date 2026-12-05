@@ -417,6 +417,20 @@ update come first.
 
 ### security-scanning
 
+- **New file in member `secret-scan`: `.gitleaks.toml`.** gitleaks'
+  `generic-api-key` rule flags `'MLKEM768-X25519'` (a WebCrypto algorithm
+  name) in the vendored `modern-web-guidance` skill, so a repo seeded with
+  both failed its first secret scan. The file keeps gitleaks' default rules
+  and allowlists only that exact string, wherever it appears. Offer it to
+  every repo with `secret-scan`; it is harmless without the skill. If the
+  repo already has a `.gitleaks.toml`, merge the entry in (Install notes). If
+  it has a `.gitleaksignore` entry for this finding, offer to remove it. If
+  it allowlists this finding by `paths` (with or without `condition =
+  "AND"`), replace that entry with the shipped one: a path skips every file
+  under it, so a real key there would pass.
+- **`secret-scan.yml` header comment:** ignore a rotated secret by its
+  fingerprint without the commit SHA, which survives a squash merge; put a
+  false positive in `.gitleaks.toml`. Comment only, nothing runs differently.
 - **`audit-npm.yml`, `audit-nuget.yml` and `codeql.yml` run only when
   `RUN_HEAVY_CI` is `true`, or on a manual run** (github-hygiene's heavy-CI
   rule). Take the new `if:` on update, keeping the target's other edits. The

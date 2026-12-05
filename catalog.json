@@ -273,7 +273,7 @@
       "members": [
         { "id": "codeql", "paths": [".github/workflows/codeql.yml"] },
         { "id": "dependency-review", "paths": [".github/workflows/dependency-review.yml"] },
-        { "id": "secret-scan", "paths": [".github/workflows/secret-scan.yml"] },
+        { "id": "secret-scan", "paths": [".github/workflows/secret-scan.yml", ".gitleaks.toml"] },
         { "id": "npm-audit", "paths": [".github/workflows/audit-npm.yml"] },
         { "id": "nuget-audit", "paths": [".github/workflows/audit-nuget.yml"] },
         { "id": "security-settings", "paths": [".github/security-settings.json"] }
