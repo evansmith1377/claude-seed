@@ -61,3 +61,17 @@ export const MUST_ALLOW = [
   'gh pr create --fill', 'git remote -v', 'git reflog',
   'git mv a.md b.md', 'git rm --cached x', 'git worktree add ../wt feature-x',
 ];
+
+// Bash deletes (README "Where the line is"): recursive rm and find -delete prompt when
+// they reach outside the project, wherever the flag sits and however flags combine,
+// while clearing build output stays prompt-free. Bash only: the PowerShell variant
+// has its own Remove-Item rules.
+export const DELETE_MUST_PROMPT = [
+  'rm -rf /', 'rm -rf ~/x', 'rm -r $HOME/x', 'rm -rf ../x', 'rm -rf .git', 'rm -Rf ~', 'rm --recursive /tmp/x',
+  'rm -vrf /', 'rm -fv -r ~/x', 'rm -f -r /etc', 'rm ~/x -rf', 'rm /tmp/x -r', 'rm ../x -R', 'rm x --recursive',
+  'find / -delete', 'find ~ -name x -delete', 'find .. -delete', 'find .git -delete',
+];
+export const DELETE_MUST_ALLOW = [
+  'rm -rf dist', 'rm -rf node_modules', 'rm -r build coverage', 'rm -fr .cache', 'rm -f a.txt', 'rm notes.md',
+  'find . -name "*.tmp" -delete', 'find dist -delete',
+];

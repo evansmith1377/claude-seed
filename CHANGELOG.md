@@ -150,6 +150,18 @@ update come first.
 
 ### permissions-baseline
 
+- **Delete asks no longer depend on where the flag sits.** The targeted
+  recursive-`rm` asks from the "Fewer forced prompts" change only matched a
+  flag written straight after `rm`, so `rm ~/x -rf`, `rm -vrf /` and
+  `rm -f -r /etc` ran without a prompt. The five `rm -r*`/`-fr*` target
+  groups become `rm -*r*`, the `-R*`/`-fR*` ones become `rm -*R*`, and
+  `rm * -*r*`, `rm * -*R*` and `rm * --recursive*` make any trailing
+  recursive flag prompt. `rm -rf dist` still runs. On update, replace the
+  25 targeted `Bash(rm …)` asks with the 18 shipped ones and re-hash
+  `#permissions`; keep any `rm` rules the target added itself. The README
+  sentence that said a combined flag gets past an ask now names only
+  `git rebase -ix`. `scripts/git-rules.mjs` gained `DELETE_MUST_PROMPT` and
+  `DELETE_MUST_ALLOW`, which validate.mjs runs against the base rules.
 - **`autoCompactWindow` is now `400000`.** On update, change `450000` to
   `400000` and re-hash `.claude/settings.json#autoCompactWindow`; a target
   that set its own value keeps it. The README's "Auto-compact window" part

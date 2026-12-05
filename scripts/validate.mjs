@@ -15,7 +15,7 @@ import { promisify } from 'node:util';
 import { join, relative, sep, basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { blanketRunner, MUST_FLAG, MUST_PASS } from './blanket-runner.mjs';
-import { decide, MUST_PROMPT, MUST_ALLOW } from './git-rules.mjs';
+import { decide, MUST_PROMPT, MUST_ALLOW, DELETE_MUST_PROMPT, DELETE_MUST_ALLOW } from './git-rules.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const capsDir = join(root, 'capabilities');
@@ -38,6 +38,7 @@ const gitGh = (list, tool) => (list ?? []).map((x) => GIT_GH_RULE.exec(x)).filte
 for (const c of MUST_FLAG) if (!blanketRunner(c)) fail('scripts/blanket-runner.mjs', `misses "${c}"`);
 for (const c of MUST_PASS) if (blanketRunner(c)) fail('scripts/blanket-runner.mjs', `flags the exact rule "${c}"`);
 const gitChecked = new Set(); // shell tools whose shipped git rules met invariant 12's cases
+let deleteChecked = false; // whether the base Bash delete rules met the DELETE_ cases
 const TEXT = /\.(md|json|sh|ps1|txt|ya?ml|js|mjs|ts|toml)$/i;
 // A plugin delivers files/.claude as-is, so it may hold only what a plugin loads
 // the same way a copy does: agents and skills.
@@ -239,6 +240,12 @@ for (const cap of catalog.capabilities) {
         for (const c of MUST_PROMPT) if (decide(json.permissions, tool, c) === 'allow') fail(`${where}/${r}`, `${tool} allows "${c}" without a prompt`);
         for (const c of MUST_ALLOW) if (decide(json.permissions, tool, c) !== 'allow') fail(`${where}/${r}`, `${tool} no longer allows "${c}"`);
       }
+      // The same check for the base's Bash delete rules.
+      if (cap.id === 'permissions-baseline' && json?.permissions?.allow?.includes('Bash(rm:*)')) {
+        deleteChecked = true;
+        for (const c of DELETE_MUST_PROMPT) if (decide(json.permissions, 'Bash', c) === 'allow') fail(`${where}/${r}`, `Bash allows "${c}" without a prompt`);
+        for (const c of DELETE_MUST_ALLOW) if (decide(json.permissions, 'Bash', c) !== 'allow') fail(`${where}/${r}`, `Bash no longer allows "${c}"`);
+      }
     }
     // Shipped workflows run in repos that never reviewed them: pin every action to a
     // full SHA (the trailing comment is the only place the version is written) and
@@ -289,6 +296,7 @@ for (const cap of catalog.capabilities) {
 }
 // A lost git allow list would otherwise skip invariant 12 silently.
 for (const tool of ['Bash', 'PowerShell']) if (!gitChecked.has(tool)) fail('scripts/git-rules.mjs', `no shipped ${tool} git rules to check`);
+if (!deleteChecked) fail('scripts/git-rules.mjs', 'no shipped Bash(rm:*) allow to check the delete cases against');
 
 // ---- hook tests ------------------------------------------------------------
 
