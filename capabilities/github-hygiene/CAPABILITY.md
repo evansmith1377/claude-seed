@@ -56,6 +56,10 @@ dispatch-based releases) that an agent editing CI should follow.
     inside one, so a release still proves itself. Nor the secret scan,
     dependency review, docs reminder, artifact purge or `@claude` mentions,
     which cost seconds.
+  - A workflow that checks PRs **and** publishes from the default branch
+    (builds and pushes an image, deploys a site, cuts a release) keeps its
+    publishing runs: gate only its PR runs, with
+    `if: ${{ github.event_name != 'pull_request' || vars.RUN_HEAVY_CI == 'true' }}`.
   - A job that `needs:` a gated one is skipped with it. An aggregate gate
     job that runs `if: always()` must treat `skipped` as passing.
   - A required check stays satisfied: GitHub counts a skipped job as passed.
