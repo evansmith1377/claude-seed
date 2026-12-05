@@ -30,12 +30,14 @@ can't be undone:
   on the server** (branch protection or a ruleset). That is the real guard.
 - **Git to a host the repo didn't name:** `git push`/`pull`/`fetch` to a URL
   instead of a named remote. Git is allowed, so these need an `ask`.
-- **Deletes that reach outside the project:** recursive `rm` or
-  `find -delete` on an absolute path, `~`, `$HOME`, `..` or anything `.git`,
-  and `git clean`, which takes untracked files (no reflog) in one go.
-  The asks catch combined flags (`rm -vrf`), and a recursive flag after the
-  target (`rm ~/x -r`) prompts whatever the target. Removing `dist` or
-  `node_modules` doesn't prompt.
+- **Deletes that could reach outside the project:** recursive `rm` or
+  `find -delete` whose command has a `/`, `~`, `$`, `..`, `\`, a backtick,
+  a `{` or `.git` anywhere after the flag, and `git clean`, which takes
+  untracked files (no reflog) in one go. Rules match text, not the path the
+  shell will expand, so any of those prompts, even `rm -rf build/out`. The
+  asks catch combined flags (`rm -vrf`), and a recursive flag after the
+  target (`rm ~/x -r`) prompts whatever the target. Removing a bare-named
+  folder (`dist`, `node_modules`) doesn't prompt.
 
 **Unlisted** (a prompt in default mode, the classifier's call in auto mode):
 the network (`curl`, `wget`, `ssh`, `scp`, `gh api`), adding or removing

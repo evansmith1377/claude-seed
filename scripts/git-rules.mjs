@@ -63,15 +63,21 @@ export const MUST_ALLOW = [
 ];
 
 // Bash deletes (README "Where the line is"): recursive rm and find -delete prompt when
-// they reach outside the project, wherever the flag sits and however flags combine,
-// while clearing build output stays prompt-free. Bash only: the PowerShell variant
-// has its own Remove-Item rules.
+// the command names a path (`/`, `~`, `$`, `..`, `\`, a backtick, `{` or `.git`
+// anywhere after the flag), wherever the flag sits and however flags combine, while
+// clearing a bare-named folder of build output stays prompt-free. Bash only: the
+// PowerShell variant has its own Remove-Item rules.
 export const DELETE_MUST_PROMPT = [
   'rm -rf /', 'rm -rf ~/x', 'rm -r $HOME/x', 'rm -rf ../x', 'rm -rf .git', 'rm -Rf ~', 'rm --recursive /tmp/x',
   'rm -vrf /', 'rm -fv -r ~/x', 'rm -f -r /etc', 'rm ~/x -rf', 'rm /tmp/x -r', 'rm ../x -R', 'rm x --recursive',
   'find / -delete', 'find ~ -name x -delete', 'find .. -delete', 'find .git -delete',
+  // Quoting, a `..` past the start, escapes, substitution and brace expansion all
+  // reach outside too, so the asks match a path anywhere after the flag.
+  'rm -rf "$HOME"', 'rm -rf "/etc"', "rm -rf '/etc'", 'rm -rf ./../x', 'rm -rf src/../../x', 'rm -rf .\\./x',
+  'rm -rf `pwd`', 'rm -rf $(pwd)', 'rm -rf .{.,}', 'rm -rf dist ~', 'rm -rf build/out',
+  'find "$HOME" -delete', 'find ./.. -delete', 'find "/etc" -delete', 'find . -delete -path ./x',
 ];
 export const DELETE_MUST_ALLOW = [
-  'rm -rf dist', 'rm -rf node_modules', 'rm -r build coverage', 'rm -fr .cache', 'rm -f a.txt', 'rm notes.md',
-  'find . -name "*.tmp" -delete', 'find dist -delete',
+  'rm -rf dist', 'rm -rf node_modules', 'rm -r build coverage', 'rm -fr .cache', 'rm -f a.txt', 'rm notes.md', 'rm -rf "dist"',
+  'find . -name "*.tmp" -delete', "find . -name '*.log' -delete", 'find dist -delete',
 ];
