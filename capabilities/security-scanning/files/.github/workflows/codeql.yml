@@ -26,6 +26,8 @@ concurrency:
 
 jobs:
   gate:
+    # Heavy CI: off unless RUN_HEAVY_CI is true; a manual run always runs.
+    if: ${{ vars.RUN_HEAVY_CI == 'true' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

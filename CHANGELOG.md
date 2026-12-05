@@ -366,6 +366,14 @@ update come first.
 
 ### github-hygiene
 
+- **Heavy CI is off by default.** `workflow-conventions` adds a rule: jobs
+  that cost real minutes (tests, builds, e2e, image builds, CodeQL, audits,
+  the Claude PR review) run only when the repository variable `RUN_HEAVY_CI`
+  is `true`, or on a manual `workflow_dispatch` run. On update, offer the
+  new fragment with the Interview question, and if the user keeps heavy CI
+  off, gate the target's own heavy jobs as the install notes describe. List
+  them in the plan. Never gate deploy or release workflows. A required check
+  stays satisfied, since GitHub counts a skipped job as passed.
 - **`artifact-ttl-purge.yml` sets `timeout-minutes: 10`**, so the workflow
   follows the rule its own CLAUDE.md section states. If the target already
   set one, keep its value.
@@ -409,6 +417,10 @@ update come first.
 
 ### security-scanning
 
+- **`audit-npm.yml`, `audit-nuget.yml` and `codeql.yml` run only when
+  `RUN_HEAVY_CI` is `true`, or on a manual run** (github-hygiene's heavy-CI
+  rule). Take the new `if:` on update, keeping the target's other edits. The
+  secret scan and dependency review are unchanged.
 - **Every job sets `timeout-minutes`**, as github-hygiene's rule asks: 10
   for `audit-npm`, `audit-nuget`, `secret-scan` and `dependency-review`, 5 for
   CodeQL's `gate` job and 60 for `analyze`. A hung job otherwise burns up to
@@ -437,6 +449,10 @@ update come first.
 
 ### claude-github-action
 
+- **`claude-code-review.yml` runs only when `RUN_HEAVY_CI` is `true`**
+  (github-hygiene's heavy-CI rule), since each review bills the Claude
+  account. `@claude review this PR` still reviews one PR on demand. Take the
+  new `if:` line on update.
 - **Action pin refreshed.** `anthropics/claude-code-action` v1.0.261 →
   v1.0.292 in `claude.yml` and `claude-code-review.yml`. If Dependabot already
   bumped it in the target, keep whichever version is newer.

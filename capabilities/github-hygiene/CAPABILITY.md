@@ -43,6 +43,32 @@ dispatch-based releases) that an agent editing CI should follow.
   the target's CLAUDE.md states a conflicting rule, keep theirs and drop ours.
   Installing these rules doesn't re-pin existing workflows; that's a separate
   change for the user to ask for.
+- **Heavy CI gate (workflow-conventions).** The heavy-CI bullet is the one
+  rule that does change existing workflows, because a rule that only governs
+  new jobs leaves the minutes where they are. When installing it, list in the
+  plan every job it gates, then give each one
+  `if: ${{ vars.RUN_HEAVY_CI == 'true' || github.event_name == 'workflow_dispatch' }}`
+  (joined with `&&` to an `if:` the job already has) and its workflow a
+  `workflow_dispatch:` trigger if it lacks one:
+  - **Gate** jobs that build, test, run e2e, build images, run Lighthouse,
+    scan with CodeQL, audit dependencies or call Claude.
+  - **Never gate** a workflow that deploys or releases, or the test steps
+    inside one, so a release still proves itself. Nor the secret scan,
+    dependency review, docs reminder, artifact purge or `@claude` mentions,
+    which cost seconds.
+  - A workflow that checks PRs **and** publishes from the default branch
+    (builds and pushes an image, deploys a site, cuts a release) keeps its
+    publishing runs: gate only its PR runs, with
+    `if: ${{ github.event_name != 'pull_request' || vars.RUN_HEAVY_CI == 'true' }}`.
+  - A job that `needs:` a gated one is skipped with it. An aggregate gate
+    job that runs `if: always()` must treat `skipped` as passing.
+  - A required check stays satisfied: GitHub counts a skipped job as passed.
+    Name the gated job in the ruleset as before.
+  - Ask (Interview) before gating a repo where nothing can run the check
+    locally, such as Windows-only builds when the agent runs on Linux.
+  If the user wants heavy CI on, keep the gates and tell them to run
+  `gh variable set RUN_HEAVY_CI --body true`, so turning it off later is one
+  command too.
 - **ruleset.** Check these in order, cheapest first:
   - **`{{REQUIRED_CHECK}}`** (meaning: CONTRIBUTING.md § Placeholders). If
     no workflow runs on `pull_request`, skip this member, because a required
@@ -95,6 +121,10 @@ dispatch-based releases) that an agent editing CI should follow.
     with the ruleset's up-to-date requirement.
 
 ## Interview
+- **workflow-conventions, heavy CI:** "Heavy CI (tests, builds, e2e,
+  CodeQL, audits, Claude review) is off by default and runs on a manual run
+  or when `RUN_HEAVY_CI` is `true`. Keep it off?" Options: *Off, I'll run
+  the check locally* (default), or *Gate the jobs but turn it on now*.
 - **ruleset, only when the 403 above appears:** "Rulesets on a private repo
   need a paid plan (Pro or Team). Do you have it, or plan to?" Options: *Install the file
   and apply it later* (it does nothing until applied), or *Skip ruleset*

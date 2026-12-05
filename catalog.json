@@ -207,7 +207,7 @@
       "group": "GitHub",
       "kind": "github",
       "title": "GitHub repo hygiene",
-      "summary": "A safe artifact purge (7-day TTL, SHA-pinned), grouped Dependabot for actions and packages, a PR template that asks how the change was verified, CLAUDE.md rules for editing workflows (SHA pins, least-privilege tokens, dispatch-based releases), an importable default-branch ruleset (squash only, resolved threads, a required check, no force pushes or deletion), and repo settings to apply (delete head branches on merge, squash with PR title and body, auto-merge, update branch).",
+      "summary": "A safe artifact purge (7-day TTL, SHA-pinned), grouped Dependabot for actions and packages, a PR template that asks how the change was verified, CLAUDE.md rules for editing workflows (SHA pins, least-privilege tokens, dispatch-based releases, heavy CI off unless RUN_HEAVY_CI is true), an importable default-branch ruleset (squash only, resolved threads, a required check, no force pushes or deletion), and repo settings to apply (delete head branches on merge, squash with PR title and body, auto-merge, update branch).",
       "recommendWhen": "Any repo hosted on GitHub with Actions. Recommend artifact-purge wherever an older purge workflow exists, especially one with expire-in 0days. Offer ruleset only when CI has a job to require and the repo is public or the owner's plan has private-repo rulesets.",
       "members": [
         { "id": "artifact-purge", "paths": [".github/workflows/artifact-ttl-purge.yml"] },
