@@ -150,6 +150,17 @@ update come first.
 
 ### permissions-baseline
 
+- **Every recursive `rm` and every `find -delete` prompts again.** The
+  targeted asks only matched a path written straight after the flag, so
+  `rm -rf "$HOME"`, `rm -rf src/../../x`, `rm -rf $(pwd)`, `rm -rf .g*`
+  and `find . -delete` ran without a prompt, and each narrower fix leaked
+  another way. The asks are now `rm -*r*`, `rm -*R*`, `rm * -*r*`,
+  `rm * -*R*` and `find *-delete*`. `rm -rf dist` prompts again; deleting
+  single files (`rm -f a.txt`) still doesn't. On update, replace the 23
+  targeted `Bash(rm …)` and `Bash(find … -delete*)` asks with the 5
+  shipped ones and re-hash `#permissions`; keep any `rm` or `find` rules
+  the target added itself. The README's delete bullet is rewritten to
+  match.
 - **Delete asks no longer depend on where the flag sits.** The targeted
   recursive-`rm` asks from the "Fewer forced prompts" change only matched a
   flag written straight after `rm`, so `rm ~/x -rf`, `rm -vrf /` and
