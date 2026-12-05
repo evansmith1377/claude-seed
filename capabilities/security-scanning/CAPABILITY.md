@@ -20,6 +20,11 @@ lands; gitleaks catches the generic patterns in CI. They overlap on purpose.
 - `.github/security-settings.json`: the repo's `security_and_analysis` settings (secret scanning and push protection). Applied by the user with the commands in After install, which also turn on Dependabot alerts, Dependabot security updates and private vulnerability reporting. Member `security-settings`.
 
 ## Install notes
+- **Heavy CI gate.** The audits and CodeQL run only when the repository
+  variable `RUN_HEAVY_CI` is `true`, or on a manual run (see github-hygiene's
+  workflow conventions). The secret scan and dependency review are cheap and
+  always run. If the user wants heavy CI on, say to set the variable; don't
+  strip the `if:`.
 - **Audits follow the survey.** Keep `npm-audit` for a `package.json` and
   `nuget-audit` for a `*.sln`/`*.slnx`/`*.csproj`. Prune any with no matching
   stack. For a repo with neither, say that no audit is installed.

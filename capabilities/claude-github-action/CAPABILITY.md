@@ -12,6 +12,10 @@ seeded repos don't each have to harden their own copy.
 - `.github/workflows/claude-code-review.yml`: runs Anthropic's `code-review` plugin with `--comment` on each non-draft, same-repo PR when it is opened or marked ready. Runs triggered by unlisted bots are skipped. Member `auto-review`.
 
 ## Install notes
+- **Heavy CI gate.** `auto-review` runs only when the repository variable
+  `RUN_HEAVY_CI` is `true` (see github-hygiene's workflow conventions), since
+  each review bills the Claude account. `@claude` mentions always run, so
+  `@claude review this PR` reviews one PR on demand.
 - **Prerequisite: the Claude GitHub App.** Both workflows write through the
   App's token, so keep `GITHUB_TOKEN` read-only. Only if the user won't
   install the App, pass `github_token:`, add `contents`, `pull-requests` and

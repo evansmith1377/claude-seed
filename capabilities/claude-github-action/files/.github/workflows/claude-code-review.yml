@@ -30,7 +30,10 @@ permissions:
 jobs:
   review:
     # Skip forks and unlisted bots here so they don't leave a red check.
+    # Heavy CI: off unless RUN_HEAVY_CI is true. For one PR, comment
+    # `@claude review this PR` instead.
     if: >-
+      vars.RUN_HEAVY_CI == 'true' &&
       github.event.pull_request.draft == false &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       (!endsWith(github.actor, '[bot]') || vars.CLAUDE_ALLOWED_BOTS == '*' ||
