@@ -150,6 +150,53 @@ update come first.
 
 ### permissions-baseline
 
+- **Force pushes, `sed`/`awk`, `find -fprint` and cross-repo `gh pr` now
+  prompt.** Seeded repos get this on `/seed update`. A security review found
+  these ran unprompted:
+  - **Force push (both tools).** New asks `git push -f*`, `git push * -f*`,
+    `git push *--f*` (`--force`, `--force-with-lease`, `--force-if-includes`,
+    `--follow-tags`), `git push * +*` (`+refspec`), `git push *refs/tags*`,
+    and `git push -d*`/`git push * -d*` (short `--delete`, also missed).
+    Feature-branch force pushes were allowed on purpose before; they ask now,
+    because the reflog that makes local rewrites safe doesn't cover commits
+    dropped from the remote, and a bare `git push -f` on `main` names no
+    branch. Ordinary pushes (`git push -u origin fix-flaky-test`) still run.
+    A combined flag (`-uf`) still gets past, as the README says.
+  - **`sed` and `awk` are no longer allowed, and stay unlisted, not `ask`.**
+    Their program is code, and the dangerous part is a character inside it
+    (awk `| "cmd"`, `getline`, `>`; sed's `e` command, `/e` and `w` flags).
+    Asks can't catch that without catching every use, and no rule can tell a
+    read-only form from the rest, so there is no read-only form to allow.
+    `ask` would prompt in auto mode too, and ask beats allow. Unlisted, they
+    prompt in default mode and are the classifier's call in auto mode, like
+    `node -e`. The `awk *system*` ask goes, since nothing is left for it to
+    puncture.
+  - **`find` keeps its allow, with complete asks.** Its dangerous forms are
+    named primaries a rule can see: `find * -exec*`/`-ok*` become
+    `find *-exec*`/`*-ok*` (`find -exec …` with no path got through; `-execdir`
+    and `-okdir` already prompted), and `find *-fprint*` and `find *-fls*`
+    are new. Also new, same class: `rg *--pre*` and `sort *--co*`
+    (`--compress-program`), which run a program.
+  - **`docker logs` and `docker inspect` are no longer allowed** (unlisted).
+    They read any container on the machine, including another project's env
+    secrets; `--format` shapes aren't safe either (`{{json .Config.Env}}`).
+    `docker compose logs`/`ps`, scoped to this project, stay allowed.
+  - **`gh pr create`/`comment`/`edit` stay allowed, but `--repo`/`-R` asks
+    (both tools).** On this repo they are how the task ends, and `git push`
+    already reaches the same repo, so an ask would cost a prompt per task and
+    close nothing. `--repo` posts to any repository, a stranger's included.
+    In the PowerShell tool, which ignores case, `gh pr create -r <reviewer>`
+    prompts too.
+
+  On update: remove `Bash(sed:*)`, `Bash(awk:*)`, `Bash(docker logs:*)`,
+  `Bash(docker inspect:*)` and the `Bash(awk *system*)` ask; replace the two
+  `find * -exec*`/`-ok*` asks; add the 17 new asks (13 for `powershell-tool`)
+  and re-hash `#permissions`. If the target allowed `sed`, `awk` or
+  `docker logs` itself, keep its entry and say so. If a target workflow
+  relies on force-pushing feature branches, say that it now prompts. The
+  README section is rewritten to match. `scripts/git-rules.mjs` gained the
+  push and `gh --repo` cases and `SHELL_MUST_PROMPT`/`SHELL_MUST_ALLOW`, and
+  `blanket-runner.mjs` flags `awk:*` and `sed:*`.
 - **Every recursive `rm` and every `find -delete` prompts again.** The
   targeted asks only matched a path written straight after the flag, so
   `rm -rf "$HOME"`, `rm -rf src/../../x`, `rm -rf $(pwd)`, `rm -rf .g*`

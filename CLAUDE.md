@@ -92,7 +92,8 @@ red CI run:
    `<!-- seed:<id> -->` … `<!-- /seed:<id> -->`.
 8. No settings fragment `allow`s a blanket script runner in `Bash(...)` or
    `PowerShell(...)`: a runner that reaches a wildcard before naming what it
-   runs (`npm run:*`, `npx:*`, `node scripts/:*`, `pwsh -File:*`), or a
+   runs (`npm run:*`, `npx:*`, `node scripts/:*`, `pwsh -File:*`, and
+   `awk:*` or `sed:*`, whose first word is a program), or a
    wildcard command (`./scripts/*`, bare `Bash`), in any case or shim
    (`npm.cmd`). Each runs any script unprompted. The cases in
    `scripts/blanket-runner.mjs` are the spec. A variant that mirrors the
@@ -115,9 +116,11 @@ red CI run:
     missing or too old, as in CI, so the catalog checks are the gate there).
 12. permissions-baseline's git rules, in `Bash(...)` and in the
     `powershell-tool` mirror, prompt on every `MUST_PROMPT` case in
-    `scripts/git-rules.mjs` (`git log --output`, `git rebase -x`) and
-    allow every `MUST_ALLOW` case, so a new allow or a lost ask can't open
-    a gap.
+    `scripts/git-rules.mjs` (`git log --output`, `git rebase -x`,
+    `git push -f`) and allow every `MUST_ALLOW` case, so a new allow or a
+    lost ask can't open a gap. The base's Bash rules do the same for the
+    `DELETE_*` (recursive `rm`) and `SHELL_*` (`find -fprint`, `sed`,
+    `docker inspect`) cases.
 13. `CATALOG.md`'s tables and `.claude-plugin/marketplace.json` match
     `catalog.json` (regenerate with `--catalog-md`; a stale copy fails CI).
     Vendored `upstream` entries have `repo`, `path`, `commit` and `license`,
