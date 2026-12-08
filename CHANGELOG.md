@@ -311,6 +311,24 @@ update come first.
 
 ### guard-secrets
 
+- **Security fix: take this update.** Seeded repos receive it on `/seed
+  update`. Three more shapes got a here-doc body naming a secret past the
+  hook. (1) A receiver that reads stdin as paths or opens the files the body
+  names: `git hash-object --stdin-paths`, `--pathspec-from-file=-`, `patch`,
+  `git apply`, `git am`. A body is now dropped only for exact text shapes:
+  `cat`/`tee` with no options (`tee -a` is fine), `git commit`/`tag`/`notes`
+  with `-F -` or `--file=-`, and `gh pr`/`issue`/`release` with `--body-file -`,
+  `-F -` or `--notes-file -`, `gh api --input -`, `gh gist create -`. (2) A
+  pipeline continued after the terminator (`cat <<EOF |` … `EOF` then `sh`
+  on the next line), or a `|` past the first 500 characters of the `<<EOF`
+  line. The whole line is read now, and one ending in `|`, `|&` or `&&` keeps
+  its body. (3) A separator that only looks like one, faking a `cat`
+  receiver: inside quotes (`bash 'x; cat' <<EOF`), inside `${ }`, after a `#`
+  comment, or a subshell bracket (`(bash; cat ) <<EOF`). Those keep the body.
+  `patch <<EOF` and a here-doc after a quoted `;`, `|` or `&` (`gh pr create
+  --title "a; b" --body-file -`) may now prompt where they didn't. The README
+  note is reworded to match. Merge the new hook body around a repo's own
+  `deny=( )`/`allow=( )` lists.
 - **Security fix: take this update.** Two more shapes read a secret
   unblocked: a read-write redirect (`cat <> .env`, `cat 0<>.env`), which the
   hook took for a write, and `echo`/`printf` text piped to a program
