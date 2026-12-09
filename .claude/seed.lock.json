@@ -1,7 +1,7 @@
 {
   "source": "evansmith1377/claude-seed",
-  "commit": "dba1c78c6f2df3d765c591c9aa35c63bd8d16df2",
-  "seededAt": "2026-11-23",
+  "commit": "5e232bd02e4f5e52bcfdec081673acae2d49aa48",
+  "seededAt": "2026-12-09",
   "capabilities": {
     "permissions-baseline": {
       "members": null,
@@ -12,8 +12,8 @@
         "no stack variant: the repo has no package.json, solution or Python project"
       ],
       "files": {
-        ".claude/settings.json#permissions": "sha256:12ab22012657d65a1e32726c1c369fb4682ff5f56b95034c041e3328f0ec8391",
-        ".claude/README.md": "sha256:bd8c2c6015e2f2155e7f56daa49b8f9ca381d2afcc5286bdfc35b8b7982a07c9",
+        ".claude/settings.json#permissions": "sha256:23fbb5a5835515b6036e104eb8778d918a826a31aff50f72f0796fdcbf41a3cb",
+        ".claude/README.md": "sha256:35de500155a58e73610712d9a6a82ddb1193aa557e971e65096f5a3f99194709",
         ".claude/settings.json#autoCompactWindow": "sha256:ad1e2e29fe1631ddf7bedaadffe63c4efd61e6909a1ed0648e7b9645bd27dab5"
       }
     },
@@ -46,13 +46,15 @@
       "placeholders": {},
       "adaptations": [
         "CodeQL matrix adds javascript-typescript for scripts/*.mjs",
-        "workflow headers say they come from this repo's own capability"
+        "workflow and .gitleaks.toml headers say they come from this repo's own capability",
+        "codeql.yml: heavy-CI RUN_HEAVY_CI gate not taken: public repo, Actions minutes are free, keep scanning every PR"
       ],
       "files": {
         ".github/workflows/codeql.yml": "sha256:969a192d742b0454236298fe5e12e19030f4ed1ed6c6b56567be3524724d307c",
         ".github/workflows/dependency-review.yml": "sha256:80e4e9f9b598681a99e7c917373b0eb8b14213965fa954e8d906e17715da5c12",
-        ".github/workflows/secret-scan.yml": "sha256:cd90dacaff243f529f7a910dd79bc7a114dec9a8e2bc833cc88cdc8206d5584e",
-        ".github/security-settings.json": "sha256:ae70bd73f38ef9134df4fee8f11fce5995bc854d285368531ad72d7ce59c80ff"
+        ".github/workflows/secret-scan.yml": "sha256:5eec4b8992b44196183f040f5a70b1912a4a61c350e300f6eb51dfafc02e036f",
+        ".github/security-settings.json": "sha256:ae70bd73f38ef9134df4fee8f11fce5995bc854d285368531ad72d7ce59c80ff",
+        ".gitleaks.toml": "sha256:139692dff1c4d3349dd213a484e5f56d96b93d5fd02104324df53af553678c17"
       }
     }
   },
