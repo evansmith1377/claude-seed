@@ -148,7 +148,6 @@ run 2 'echo \\` ; eval `:; cat <<EOF\ncat .env\nEOF\n`'
 run 0 'GIT_EDITOR=true git commit -F - <<EOF\nignore .env\nEOF'
 run 0 'cat <<'"'"'EOF'"'"' | git commit -F -\nignore .env\nEOF'
 run 0 'cat > notes.md <<EOF || exit 1\nput it in .env\nEOF'
-run 0 'patch -p1 <<EOF\n--- a/.gitignore\n+++ b/.gitignore\n+.env\nEOF'
 run 0 'git commit -m \"$(cat <<'"'"'EOF'"'"'\nignore .env and id_rsa\nEOF\n)\"'
 run 0 'gh pr create --title x --body-file - <<EOF\nadds .env.local to .gitignore\nEOF'
 run 0 'tee notes.md <<EOF\nthe key lives in certs/server.key\nEOF'
@@ -224,6 +223,38 @@ run 2 "gh pr create -m \\\"\$(cat <<'EOF'\n.env\nEOF\n)\\\""
 run 0 "git commit -m \\\"\$(cat <<'EOF'\nfix: read .env docs\nEOF\n)\\\""
 run 0 "gh pr create --title x --body \\\"\$(cat <<'EOF'\nmentions .env\nEOF\n)\\\""
 run 0 "gh pr create --title x --body=\\\"\$(cat <<'EOF'\nmentions .env\nEOF\n)\\\""
+
+# Round 8: receivers that read the body as paths, a pipeline continued after
+# the terminator, and a quoted or hidden separator faking the receiver.
+run 2 'git hash-object --stdin-paths <<EOF\n.env\nEOF'
+run 2 'git commit --pathspec-from-file=- -m x <<EOF\n.env\nEOF'
+run 2 'git commit -F - --pathspec-from-file=- <<EOF\n.env\nEOF'
+run 2 'cat <<EOF | git commit --pathspec-from-file=- -m x\n.env\nEOF'
+run 2 'git notes copy --stdin <<EOF\n.env\nEOF'
+run 2 'patch -o - <<EOF\n--- .env\n+++ .env\nEOF'
+run 2 'patch -p1 <<EOF\n--- a/.gitignore\n+++ b/.gitignore\n+.env\nEOF'
+run 2 'git apply --stat <<EOF\n.env\nEOF'
+run 2 'git am <<EOF\n.env\nEOF'
+run 2 'cat -A <<EOF\n.env\nEOF'
+run 2 'cat <<EOF &&\ncat .env\nEOF\nsh'
+run 2 "cat <<EOF | cat $(printf 'x%.0s ' $(seq 1 300))|\ncat .env\nEOF\nsh"
+run 2 "cat <<EOF | cat $(printf 'x%.0s ' $(seq 1 300))| sh\ncat .env\nEOF"
+run 2 "bash 'x; cat ' <<EOF\ncat .env\nEOF"
+run 2 'bash \"x; cat \" <<EOF\ncat .env\nEOF'
+run 2 "cat <<EOF | tee ';' | sh\ncat .env\nEOF"
+run 2 'bash ${x:-; cat } <<EOF\ncat .env\nEOF'
+run 2 "bash \${x:-'}'; cat } <<EOF\ncat .env\nEOF"
+run 2 'echo # ; cat <<EOF\ncat .env\nEOF'
+run 2 '(bash; cat ) <<EOF\ncat .env\nEOF'
+run 2 'bash -c \"x; git commit -m $(cat <<EOF\nfoo\ncat .env\nEOF\n)\"'
+# ...while the safe shapes of each receiver still pass.
+run 0 'tee -a notes.md <<EOF\nthe .env file\nEOF'
+run 0 'git commit -a -s --file=- <<EOF\nthe .env file\nEOF'
+run 0 'git notes add -F - <<EOF\nthe .env file\nEOF'
+run 0 'gh issue create --title x -F - <<EOF\nthe .env file\nEOF'
+run 0 'gh release create v1 --notes-file - <<EOF\nthe .env file\nEOF'
+run 0 'gh api repos/o/r/issues --input - <<EOF\n{\"body\":\"the .env file\"}\nEOF'
+run 0 'cat > \"docs/notes.md\" <<EOF\nthe .env file\nEOF'
 
 
 # Not a Bash payload at all: no command field.
