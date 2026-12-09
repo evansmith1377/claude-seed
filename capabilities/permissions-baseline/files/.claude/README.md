@@ -81,7 +81,13 @@ closing the channel.
   never *allowed*. Where a general command is allowed, its escape hatch is an
   `ask`: `find -exec`/`-execdir`/`-ok` and `-fprint`/`-fls` (which write
   where they like), `rg --pre` and `sort --compress-program` (each runs a
-  program), or every ask above becomes a suggestion. So is `git rebase --exec`/`-x`, and `--output` on any git command, which
+  program), or every ask above becomes a suggestion. Writing into `.git`
+  is running a program too: a file in `.git/hooks` runs on the next allowed
+  `git commit`, and `.git/config` can name programs (`core.hooksPath`,
+  `core.fsmonitor`). So `cp`, `mv`, `ln`, `tee` and `sort -o` ask when
+  `.git` is in the command, and the Edit and Write tools ask under any
+  `.git` (`Edit(/**/.git/**)`), which `acceptEdits` would otherwise let
+  through. So is `git rebase --exec`/`-x`, and `--output` on any git command, which
   writes where it likes (a hook script included). `git fetch --upload-pack`
   runs a command. Git accepts any unambiguous prefix of a long option, so the
   rules match the shortest one (`--upl`, `--ex`, `--rece`). `git push
@@ -104,7 +110,9 @@ closing the channel.
 
 Rules match text, so they are a guard against mistakes, not against a
 determined attacker. A combined flag (`git rebase -ix`, `git push -uf`), a
-tag pushed by its short name (`git push origin v1.0`), or a quote
+tag pushed by its short name (`git push origin v1.0`), a glob or variable
+that spells `.git` (`cp x .gi?/hooks/pre-commit`), a shell redirect
+(`echo … > .git/hooks/pre-commit`), or a quote
 inside an option in Bash (`--ex''ec`) gets past an ask. The PowerShell tool
 parses the command first, and `--%`, splatting (`git @args`) or a `$env:`
 assignment make it prompt. Sandboxed Bash or a PreToolUse hook is the way to

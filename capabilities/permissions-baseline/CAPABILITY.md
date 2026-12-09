@@ -113,7 +113,7 @@ general-purpose interpreter (`sed` and `awk` included) always asks. Secrets are 
   exact command, path included, never the general form.
 
 ## Interview
-None usually. Show the delta in the plan, counted from the merged result (for example "adds 111 allow, 52 ask, 11 deny, and sets defaultMode and autoCompactWindow" for base plus node).
+None usually. Show the delta in the plan, counted from the merged result (for example "adds 111 allow, 65 ask, 11 deny, and sets defaultMode and autoCompactWindow" for base plus node).
 
 ## After install
 Permissions apply to the next session. Personal overrides go in

@@ -89,7 +89,8 @@ export const DELETE_MUST_PROMPT = [
 export const DELETE_MUST_ALLOW = ['rm -f a.txt', 'rm notes.md', 'rm -f dist/app.js', 'rm a.txt b.txt'];
 
 // The base's other general commands (Bash only): the forms that run a program or write
-// where they like must prompt, and everyday reads must not. sed and awk aren't allowed
+// where they like must prompt, and everyday reads must not. Writing into .git is running
+// a program: a hook runs on the next allowed `git commit`, whatever writes it. sed and awk aren't allowed
 // at all, because their program text is code (awk `print | "sh"`, sed `e`) and no rule
 // can tell a read-only program from one that runs a command. docker logs/inspect reach
 // every container on the machine, env secrets included; compose logs stay in the project.
@@ -100,8 +101,18 @@ export const SHELL_MUST_PROMPT = [
   'awk -f prog.awk x', "sed -n '1e id' x", "sed 's/x/id/e' y", "sed -n 'w out' x", 'sed -i s/a/b/ x', 'sed -f s.sed x',
   'rg --pre ./x foo', 'rg --pre=./x foo', 'sort --compress-program=sh x', 'sort --co=sh x',
   'docker inspect web', "docker inspect --format '{{json .Config.Env}}' web", 'docker logs web',
+  'tee .git/hooks/pre-commit', 'tee -a .git/config', 'cp evil.sh .git/hooks/pre-commit', 'cp x ./.git/config',
+  'mv .git/hooks/pre-commit.sample .git/hooks/pre-commit', 'mv x.sh "$PWD/.git/hooks/post-checkout"',
+  'ln -s ../../x.sh .git/hooks/pre-push', 'cp -r hooks .git', 'cp -t .git hooks', 'mv gitdir.txt .git',
+  'sort -o .git/hooks/pre-commit x',
 ];
 export const SHELL_MUST_ALLOW = [
   'find . -name "*.ts"', 'find src -type f -newer package.json', 'find . -maxdepth 2 -print',
   'rg -n foo src', 'rg --files', 'sort -u a.txt', 'docker ps', 'docker compose logs web', 'docker compose ps',
+  'cp .gitignore .gitignore.bak', 'cp .github/workflows/ci.yml ci.yml', 'mv .gitattributes x', 'mv src/a.ts src/b.ts',
+  'tee build.log', 'ln -s ../shared lib', 'cp -r src dist', 'sort -o out.txt in.txt',
 ];
+// A file under .git/hooks runs on the next allowed `git commit`, and .git/config can name
+// programs (core.hooksPath, core.fsmonitor), so the Edit/Write tools must ask there too:
+// acceptEdits would otherwise write one without a prompt.
+export const EDIT_MUST_ASK = ['Edit(/**/.git/**)', 'Edit(/**/.git)'];

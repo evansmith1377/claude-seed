@@ -15,7 +15,7 @@ import { promisify } from 'node:util';
 import { join, relative, sep, basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { blanketRunner, MUST_FLAG, MUST_PASS } from './blanket-runner.mjs';
-import { decide, MUST_PROMPT, MUST_ALLOW, DELETE_MUST_PROMPT, DELETE_MUST_ALLOW, SHELL_MUST_PROMPT, SHELL_MUST_ALLOW } from './git-rules.mjs';
+import { decide, MUST_PROMPT, MUST_ALLOW, DELETE_MUST_PROMPT, DELETE_MUST_ALLOW, SHELL_MUST_PROMPT, SHELL_MUST_ALLOW, EDIT_MUST_ASK } from './git-rules.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const capsDir = join(root, 'capabilities');
@@ -245,6 +245,7 @@ for (const cap of catalog.capabilities) {
         deleteChecked = true;
         for (const c of [...DELETE_MUST_PROMPT, ...SHELL_MUST_PROMPT]) if (decide(json.permissions, 'Bash', c) === 'allow') fail(`${where}/${r}`, `Bash allows "${c}" without a prompt`);
         for (const c of [...DELETE_MUST_ALLOW, ...SHELL_MUST_ALLOW]) if (decide(json.permissions, 'Bash', c) !== 'allow') fail(`${where}/${r}`, `Bash no longer allows "${c}"`);
+        for (const rule of EDIT_MUST_ASK) if (!json.permissions.ask?.includes(rule)) fail(`${where}/${r}`, `ask must include "${rule}"`);
       }
     }
     // Shipped workflows run in repos that never reviewed them: pin every action to a

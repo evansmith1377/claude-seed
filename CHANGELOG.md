@@ -150,6 +150,21 @@ update come first.
 
 ### permissions-baseline
 
+- **Writes into `.git` prompt.** Seeded repos get this on `/seed update`.
+  `cp`, `mv`, `ln` and `tee` are allowed, so `cp x.sh .git/hooks/pre-commit`
+  ran unprompted, and the next allowed `git commit` ran it: arbitrary code
+  through allowed commands. `.git/config` can name programs too
+  (`core.hooksPath`, `core.fsmonitor`). New Bash asks: `cp`, `mv` and `ln`
+  each with `*.git/*`, `*.git` and `*.git *` (copying into `.git` itself,
+  `cp -t .git`), plus `tee *.git/*` and `sort *.git/*` (`sort -o`). New
+  `Edit(/**/.git/**)` and `Edit(/**/.git)` asks cover the Edit and Write
+  tools, which `acceptEdits` otherwise lets write a hook directly. These
+  are tool-independent, so they bind on Windows as well. Reading `.git` with
+  `cp`/`mv` (`cp -r .git backup`) prompts as a side effect; `.gitignore`,
+  `.gitattributes` and `.github/` don't. A glob that spells `.git`
+  (`.gi?`) or a shell redirect still gets past, as the README says. On
+  update, add the 13 asks and re-hash `#permissions`.
+  `scripts/git-rules.mjs` gained the cases and `EDIT_MUST_ASK`.
 - **Force pushes, `sed`/`awk`, `find -fprint` and cross-repo `gh pr` now
   prompt.** Seeded repos get this on `/seed update`. A security review found
   these ran unprompted:
