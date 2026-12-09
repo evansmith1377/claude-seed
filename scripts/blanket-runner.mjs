@@ -11,6 +11,8 @@ const DIRECT = new Set([
   'pwsh', 'powershell', 'cmd', 'make', 'just', 'task', 'rake', 'gradle', 'gradlew',
   'php', 'java', 'source', 'wsl', 'npx', 'pnpx', 'bunx', 'uvx', 'corepack', 'cross-env',
   'env', 'sudo', 'xargs', 'nohup', 'timeout', 'start', 'start-job',
+  // Their first positional word is a program: awk can pipe to a shell, sed's `e` runs one.
+  'awk', 'gawk', 'mawk', 'nawk', 'sed', 'gsed',
 ]);
 // Wrappers whose first positional words are arguments, not the command (`timeout 60 cmd`).
 const LEADING_ARGS = { timeout: 1 };
@@ -103,6 +105,7 @@ export const MUST_FLAG = [
   'iex:*', 'Invoke-Command:*', 'icm:*', 'Start-Process:*', 'Start-Job:*',
   'env -i npm run:*', 'xargs -0 npm run:*', 'py -3:*', 'bash +x:*', './scripts/:*', '"npm" run:*', '& "npx":*',
   'source:*', 'wsl:*', 'cross-env:*', 'nohup:*', 'timeout 60:*', 'timeout 60 npm run:*', 'python3.12:*', 'php:*', 'java -jar:*',
+  'awk:*', 'gawk *', 'awk -F, *', 'awk -f:*', 'sed:*', 'sed -n:*', 'sed -E *', 'gsed -i:*',
 ];
 export const MUST_PASS = [
   'git:*', 'git diff:*', 'ls ./src/*', 'cat:*', 'shellcheck:*',
@@ -113,4 +116,5 @@ export const MUST_PASS = [
   'python -m pytest:*', 'node --version', 'node --test:*', 'pwsh --version',
   'pwsh -NoProfile -File ./build/Test.ps1:*', './build/Test.ps1:*', 'bash scripts/check.sh',
   'Invoke-Pester', 'Invoke-Pester -CI', 'Invoke-Pester -Path ./tests -CI', 'Invoke-ScriptAnalyzer -Path . -Recurse',
+  "awk '{print $1}' data.txt", "sed -n '1,20p' README.md",
 ];

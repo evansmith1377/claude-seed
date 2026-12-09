@@ -5,9 +5,9 @@ A deliberate `settings.json` permission list for mostly autonomous work.
 Edits are accepted, and a whole task runs without prompts up to an open pull
 request: inspect, build, test, move and delete files, all local git including
 history rewrites, push a feature branch, `gh pr create`. Anything that touches
-the default branch, tags or releases, reaches the network beyond the repo's
-remotes, bulk-deletes untracked files, adds a dependency, or runs a
-general-purpose interpreter always asks. Secrets are denied. The reasoning ships with it, in
+the default branch, tags or releases, force-pushes, reaches the network beyond
+the repo's remotes, bulk-deletes untracked files, adds a dependency, or runs a
+general-purpose interpreter (`sed` and `awk` included) always asks. Secrets are denied. The reasoning ships with it, in
 `.claude/README.md`, because JSON can't hold comments.
 
 ## What gets installed
@@ -113,7 +113,7 @@ general-purpose interpreter always asks. Secrets are denied. The reasoning ships
   exact command, path included, never the general form.
 
 ## Interview
-None usually. Show the delta in the plan, counted from the merged result (for example "adds 115 allow, 53 ask, 11 deny, and sets defaultMode and autoCompactWindow" for base plus node).
+None usually. Show the delta in the plan, counted from the merged result (for example "adds 111 allow, 65 ask, 11 deny, and sets defaultMode and autoCompactWindow" for base plus node).
 
 ## After install
 Permissions apply to the next session. Personal overrides go in
