@@ -132,6 +132,12 @@ update come first.
 
 ### prompts-workflow
 
+- **triage's reproduce step names CLAUDE.md's run commands** beside
+  `TEST_COMMAND`, so a bug the suite can't reach is reproduced through the
+  app instead of by guesswork. Take it as an ordinary update; re-apply any
+  recorded triage adaptation. A repo that rewrote this line by hand (one
+  seeded with no test suite, say) gets the diff to merge: keep its
+  repo-specific steps and add the CLAUDE.md pointer.
 - **New members `catchup`, `reflect` and `correct`.** Offer them on update as
   new members (none replaces an existing file). `correct` uses
   `CHECK_COMMAND`: fill it from the lock's existing value.
