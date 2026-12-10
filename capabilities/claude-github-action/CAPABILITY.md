@@ -38,6 +38,10 @@ seeded repos don't each have to harden their own copy.
   `github.event.label.name == 'claude-review' &&` to the job's `if:`, keeping
   the other guards. Tell the user to create the label
   (`gh label create claude-review` asks first).
+- **Full-history checkout.** `claude.yml` checks out with `fetch-depth: 0` so
+  `@claude` can diff a PR against its base. On a very large repo, if the
+  clone time matters, offer adding `filter: blob:none` beside it (history
+  stays, file contents download on demand); don't lower the depth instead.
 - **Pins.** Nothing here bumps the action's SHA. Offer github-hygiene's
   `dependabot` member if the repo has no Dependabot or Renovate.
 - **Public repos.** `@claude` reads the whole thread, including comments from
