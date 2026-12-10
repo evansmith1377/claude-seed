@@ -24,7 +24,10 @@ The ideas behind `catchup`, `reflect` and `correct` come from pstack (cursor/plu
 - `{{CHECK_COMMAND}}`: see SEEDING.md § Placeholders. If there's no CI and no
   checks, don't install `ship-check`, and tell the user why. `correct` still
   works without one: drop its sentence about wiring the check in.
-- `{{TEST_COMMAND}}`: the test suite alone.
+- `{{TEST_COMMAND}}`: the test suite alone. With no suite yet, rewrite
+  triage's sentence to drop it, keeping the pointer to CLAUDE.md's run
+  commands ("There is no test suite yet: reproduce through the app with the
+  run commands in CLAUDE.md"), and record that under `adaptations`.
 - If the target already keeps plans, ADRs, or notes in other folders, edit the
   paths in those skills to match.
 - If the target already has a command with the same name in `.claude/skills/`
