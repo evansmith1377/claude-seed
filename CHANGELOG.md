@@ -572,6 +572,14 @@ update come first.
 
 ### claude-github-action
 
+- **`claude.yml` checks out full history (`fetch-depth: 0`).** With the
+  default one-commit checkout, `@claude` on a PR couldn't run
+  `git diff origin/<base>...HEAD` ("no merge base") once the base branch had
+  moved, and fell back to the PR description. Take the new `with:` block on
+  update; if the target already sets a `fetch-depth`, replace it with `0`
+  unless the user chose it deliberately (a bounded depth breaks the diff
+  again on older PRs). `claude-code-review.yml` is unchanged: the review
+  plugin reads the diff with `gh pr diff`, not local git.
 - **`claude-code-review.yml` runs only when `RUN_HEAVY_CI` is `true`**
   (github-hygiene's heavy-CI rule), since each review bills the Claude
   account. `@claude review this PR` still reviews one PR on demand. Take the
