@@ -379,11 +379,11 @@ update come first.
 
 ### guard-secrets
 
-- The secrets guard reads more here-doc shapes correctly: a comment inside an
+- **Security fix: take this update.** The secrets guard reads more here-doc
+  shapes correctly: a comment inside an
   open substitution, a group or compound command piped on, and several
   here-docs on one line now keep the body for scanning. A few harmless commands
   of those shapes may now be blocked.
-
 - **Security fix: take this update.** Seeded repos receive it on `/seed
   update`. Three more shapes got a here-doc body naming a secret past the
   hook. (1) A receiver that reads stdin as paths or opens the files the body
