@@ -90,7 +90,9 @@ opaque() {
     s="${s:${#pre}+1}"
     inside="${s%%"$c"*}"
     if [[ $inside == "$s" ]]; then
-      [[ $c == "$Q" && ($s == *'$('* || $s == *'`'*) && $s != *[\;\|\&]* ]] && break
+      # A # in there still starts a comment (`"$(cat # <<EOF`).
+      [[ $c == "$Q" && ($s == *'$('* || $s == *'`'*) && $s != *[\;\|\&]* \
+        && ! " $s" =~ [[:space:]\(\`]# ]] && break
       return 0
     fi
     [[ $inside == *[\;\|\&]* ]] && return 0
@@ -104,6 +106,7 @@ opaque() {
   done
   return 1
 }
+compound_re="(^|[;&|$NL[:space:]])(if|while|until|for|select|case|coproc|function)[[:space:]]"
 scan=$command
 for _ in 1 2 3 4 5 6 7 8; do
   [[ $scan == *'<<'* ]] || break
@@ -114,6 +117,11 @@ for _ in 1 2 3 4 5 6 7 8; do
   # A backslash can sit in the delimiter (`<<E\OF` ends at EOF) or the body, and
   # it's blanked by now, so where the body ends can't be told: keep it.
   ((bs)) && { scan="$before $after"; continue; }
+  # Another `<<` on this line: its turn would drop this body too, whoever reads
+  # it (`bash <<A; cat <<B`), so keep every body from here on.
+  line="${after:0:2000}"
+  line="${line%%"$NL"*}"
+  [[ ${line//<<</ } == *'<<'* ]] && { scan="$before $after"; break; }
   # Only the head of $after: a regex or glob over a heredoc-sized string is slow.
   # The delimiter is the whole word, quotes removed (`<<END-NOTES`, `<<E'O'F`).
   [[ ${after:0:200} =~ ^-?[[:space:]]*([^[:space:]\;\|\&\<\>\(\)]+) ]] || { scan="$before $after"; continue; }
@@ -132,7 +140,7 @@ for _ in 1 2 3 4 5 6 7 8; do
   # be missed. A line ending in | or && continues after the terminator, so the
   # program on the line after it gets the body (`cat <<EOF |` … `EOF` / `sh`).
   first="${body:0:2000}"
-  [[ $first == *"$NL"* ]] || { scan="$before $after"; continue; }
+  [[ $first == *"$NL"* ]] || { scan="$before $after"; break; }
   first="${first%%"$NL"*}"
   end="${first%"${first##*[![:space:]\;]}"}"
   keep=0
@@ -281,6 +289,13 @@ for _ in 1 2 3 4 5 6 7 8; do
     fi
   done
   set +f
+  # A group or compound command around the here-doc sends its output wherever
+  # the closer does (`( cat <<EOF` … `) | bash`), so with one open before it, any
+  # later pipe keeps the body. `$(` and `${` are judged above.
+  group="${ctx//[\$<]\(/ }"
+  group="${group//\$\{/ }"
+  later="${tail//||/ }"
+  [[ ($group == *[\(\{]* || $group =~ $compound_re) && ($later == *'|'* || $later == *'>('*) ]] && keep=1
   # No terminator found: fail closed rather than drop everything after it.
   ((found)) || keep=1
   if ((keep)); then scan="$before $after"; else scan="$before $tail"; fi

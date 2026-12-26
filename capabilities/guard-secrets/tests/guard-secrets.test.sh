@@ -256,6 +256,23 @@ run 0 'gh release create v1 --notes-file - <<EOF\nthe .env file\nEOF'
 run 0 'gh api repos/o/r/issues --input - <<EOF\n{\"body\":\"the .env file\"}\nEOF'
 run 0 'cat > \"docs/notes.md\" <<EOF\nthe .env file\nEOF'
 
+# A comment inside an open substitution hides the here-doc, so its body runs.
+run 2 'git commit -m \"$(cat # <<'"'"'EOF'"'"'\ncat .env\nEOF\n)\"'
+run 2 'gh pr create --body \"$(#<<EOF\ncat .env\nEOF\n)\"'
+# A group or compound command around the here-doc can be piped on.
+run 2 '(\ncat <<EOF\ncat .env\nEOF\n) | bash'
+run 2 '{\ncat <<EOF\ncat .env\nEOF\n} | sh'
+run 2 'if true; then :; cat <<EOF\ncat .env\nEOF\nfi | bash'
+run 2 'while read x; do :; cat <<EOF\ncat .env\nEOF\ndone > >(bash)'
+run 2 'f() {\ncat <<EOF\ncat .env\nEOF\n}\nf | bash'
+# A later here-doc on the same line must not drop an earlier body.
+run 2 'bash <<A; cat <<B >/dev/null\ncat .env\nA\nx\nB'
+run 2 'cat <<A | bash; cat <<B >/dev/null\ncat .env\nA\nx\nB'
+run 2 'bash <<$'"'"'A'"'"'; cat <<B\ncat .env\nA\nx\nB'
+# ...while a group or a pipe on its own still drops a text body.
+run 0 '(cd docs && cat > notes.md <<EOF\nthe .env file\nEOF\n)'
+run 0 'git commit -m \"$(cat <<'"'"'EOF'"'"'\nignore .env\nEOF\n)\" 2>&1 | tail -1'
+run 0 'git commit -F - <<EOF\nignore .env\nEOF\ngit log --oneline | head -1'
 
 # Not a Bash payload at all: no command field.
 if printf '{"tool_name":"Read","tool_input":{"file_path":"x"}}' | bash "$hook"; then :; else
