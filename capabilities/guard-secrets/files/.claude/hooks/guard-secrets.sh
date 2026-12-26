@@ -84,7 +84,7 @@ opaque() {
   local s=" $1" pre c inside
   while :; do
     pre="${s%%[\'$Q]*}"
-    [[ $pre =~ [[:space:]\;\|\&\(]# ]] && return 0
+    [[ $pre =~ [[:space:]\;\|\&\(\`]# ]] && return 0
     [[ $pre == "$s" ]] && break
     c="${s:${#pre}:1}"
     s="${s:${#pre}+1}"
@@ -96,6 +96,7 @@ opaque() {
       return 0
     fi
     [[ $inside == *[\;\|\&]* ]] && return 0
+    [[ ($inside == *'$('* || $inside == *'`'*) && $inside =~ [[:space:]\(\`]# ]] && return 0
     s="${s:${#inside}+1}"
   done
   s=$1
@@ -116,15 +117,10 @@ for _ in 1 2 3 4 5 6 7 8; do
   [[ $after == '<'* ]] && { scan="$before ${after#<}"; continue; }
   # A backslash can sit in the delimiter (`<<E\OF` ends at EOF) or the body, and
   # it's blanked by now, so where the body ends can't be told: keep it.
-  ((bs)) && { scan="$before $after"; continue; }
-  # Another `<<` on this line: its turn would drop this body too, whoever reads
-  # it (`bash <<A; cat <<B`), so keep every body from here on.
-  line="${after:0:2000}"
-  line="${line%%"$NL"*}"
-  [[ ${line//<<</ } == *'<<'* ]] && { scan="$before $after"; break; }
+  ((bs)) && { scan="$before $after"; break; }
   # Only the head of $after: a regex or glob over a heredoc-sized string is slow.
   # The delimiter is the whole word, quotes removed (`<<END-NOTES`, `<<E'O'F`).
-  [[ ${after:0:200} =~ ^-?[[:space:]]*([^[:space:]\;\|\&\<\>\(\)]+) ]] || { scan="$before $after"; continue; }
+  [[ ${after:0:200} =~ ^-?[[:space:]]*([^[:space:]\;\|\&\<\>\(\)]+) ]] || { scan="$before $after"; break; }
   body="${after:${#BASH_REMATCH[0]}}" # before the next =~, which resets BASH_REMATCH
   delim="${BASH_REMATCH[1]}"
   quoted=0
@@ -132,10 +128,10 @@ for _ in 1 2 3 4 5 6 7 8; do
   delim="${delim//[\'$Q]/}"
   # Anything else ($'EOF', E\OF) quote-removes in ways this can't follow, and a
   # misread delimiter would drop the commands after the body: keep it instead.
-  [[ $delim =~ ^[A-Za-z0-9_.-]+$ ]] || { scan="$before $after"; continue; }
+  [[ $delim =~ ^[A-Za-z0-9_.-]+$ ]] || { scan="$before $after"; break; }
   # Past this length the checks below get slow, and real commit or PR commands
   # are far shorter, so keep the body rather than spend the hook's time budget.
-  ((${#before} > 2000)) && { scan="$before $after"; continue; }
+  ((${#before} > 2000)) && { scan="$before $after"; break; }
   # The rest of the `<<EOF` line, all of it: a pipe past a cut-off point would
   # be missed. A line ending in | or && continues after the terminator, so the
   # program on the line after it gets the body (`cat <<EOF |` … `EOF` / `sh`).
@@ -252,9 +248,10 @@ for _ in 1 2 3 4 5 6 7 8; do
       *) keep=1 ;;
     esac
   done
+  # Stop at the first kept body: its own `<<` text could drop what follows it.
   if ((keep)); then
     scan="$before $after"
-    continue
+    break
   fi
   # Keep what follows the terminator line (the delimiter as a whole word). Word
   # splitting finds it in one pass; ${body#*" $delim "} is quadratic on long input.
@@ -291,11 +288,12 @@ for _ in 1 2 3 4 5 6 7 8; do
   set +f
   # A group or compound command around the here-doc sends its output wherever
   # the closer does (`( cat <<EOF` … `) | bash`), so with one open before it, any
-  # later pipe keeps the body. `$(` and `${` are judged above.
+  # later pipe or substitution keeps the body. `$(` and `${` are judged above.
   group="${ctx//[\$<]\(/ }"
   group="${group//\$\{/ }"
   later="${tail//||/ }"
-  [[ ($group == *[\(\{]* || $group =~ $compound_re) && ($later == *'|'* || $later == *'>('*) ]] && keep=1
+  [[ ($group == *[\(\{]* || $group =~ $compound_re) && ($later == *'|'* || $later == *'>('* \
+    || $later == *'<('* || $later == *'$('* || $later == *'`'*) ]] && keep=1
   # No terminator found: fail closed rather than drop everything after it.
   ((found)) || keep=1
   if ((keep)); then scan="$before $after"; else scan="$before $tail"; fi

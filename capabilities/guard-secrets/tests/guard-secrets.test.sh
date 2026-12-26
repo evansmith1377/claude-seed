@@ -259,6 +259,8 @@ run 0 'cat > \"docs/notes.md\" <<EOF\nthe .env file\nEOF'
 # A comment inside an open substitution hides the here-doc, so its body runs.
 run 2 'git commit -m \"$(cat # <<'"'"'EOF'"'"'\ncat .env\nEOF\n)\"'
 run 2 'gh pr create --body \"$(#<<EOF\ncat .env\nEOF\n)\"'
+run 2 'git commit -m \"`# `\" -m \"$(cat <<'"'"'EOF'"'"'\ncat .env\nEOF\n)\"'
+run 2 'git tag `#` -m \"$(cat <<'"'"'EOF'"'"'\ncat .env\nEOF\n)\"'
 # A group or compound command around the here-doc can be piped on.
 run 2 '(\ncat <<EOF\ncat .env\nEOF\n) | bash'
 run 2 '{\ncat <<EOF\ncat .env\nEOF\n} | sh'
@@ -269,6 +271,12 @@ run 2 'f() {\ncat <<EOF\ncat .env\nEOF\n}\nf | bash'
 run 2 'bash <<A; cat <<B >/dev/null\ncat .env\nA\nx\nB'
 run 2 'cat <<A | bash; cat <<B >/dev/null\ncat .env\nA\nx\nB'
 run 2 'bash <<$'"'"'A'"'"'; cat <<B\ncat .env\nA\nx\nB'
+# ...or be read back through a substitution.
+run 2 'f() {\ncat <<EOF\ncat .env\nEOF\n}\nbash <(f)'
+run 2 'f() {\ncat <<EOF\ncat .env\nEOF\n}\neval \"$(f)\"'
+run 2 'f() {\ncat <<EOF\ncat .env\nEOF\n}\neval \"`f`\"'
+# A kept body's own text must not let a later step drop what follows it.
+run 2 'bash <<A\ncat <<B\nA\ncat .env\nB'
 # ...while a group or a pipe on its own still drops a text body.
 run 0 '(cd docs && cat > notes.md <<EOF\nthe .env file\nEOF\n)'
 run 0 'git commit -m \"$(cat <<'"'"'EOF'"'"'\nignore .env\nEOF\n)\" 2>&1 | tail -1'
