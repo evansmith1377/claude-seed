@@ -107,7 +107,7 @@ opaque() {
   done
   return 1
 }
-compound_re="(^|[;&|$NL[:space:]])(if|while|until|for|select|case|coproc|function)[[:space:]]"
+compound_re="(^|[;&|${NL}[:space:]])(if|while|until|for|select|case|coproc|function)[[:space:]]"
 scan=$command
 for _ in 1 2 3 4 5 6 7 8; do
   [[ $scan == *'<<'* ]] || break
