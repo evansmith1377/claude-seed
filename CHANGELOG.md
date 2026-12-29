@@ -379,6 +379,8 @@ update come first.
 
 ### guard-secrets
 
+- `compound_re` in the hook writes `${NL}` with braces, because analyzers
+  such as CodeFactor read `$NL[` as an array expansion. Behavior is unchanged.
 - **Security fix: take this update.** The secrets guard reads more here-doc
   shapes correctly: a comment inside an
   open substitution, a group or compound command piped on, and several
